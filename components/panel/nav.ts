@@ -71,6 +71,7 @@ export const porProgramar: { slug: string; label: string }[] = [
       ![
         "/",
         "/inmuebles",
+        "/proyectos",
         "/publicaciones",
         "/ofertas",
         "/creditos-seguros",

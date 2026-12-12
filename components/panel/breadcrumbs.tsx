@@ -6,6 +6,7 @@ import { Suspense } from "react"
 
 import { porProgramar } from "@/components/panel/nav"
 import { inmuebles } from "@/lib/inmuebles"
+import { proyectos } from "@/lib/proyectos"
 
 type Tramo = { label: string; href?: string }
 
@@ -38,6 +39,7 @@ function tramos(pathname: string): Tramo[] {
       { label: "Revisar" },
     ]
   const vista = {
+    proyectos: "Proyectos",
     publicaciones: "Publicaciones",
     ofertas: "Ofertas y cierres",
     "creditos-seguros": "Créditos y seguros",
@@ -54,6 +56,20 @@ function tramos(pathname: string): Tramo[] {
       : [inicio, { label: "Mi cuenta" }]
   const seccion = porProgramar.find((s) => s.slug === a)
   return [inicio, { label: seccion?.label ?? "Página no encontrada" }]
+}
+
+function MigasProyecto() {
+  const id = useSearchParams().get("id") ?? ""
+  const nombre = proyectos.useValor().find((p) => p.id === id)?.nombre
+  return (
+    <Migas
+      lista={[
+        { label: "Escritorio", href: "/" },
+        { label: "Proyectos", href: "/proyectos" },
+        { label: nombre ?? "Proyecto" },
+      ]}
+    />
+  )
 }
 
 /** El nombre del inmueble sale del código que va en la dirección. */
@@ -89,6 +105,22 @@ export function Breadcrumbs() {
     return (
       <Suspense>
         <MigasInmueble vista={b} />
+      </Suspense>
+    )
+  if (a === "proyectos" && b === "nuevo")
+    return (
+      <Migas
+        lista={[
+          { label: "Escritorio", href: "/" },
+          { label: "Proyectos", href: "/proyectos" },
+          { label: "Nuevo proyecto" },
+        ]}
+      />
+    )
+  if (a === "proyectos" && b)
+    return (
+      <Suspense>
+        <MigasProyecto />
       </Suspense>
     )
   return <Migas lista={tramos(ruta)} />

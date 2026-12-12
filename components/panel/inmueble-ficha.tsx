@@ -6,10 +6,12 @@ import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
+import { Volver } from "@/components/panel/volver"
+import { Reasignar } from "@/components/panel/inmueble-dialogos"
 import {
-  CambiarDisponibilidad,
-  Reasignar,
-} from "@/components/panel/inmueble-dialogos"
+  DatosPropietario,
+  DocumentosInmueble,
+} from "@/components/panel/inmueble-cliente"
 import { SinInmueble } from "@/components/panel/sin-inmueble"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Alert } from "@/components/ui/alert"
@@ -115,9 +117,7 @@ function Ficha({ i }: { i: Inmueble }) {
   const permisos = permisosInmuebles(yo, puede)
   const asesor = usuarios.useValor().find((u) => u.id === i.asesor)
   const [aviso, setAviso] = useAviso()
-  const [dialogo, setDialogo] = useState<"disponibilidad" | "reasignar" | null>(
-    null
-  )
+  const [dialogo, setDialogo] = useState<"reasignar" | null>(null)
 
   const modificar = permisos.modificar(i)
   const lista = requisitos(i)
@@ -175,6 +175,8 @@ function Ficha({ i }: { i: Inmueble }) {
 
   return (
     <>
+      <Volver href="/inmuebles" texto="Volver a inmuebles" />
+
       {aviso && <Alert variant="success">{aviso}</Alert>}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -200,14 +202,6 @@ function Ficha({ i }: { i: Inmueble }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!nuevo && permisos.disponibilidad(i) && (
-            <Button
-              variant="outline"
-              onClick={() => setDialogo("disponibilidad")}
-            >
-              Cambiar disponibilidad
-            </Button>
-          )}
           {!nuevo && permisos.asignar && (
             <Button variant="outline" onClick={() => setDialogo("reasignar")}>
               Reasignar
@@ -298,7 +292,6 @@ function Ficha({ i }: { i: Inmueble }) {
                       "En el sitio",
                       estaPublicado(i.sitio) ? "Publicado" : i.sitio,
                     ],
-                    ["Destacado", i.sitio === "Destacado" ? "Sí" : "No"],
                     ...(i.etiqueta
                       ? [["Etiqueta", i.etiqueta] as [string, string]]
                       : []),
@@ -320,6 +313,10 @@ function Ficha({ i }: { i: Inmueble }) {
                     ],
                   ]}
                 />
+              </Seccion>
+
+              <Seccion titulo="Datos del propietario">
+                <DatosPropietario i={i} />
               </Seccion>
 
               <Seccion titulo="Responsables">
@@ -401,9 +398,6 @@ function Ficha({ i }: { i: Inmueble }) {
         open={!!dialogo}
         onOpenChange={(abierto) => !abierto && setDialogo(null)}
       >
-        {dialogo === "disponibilidad" && (
-          <CambiarDisponibilidad inmueble={i} onListo={cerrar} />
-        )}
         {dialogo === "reasignar" && <Reasignar inmueble={i} onListo={cerrar} />}
       </Dialog>
     </>
@@ -426,11 +420,17 @@ function Detalles({ i }: { i: Inmueble }) {
       ["Año de construcción", i.anio],
       ["Piso", i.piso],
       ["Administración", i.administracion && pesos(i.administracion)],
-      [
-        "Proyecto",
-        i.proyecto && [i.proyecto, i.tipologia].filter(Boolean).join(" · "),
-      ],
       ["Dirección", i.direccion],
+      ["Comuna", i.comuna],
+      ["Conjunto", i.conjunto],
+      ["Número del inmueble", i.numero],
+      ["Vista", i.vista],
+      ["Deuda", i.gravamen],
+      ["Entidad financiera", i.entidad],
+      ["Valor de la deuda", i.deuda && pesos(i.deuda)],
+      ["Ocupación", i.ocupacion],
+      ["Fecha de entrega", i.entrega?.split("-").reverse().join("/")],
+      ["Canon que paga hoy", i.canonActual && pesos(i.canonActual)],
     ] as [string, string | number | undefined][]
   ).filter((f): f is [string, string | number] => f[1] !== undefined)
   const mitad = Math.ceil(ficha.length / 2)
@@ -457,6 +457,26 @@ function Detalles({ i }: { i: Inmueble }) {
               </li>
             ))}
           </ul>
+        </Seccion>
+      )}
+
+      {i.cercanos && (
+        <Seccion titulo="Sitios cercanos">
+          <ul className="list-inside list-disc text-sm">
+            {i.cercanos.split("\n").map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </Seccion>
+      )}
+
+      <Seccion titulo="Documentos">
+        <DocumentosInmueble i={i} />
+      </Seccion>
+
+      {i.observaciones && (
+        <Seccion titulo="Observaciones del cliente">
+          <p className="text-sm whitespace-pre-line">{i.observaciones}</p>
         </Seccion>
       )}
 

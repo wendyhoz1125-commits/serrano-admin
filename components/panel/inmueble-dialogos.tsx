@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Casilla, Etiqueta, MensajeError } from "@/components/panel/campo"
+import { Casilla, MensajeError } from "@/components/panel/campo"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,93 +11,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { Field, Label, Select } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import {
-  asesoresDe,
-  conDisponibilidad,
-  disponibilidadesDe,
-  guardarInmueble,
-  OFERTA_PENDIENTE,
-  type Disponibilidad,
-  type Inmueble,
-} from "@/lib/inmuebles"
+import { asesoresDe, guardarInmueble, type Inmueble } from "@/lib/inmuebles"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
 const SIN_ESPACIO =
   "No pudimos guardar: el navegador no tiene espacio. Quita alguna foto."
-
-export function CambiarDisponibilidad({
-  inmueble,
-  onListo,
-}: {
-  inmueble: Inmueble
-  onListo: (aviso: string) => void
-}) {
-  const opciones = disponibilidadesDe(inmueble)
-  const [nueva, setNueva] = useState<Disponibilidad>(inmueble.disponibilidad)
-  const [nota, setNota] = useState(inmueble.nota ?? "")
-  const [error, setError] = useState("")
-  const bloqueado = nueva === "Vendido" && !!inmueble.ofertaEnRevision
-
-  function guardar() {
-    if (bloqueado) return setError(OFERTA_PENDIENTE)
-    const guardado = guardarInmueble({
-      ...conDisponibilidad(inmueble, nueva),
-      nota: nota.trim() || undefined,
-    })
-    if (!guardado) return setError(SIN_ESPACIO)
-    onListo(`Guardamos la disponibilidad: ${nueva}.`)
-  }
-
-  return (
-    <DialogContent
-      title="Cambiar disponibilidad"
-      description={`${inmueble.titulo} · hoy está ${inmueble.disponibilidad}.`}
-    >
-      <Field>
-        <Label htmlFor="disponibilidad">Nueva disponibilidad</Label>
-        <Select
-          id="disponibilidad"
-          aria-invalid={!!error}
-          aria-describedby={error ? "disponibilidad-error" : undefined}
-          value={nueva}
-          onChange={(e) => {
-            setNueva(e.target.value as Disponibilidad)
-            setError("")
-          }}
-        >
-          {opciones.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </Select>
-        <MensajeError id="disponibilidad-error">{error}</MensajeError>
-      </Field>
-      <Field>
-        <Label htmlFor="nota">
-          <Etiqueta texto="Nota interna (opcional)" />
-        </Label>
-        <Textarea
-          id="nota"
-          rows={3}
-          placeholder="Solo la ve el equipo de Serrano"
-          value={nota}
-          onChange={(e) => setNota(e.target.value)}
-        />
-      </Field>
-      <Alert variant="info">
-        Con <b>Vendido</b>, <b>Arrendado</b> o <b>Retirado</b> el inmueble deja
-        de verse en el sitio y en los portales.
-        {inmueble.ofertaEnRevision && ` ${OFERTA_PENDIENTE}`}
-      </Alert>
-      <DialogFooter>
-        <DialogClose render={<Button variant="outline" />}>
-          Cancelar
-        </DialogClose>
-        <Button onClick={guardar}>Guardar disponibilidad</Button>
-      </DialogFooter>
-    </DialogContent>
-  )
-}
 
 export function Reasignar({
   inmueble,

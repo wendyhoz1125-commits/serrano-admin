@@ -2,7 +2,7 @@
 
 /* Barra de filtros de Inmuebles, con el mismo estilo que la de ventas del sitio web:
    botones con menú y contador, «Ver N» para aplicar y etiquetas de los filtros activos. */
-import { Check, ChevronDown, Search, X } from "lucide-react"
+import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react"
 import { useState } from "react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -31,7 +31,7 @@ const escala = (negocio: string) =>
     ? { min: 0, max: 10_000_000, step: 100_000 }
     : { min: 0, max: 2_000_000_000, step: 10_000_000 }
 
-const boton = buttonVariants({ variant: "outline", size: "lg" })
+export const boton = buttonVariants({ variant: "outline", size: "lg" })
 
 /** Corre el menú hacia la izquierda si se sale de la pantalla. */
 function dentroDeLaPantalla(menu: HTMLDetailsElement) {
@@ -43,7 +43,7 @@ function dentroDeLaPantalla(menu: HTMLDetailsElement) {
   if (sobra > 0) panel.style.translate = `${-sobra}px 0`
 }
 
-function Desplegable({
+export function Desplegable({
   label,
   activos,
   boton: estilo = boton,
@@ -92,7 +92,7 @@ function Desplegable({
 }
 
 /** Una sola elección en forma de botones. */
-function Opciones({
+export function Opciones({
   name,
   valor,
   opciones,
@@ -126,7 +126,7 @@ function Opciones({
   )
 }
 
-const cualquiera = (
+export const cualquiera = (
   texto: string,
   lista: readonly string[]
 ): [string, string][] => [
@@ -149,6 +149,17 @@ export function BarraFiltros({
   /* Lo elegido en los menús no se aplica hasta pulsar «Ver N». */
   const [borrador, setBorrador] = useState(filtros)
   const [antes, setAntes] = useState(filtros)
+  /* En el celular los filtros van guardados tras un botón para no ocupar la pantalla. */
+  const [abierto, setAbierto] = useState(false)
+  const puestos = [
+    filtros.negocio,
+    filtros.ciudad,
+    filtros.tipo,
+    filtros.disponibilidad,
+    filtros.desde || filtros.hasta,
+    filtros.alcobas,
+    filtros.asesor,
+  ].filter(Boolean).length
   if (antes !== filtros) {
     setAntes(filtros)
     setBorrador((b) =>
@@ -171,11 +182,12 @@ export function BarraFiltros({
         e.currentTarget
           .querySelectorAll("details[open]")
           .forEach((d) => d.removeAttribute("open"))
+        setAbierto(false)
         onAplicar(borrador)
       }}
       className="relative flex flex-wrap items-center gap-2"
     >
-      <div className="relative w-full sm:w-72">
+      <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
         <Search
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -190,113 +202,134 @@ export function BarraFiltros({
         />
       </div>
 
-      <div
-        role="group"
-        aria-label="Negocio"
-        className="flex h-9 gap-0.5 rounded-lg border border-border p-0.5 max-sm:w-full"
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="sm:hidden"
+        aria-expanded={abierto}
+        aria-controls="mas-filtros"
+        onClick={() => setAbierto((v) => !v)}
       >
-        {(
-          [
-            ["", "Todos"],
-            ["En venta", "Venta"],
-            ["En arriendo", "Arriendo"],
-          ] as const
-        ).map(([valor, nombre]) => (
-          <button
-            key={nombre}
-            type="button"
-            aria-pressed={filtros.negocio === valor}
-            /* El rango de precio de un negocio no sirve para el otro. */
-            onClick={() =>
-              onAplicar({ ...filtros, negocio: valor, desde: "", hasta: "" })
-            }
-            className="flex-1 cursor-pointer rounded-md px-3 text-sm font-semibold hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
-            {nombre}
-          </button>
-        ))}
-      </div>
-
-      <Desplegable label="Ciudad" activos={!!borrador.ciudad}>
-        <Opciones
-          name="ciudad"
-          enColumna
-          valor={borrador.ciudad}
-          onChange={(ciudad) => cambia({ ciudad })}
-          opciones={cualquiera("Cualquiera", CIUDADES)}
-        />
-      </Desplegable>
-
-      <Desplegable label="Tipo" activos={!!borrador.tipo}>
-        <Opciones
-          name="tipo"
-          enColumna
-          valor={borrador.tipo}
-          onChange={(tipo) => cambia({ tipo })}
-          opciones={cualquiera("Cualquiera", TIPOS_INMUEBLE)}
-        />
-      </Desplegable>
-
-      <Desplegable label="Disponibilidad" activos={!!borrador.disponibilidad}>
-        <Opciones
-          name="disponibilidad"
-          enColumna
-          valor={borrador.disponibilidad}
-          onChange={(disponibilidad) => cambia({ disponibilidad })}
-          opciones={cualquiera("Cualquiera", DISPONIBILIDADES)}
-        />
-      </Desplegable>
-
-      <Desplegable
-        label="Precio"
-        activos={!!(borrador.desde || borrador.hasta)}
-      >
-        <p className="flex flex-col text-sm font-semibold">
-          <span>Mínimo: {pesos(rango[0])}</span>
-          <span>Máximo: {pesos(rango[1])}</span>
-        </p>
-        <Slider
-          {...limites}
-          value={rango}
-          aria-label="Precio"
-          onValueChange={(v) => {
-            const [a, b] = v as number[]
-            cambia({
-              desde: a > limites.min ? String(a) : "",
-              hasta: b < limites.max ? String(b) : "",
-            })
-          }}
-        />
-      </Desplegable>
-
-      <Desplegable label="Alcobas" activos={!!borrador.alcobas}>
-        <Opciones
-          name="alcobas"
-          valor={borrador.alcobas}
-          onChange={(alcobas) => cambia({ alcobas })}
-          opciones={[
-            ["", "Todas"],
-            ["1", "1+"],
-            ["2", "2+"],
-            ["3", "3+"],
-            ["4", "4+"],
-          ]}
-        />
-      </Desplegable>
-
-      <Desplegable label="Asesor" activos={!!borrador.asesor}>
-        <Opciones
-          name="asesor"
-          enColumna
-          valor={borrador.asesor}
-          onChange={(asesor) => cambia({ asesor })}
-          opciones={[["", "Todos"], ...asesores]}
-        />
-      </Desplegable>
-
-      <Button type="submit" size="lg">
-        Ver {contar(borrador)}
+        <SlidersHorizontal aria-hidden />
+        Filtros{puestos > 0 && ` (${puestos})`}
       </Button>
+
+      <div
+        id="mas-filtros"
+        className={cn(
+          "flex w-full flex-wrap items-center gap-2 sm:contents",
+          !abierto && "max-sm:hidden"
+        )}
+      >
+        <div
+          role="group"
+          aria-label="Negocio"
+          className="flex h-9 gap-0.5 rounded-lg border border-border p-0.5 max-sm:w-full"
+        >
+          {(
+            [
+              ["", "Todos"],
+              ["En venta", "Venta"],
+              ["En arriendo", "Arriendo"],
+            ] as const
+          ).map(([valor, nombre]) => (
+            <button
+              key={nombre}
+              type="button"
+              aria-pressed={filtros.negocio === valor}
+              /* El rango de precio de un negocio no sirve para el otro. */
+              onClick={() =>
+                onAplicar({ ...filtros, negocio: valor, desde: "", hasta: "" })
+              }
+              className="flex-1 cursor-pointer rounded-md px-3 text-sm font-semibold hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
+              {nombre}
+            </button>
+          ))}
+        </div>
+
+        <Desplegable label="Ciudad" activos={!!borrador.ciudad}>
+          <Opciones
+            name="ciudad"
+            enColumna
+            valor={borrador.ciudad}
+            onChange={(ciudad) => cambia({ ciudad })}
+            opciones={cualquiera("Cualquiera", CIUDADES)}
+          />
+        </Desplegable>
+
+        <Desplegable label="Tipo" activos={!!borrador.tipo}>
+          <Opciones
+            name="tipo"
+            enColumna
+            valor={borrador.tipo}
+            onChange={(tipo) => cambia({ tipo })}
+            opciones={cualquiera("Cualquiera", TIPOS_INMUEBLE)}
+          />
+        </Desplegable>
+
+        <Desplegable label="Disponibilidad" activos={!!borrador.disponibilidad}>
+          <Opciones
+            name="disponibilidad"
+            enColumna
+            valor={borrador.disponibilidad}
+            onChange={(disponibilidad) => cambia({ disponibilidad })}
+            opciones={cualquiera("Cualquiera", DISPONIBILIDADES)}
+          />
+        </Desplegable>
+
+        <Desplegable
+          label="Precio"
+          activos={!!(borrador.desde || borrador.hasta)}
+        >
+          <p className="flex flex-col text-sm font-semibold">
+            <span>Mínimo: {pesos(rango[0])}</span>
+            <span>Máximo: {pesos(rango[1])}</span>
+          </p>
+          <Slider
+            {...limites}
+            value={rango}
+            aria-label="Precio"
+            onValueChange={(v) => {
+              const [a, b] = v as number[]
+              cambia({
+                desde: a > limites.min ? String(a) : "",
+                hasta: b < limites.max ? String(b) : "",
+              })
+            }}
+          />
+        </Desplegable>
+
+        <Desplegable label="Alcobas" activos={!!borrador.alcobas}>
+          <Opciones
+            name="alcobas"
+            valor={borrador.alcobas}
+            onChange={(alcobas) => cambia({ alcobas })}
+            opciones={[
+              ["", "Todas"],
+              ["1", "1+"],
+              ["2", "2+"],
+              ["3", "3+"],
+              ["4", "4+"],
+            ]}
+          />
+        </Desplegable>
+
+        <Desplegable label="Asesor" activos={!!borrador.asesor}>
+          <Opciones
+            name="asesor"
+            enColumna
+            valor={borrador.asesor}
+            onChange={(asesor) => cambia({ asesor })}
+            opciones={[["", "Todos"], ...asesores]}
+          />
+        </Desplegable>
+
+        <Button type="submit" size="lg">
+          Ver {contar(borrador)}
+        </Button>
+      </div>
     </form>
   )
 }
@@ -363,11 +396,11 @@ export function Ordenar({
   onChange: (v: string) => void
 }) {
   return (
-    <details data-autoclose className="group/o relative">
+    <details data-autoclose className="group/o relative @max-[520px]:w-full">
       <summary
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
-          "cursor-pointer list-none gap-1.5 group-open/o:border-primary marker:hidden [&::-webkit-details-marker]:hidden"
+          "cursor-pointer list-none gap-1.5 group-open/o:border-primary marker:hidden @max-[520px]:w-full @max-[520px]:justify-between [&::-webkit-details-marker]:hidden"
         )}
       >
         Ordenar: {valor}
@@ -376,7 +409,7 @@ export function Ordenar({
       <div
         role="group"
         aria-label="Ordenar por"
-        className="absolute top-full right-0 z-40 mt-2 flex min-w-56 flex-col gap-0.5 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+        className="absolute top-full right-0 z-40 mt-2 flex min-w-56 flex-col gap-0.5 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 @max-[520px]:left-0"
       >
         {opciones.map((o) => (
           <button

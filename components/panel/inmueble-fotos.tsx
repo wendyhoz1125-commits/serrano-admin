@@ -9,6 +9,7 @@ import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
 import { SinInmueble } from "@/components/panel/sin-inmueble"
 import { SinPermiso } from "@/components/panel/sin-permiso"
+import { Volver } from "@/components/panel/volver"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -122,6 +123,8 @@ function Fotos({ i }: { i: Inmueble }) {
 
   return (
     <>
+      <Volver href="/inmuebles" />
+
       <PageHead
         title="Fotos del inmueble"
         subtitle={`${fotos.length} ${fotos.length === 1 ? "foto" : "fotos"} · la primera es la portada. Arrastra para cambiar el orden.`}

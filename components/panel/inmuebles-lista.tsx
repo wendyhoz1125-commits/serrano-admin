@@ -1,10 +1,23 @@
 "use client"
 
-import { House, LayoutGrid, Map as MapIcon, Plus, SearchX } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  House,
+  LayoutGrid,
+  Map as MapIcon,
+  Plus,
+  SearchX,
+} from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
 import { EmptyState } from "@/components/panel/empty-state"
+import {
+  AccionesInmueble,
+  type Accion,
+} from "@/components/panel/inmueble-acciones"
+import { Reasignar } from "@/components/panel/inmueble-dialogos"
 import {
   BarraFiltros,
   FiltrosActivos,
@@ -16,9 +29,11 @@ import { InmueblesMapa } from "@/components/panel/inmuebles-mapa"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
 import { SinPermiso } from "@/components/panel/sin-permiso"
+import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Dialog } from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -27,7 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useAviso } from "@/lib/aviso"
 import {
   asesoresDe,
   inmuebles,
@@ -43,8 +58,6 @@ import {
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 import { cn } from "@/lib/utils"
-
-const POR_PAGINA = 6
 
 const ORDENES: Record<string, (a: Inmueble, b: Inmueble) => number> = {
   "Más recientes": (a, b) => b.orden - a.orden,
@@ -84,6 +97,10 @@ export function InmueblesLista() {
   const [conMapa, setConMapa] = useState(false)
   /* En pantallas anchas el mapa va al lado y se puede ocultar. */
   const [sinMapa, setSinMapa] = useState(recordado.sinMapa)
+  const [aviso, setAviso] = useAviso()
+  const [dialogo, setDialogo] = useState<{ tipo: Accion; id: string } | null>(
+    null
+  )
 
   useEffect(() => {
     recordado = { vista, filtros: f, orden, pagina, sinMapa }
@@ -165,15 +182,21 @@ export function InmueblesLista() {
     nombreCompleto(u),
   ])
 
-  const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA))
+  /* Sin mapa caben tres columnas; con mapa o en tabla, de a cuatro. */
+  const porPagina = vista === "fichas" && sinMapa ? 6 : 4
+  const paginas = Math.max(1, Math.ceil(filtrados.length / porPagina))
   const actual = Math.min(pagina, paginas - 1)
-  const enPagina = filtrados.slice(
-    actual * POR_PAGINA,
-    (actual + 1) * POR_PAGINA
-  )
+  const enPagina = filtrados.slice(actual * porPagina, (actual + 1) * porPagina)
   const disponibles = visibles.filter(
     (i) => i.disponibilidad === "Disponible"
   ).length
+
+  const elegido = lista.find((i) => i.id === dialogo?.id)
+
+  function cerrar(texto: string) {
+    setDialogo(null)
+    setAviso(texto)
+  }
 
   function aplicar(nuevos: Filtros) {
     setF(nuevos)
@@ -186,23 +209,13 @@ export function InmueblesLista() {
   }
 
   return (
-    <Tabs
-      value={vista}
-      onValueChange={(v) => setVista(String(v))}
-      className="flex flex-col gap-6"
-    >
+    <div className="flex flex-col gap-6">
+      {aviso && <Alert variant="success">{aviso}</Alert>}
+
       <PageHead
         title="Inmuebles"
         subtitle={`${visibles.length} ${visibles.length === 1 ? "inmueble" : "inmuebles"} · ${disponibles} ${disponibles === 1 ? "disponible" : "disponibles"}`}
-        actions={
-          <>
-            <TabsList aria-label="Forma de ver la lista">
-              <TabsTrigger value="fichas">Fichas</TabsTrigger>
-              <TabsTrigger value="tabla">Tabla</TabsTrigger>
-            </TabsList>
-            {nuevo}
-          </>
-        }
+        actions={nuevo}
       />
 
       <div className="flex flex-col gap-3">
@@ -223,15 +236,44 @@ export function InmueblesLista() {
               <b className="text-foreground">{filtrados.length}</b>{" "}
               {filtrados.length === 1 ? "resultado" : "resultados"}
             </p>
-            <div className="ml-auto flex items-center gap-2">
-              {vista === "fichas" && filtrados.length > 0 && (
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 @max-[520px]:w-full">
+              <div
+                role="group"
+                aria-label="Forma de ver la lista"
+                className="flex rounded-lg border border-border bg-card p-0.5 @max-[520px]:flex-1"
+              >
+                {(
+                  [
+                    ["fichas", "Fichas"],
+                    ["tabla", "Tabla"],
+                  ] as const
+                ).map(([valor, nombre]) => (
+                  <Button
+                    key={valor}
+                    size="xs"
+                    className="@max-[520px]:flex-1"
+                    variant={vista === valor ? "default" : "ghost"}
+                    aria-pressed={vista === valor}
+                    onClick={() => {
+                      setVista(valor)
+                      setPagina(0)
+                    }}
+                  >
+                    {nombre}
+                  </Button>
+                ))}
+              </div>
+              {filtrados.length > 0 && (
                 <>
                   <Button
                     variant="outline"
                     size="sm"
                     className="hidden @[880px]:inline-flex"
                     aria-pressed={!sinMapa}
-                    onClick={() => setSinMapa((v) => !v)}
+                    onClick={() => {
+                      setSinMapa((v) => !v)
+                      setPagina(0)
+                    }}
                   >
                     <MapIcon aria-hidden />
                     {sinMapa ? "Mostrar mapa" : "Ocultar mapa"}
@@ -243,7 +285,7 @@ export function InmueblesLista() {
                   >
                     {(
                       [
-                        [false, "Ver fichas", LayoutGrid],
+                        [false, "Ver inmuebles", LayoutGrid],
                         [true, "Ver mapa", MapIcon],
                       ] as const
                     ).map(([mapa, nombre, Icono]) => (
@@ -289,184 +331,218 @@ export function InmueblesLista() {
         </EmptyState>
       ) : (
         <>
-          <TabsContent value="fichas" className="@container">
+          <div className="@container">
             <div
               className={cn(
-                "grid items-start gap-5",
-                !sinMapa && "@[880px]:grid-cols-2"
+                "grid grid-cols-1 items-start gap-5",
+                vista === "fichas" && !sinMapa && "@[880px]:grid-cols-2"
               )}
             >
-              <ul
-                className={cn(
-                  "grid gap-4 @[520px]:grid-cols-2",
-                  sinMapa && "@[880px]:grid-cols-3",
-                  conMapa && "@max-[880px]:hidden"
-                )}
-              >
-                {enPagina.map((i) => (
-                  <li key={i.id}>
-                    <Card className="h-full gap-0 overflow-hidden p-0">
-                      <div className="relative">
-                        <FotoInmueble
-                          foto={i.fotos[0]}
-                          className="h-[180px] w-full"
-                        />
-                        <div className="absolute top-3 left-3 flex gap-2">
-                          <Badge
-                            variant={insigniaDisponibilidad[i.disponibilidad]}
-                          >
-                            {i.disponibilidad}
-                          </Badge>
-                          <Badge variant="secondary">{negocioDe(i)}</Badge>
-                        </div>
-                      </div>
-                      <div className="flex flex-1 flex-col gap-3 p-4">
-                        <div className="flex flex-col gap-1">
-                          <h2 className="text-[19px]">{i.titulo}</h2>
-                          <p className="text-sm text-muted-foreground">
-                            {i.id} · {i.ciudad} · Estrato {i.estrato}
-                          </p>
-                        </div>
-                        <p className="font-heading text-[22px] font-semibold">
-                          {precioDe(i)}
-                        </p>
-                        <ul className="flex flex-wrap gap-y-1 text-sm text-muted-foreground">
-                          {medidas(i).map((m) => (
-                            <li
-                              key={m}
-                              className="border-l border-border px-3 first:border-0 first:pl-0"
+              {vista === "fichas" ? (
+                <ul
+                  className={cn(
+                    "grid gap-4 @[520px]:grid-cols-2",
+                    sinMapa && "@[880px]:grid-cols-3",
+                    conMapa && "@max-[880px]:hidden"
+                  )}
+                >
+                  {enPagina.map((i) => (
+                    <li key={i.id}>
+                      <Card className="h-full gap-0 overflow-hidden p-0">
+                        <div className="relative">
+                          <FotoInmueble
+                            foto={i.fotos[0]}
+                            className="h-[180px] w-full"
+                          />
+                          <div className="absolute top-3 left-3 flex gap-2">
+                            <Badge
+                              variant={insigniaDisponibilidad[i.disponibilidad]}
                             >
-                              {m}
-                            </li>
-                          ))}
-                        </ul>
-                        <div className="mt-auto flex gap-2 *:flex-1">
-                          {permisos.modificar(i) && (
+                              {i.disponibilidad}
+                            </Badge>
+                            <Badge variant="secondary">{negocioDe(i)}</Badge>
+                          </div>
+                        </div>
+                        <div className="flex flex-1 flex-col gap-3 p-4">
+                          <div className="flex flex-col gap-1">
+                            <h2 className="text-[19px]">{i.titulo}</h2>
+                            <p className="text-sm text-muted-foreground">
+                              {i.id} · {i.ciudad} · Estrato {i.estrato}
+                            </p>
+                          </div>
+                          <p className="font-heading text-[22px] font-semibold">
+                            {precioDe(i)}
+                          </p>
+                          <ul className="flex flex-wrap gap-y-1 text-sm text-muted-foreground">
+                            {medidas(i).map((m) => (
+                              <li
+                                key={m}
+                                className="border-l border-border px-3 first:border-0 first:pl-0"
+                              >
+                                {m}
+                              </li>
+                            ))}
+                          </ul>
+                          <div className="mt-auto flex gap-2">
+                            <AccionesInmueble
+                              inmueble={i}
+                              onAccion={(tipo) =>
+                                setDialogo({ tipo, id: i.id })
+                              }
+                            />
                             <Link
-                              href={`/inmuebles/modificar?id=${i.id}`}
-                              aria-label={`Editar ${i.titulo}`}
+                              href={`/inmuebles/ficha?id=${i.id}`}
+                              aria-label={`Ver ficha de ${i.titulo}`}
                               className={buttonVariants({
-                                variant: "outline",
                                 size: "sm",
+                                className: "flex-1",
                               })}
                             >
-                              Editar
+                              Ver ficha
                             </Link>
-                          )}
-                          <Link
-                            href={`/inmuebles/ficha?id=${i.id}`}
-                            aria-label={`Ver ficha de ${i.titulo}`}
-                            className={buttonVariants({ size: "sm" })}
-                          >
-                            Ver ficha
-                          </Link>
+                          </div>
                         </div>
-                      </div>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div
+                  className={cn("min-w-0", conMapa && "@max-[880px]:hidden")}
+                >
+                  <Table label="Lista de inmuebles">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="pl-4">Inmueble</TableHead>
+                        <TableHead>Negocio</TableHead>
+                        <TableHead>Precio</TableHead>
+                        <TableHead>Disponibilidad</TableHead>
+                        <TableHead>En el sitio</TableHead>
+                        <TableHead>Portales</TableHead>
+                        <TableHead>Asesor</TableHead>
+                        <TableHead className="pr-4">
+                          <span className="sr-only">Acciones</span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {enPagina.map((i) => (
+                        <TableRow key={i.id}>
+                          <TableCell className="pl-4">
+                            <div className="flex items-center gap-3">
+                              <FotoInmueble
+                                foto={i.fotos[0]}
+                                className="size-11 rounded-lg"
+                              />
+                              <div className="flex flex-col whitespace-normal">
+                                <span className="font-semibold">
+                                  {i.titulo}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  {i.id} · {i.ciudad}
+                                </span>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>{negocioDe(i)}</TableCell>
+                          <TableCell>{precioDe(i)}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={insigniaDisponibilidad[i.disponibilidad]}
+                            >
+                              {i.disponibilidad}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={insigniaSitio[i.sitio]}>
+                              {i.sitio}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {i.portales
+                              ? `${i.portales} de ${TOTAL_PORTALES}`
+                              : "—"}
+                          </TableCell>
+                          <TableCell>{nombreDe(i.asesor)}</TableCell>
+                          <TableCell className="pr-4 text-right">
+                            <AccionesInmueble
+                              conFicha
+                              inmueble={i}
+                              onAccion={(tipo) =>
+                                setDialogo({ tipo, id: i.id })
+                              }
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
               <InmueblesMapa
                 lista={filtrados}
                 className={cn(
-                  "@[880px]:sticky @[880px]:top-6 @[880px]:h-[min(calc(100dvh-3rem),720px)]",
+                  /* Junto a las fichas; encima de la tabla, que pide todo el ancho. */
+                  vista === "fichas"
+                    ? "@[880px]:sticky @[880px]:top-6 @[880px]:h-[min(calc(100dvh-3rem),720px)]"
+                    : "@[880px]:order-first @[880px]:h-[440px]",
                   !conMapa && "@max-[880px]:hidden",
                   sinMapa && "@[880px]:hidden"
                 )}
               />
             </div>
-          </TabsContent>
-          <TabsContent value="tabla">
-            <Table label="Lista de inmuebles">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-4">Inmueble</TableHead>
-                  <TableHead>Negocio</TableHead>
-                  <TableHead>Precio</TableHead>
-                  <TableHead>Disponibilidad</TableHead>
-                  <TableHead>En el sitio</TableHead>
-                  <TableHead>Portales</TableHead>
-                  <TableHead>Asesor</TableHead>
-                  <TableHead className="pr-4">
-                    <span className="sr-only">Acciones</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {enPagina.map((i) => (
-                  <TableRow key={i.id}>
-                    <TableCell className="pl-4">
-                      <div className="flex items-center gap-3">
-                        <FotoInmueble
-                          foto={i.fotos[0]}
-                          className="size-11 rounded-lg"
-                        />
-                        <div className="flex flex-col whitespace-normal">
-                          <span className="font-semibold">{i.titulo}</span>
-                          <span className="text-muted-foreground">
-                            {i.id} · {i.ciudad}
-                          </span>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>{negocioDe(i)}</TableCell>
-                    <TableCell>{precioDe(i)}</TableCell>
-                    <TableCell>
-                      <Badge variant={insigniaDisponibilidad[i.disponibilidad]}>
-                        {i.disponibilidad}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={insigniaSitio[i.sitio]}>{i.sitio}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {i.portales ? `${i.portales} de ${TOTAL_PORTALES}` : "—"}
-                    </TableCell>
-                    <TableCell>{nombreDe(i.asesor)}</TableCell>
-                    <TableCell className="pr-4 text-right">
-                      <Link
-                        href={`/inmuebles/ficha?id=${i.id}`}
-                        aria-label={`Ver ficha de ${i.titulo}`}
-                        className={buttonVariants({
-                          variant: "outline",
-                          size: "sm",
-                        })}
-                      >
-                        Ver
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TabsContent>
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p role="status" className="text-sm text-muted-foreground">
-              Mostrando {enPagina.length} de {filtrados.length}{" "}
+              Mostrando {actual * porPagina + 1}–
+              {actual * porPagina + enPagina.length} de {filtrados.length}{" "}
               {filtrados.length === 1 ? "inmueble" : "inmuebles"}
             </p>
-            <div className="flex gap-2">
+            <nav aria-label="Páginas" className="flex gap-1">
               <Button
                 variant="outline"
-                size="sm"
+                size="icon-sm"
+                aria-label="Página anterior"
                 disabled={actual === 0}
                 onClick={() => setPagina(actual - 1)}
               >
-                Anterior
+                <ChevronLeft aria-hidden />
               </Button>
+              {Array.from({ length: paginas }, (_, n) => (
+                <Button
+                  key={n}
+                  variant={n === actual ? "default" : "outline"}
+                  size="icon-sm"
+                  aria-label={`Página ${n + 1}`}
+                  aria-current={n === actual ? "page" : undefined}
+                  onClick={() => setPagina(n)}
+                >
+                  {n + 1}
+                </Button>
+              ))}
               <Button
                 variant="outline"
-                size="sm"
+                size="icon-sm"
+                aria-label="Página siguiente"
                 disabled={actual >= paginas - 1}
                 onClick={() => setPagina(actual + 1)}
               >
-                Siguiente
+                <ChevronRight aria-hidden />
               </Button>
-            </div>
+            </nav>
           </div>
         </>
       )}
-    </Tabs>
+
+      <Dialog
+        open={!!dialogo}
+        onOpenChange={(abierto) => !abierto && setDialogo(null)}
+      >
+        {dialogo?.tipo === "reasignar" && elegido && (
+          <Reasignar inmueble={elegido} onListo={cerrar} />
+        )}
+      </Dialog>
+    </div>
   )
 }

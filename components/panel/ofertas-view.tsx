@@ -25,7 +25,7 @@ import {
   reemplazar,
   type Oferta,
 } from "@/lib/casos"
-import { pesos } from "@/lib/inmuebles"
+import { guardarInmueble, inmuebles, pesos } from "@/lib/inmuebles"
 import { useResumen } from "@/lib/inicio"
 import { useSesion } from "@/lib/session"
 import { cn } from "@/lib/utils"
@@ -149,6 +149,9 @@ function Detalle({ o, onListo }: { o: Oferta; onListo: (t: string) => void }) {
 
   const guardar = (cambio: Partial<Oferta>, aviso: string) => {
     reemplazar(ofertas, { ...o, ...cambio })
+    /* El inmueble se actualiza solo con lo que pasó en la oferta. */
+    const inmueble = inmuebles.leer().find((i) => i.titulo === o.inmueble)
+    if (inmueble) guardarInmueble(inmueble)
     onListo(aviso)
   }
   const avanzar = (boton: string, detalle: string, aviso: string) => (

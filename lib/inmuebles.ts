@@ -1,6 +1,7 @@
 /* Inventario de la inmobiliaria (datos de ejemplo de las láminas).
    Los clientes y las visitas son de muestra hasta programar esos módulos. */
 import { crearAlmacen } from "@/lib/almacen"
+import { ofertas, type Oferta } from "@/lib/casos"
 import type { Punto } from "@/lib/asistencia"
 import type { CIUDADES } from "@/lib/sedes"
 import type { Usuario } from "@/lib/usuarios"
@@ -34,12 +35,7 @@ export const DISPONIBILIDADES = [
 ] as const
 export type Disponibilidad = (typeof DISPONIBILIDADES)[number]
 
-export const EN_EL_SITIO = [
-  "Borrador",
-  "Publicado",
-  "Destacado",
-  "Oculto",
-] as const
+export const EN_EL_SITIO = ["Borrador", "Publicado", "Oculto"] as const
 export type EnElSitio = (typeof EN_EL_SITIO)[number]
 
 export const ETIQUETAS = ["En trámite", "Reservado"]
@@ -66,14 +62,33 @@ export const CARACTERISTICAS = [
   "Amoblado",
   "Ascensor",
   "Alarma",
+  "Turco o sauna",
+  "Zona de lavandería",
+  "Jardín interior",
 ]
+export const VISTAS = [
+  "Exterior",
+  "Interior",
+  "Panorámica",
+  "A la montaña",
+  "A la ciudad",
+  "A zona verde",
+]
+export const GRAVAMENES = ["Libre de deuda", "Hipoteca", "Leasing"]
+export const OCUPACIONES = [
+  "Habitado por el propietario",
+  "Desocupado",
+  "Arrendado",
+]
+export const DOCUMENTOS = [
+  "Certificado de tradición y libertad",
+  "Última escritura pública",
+  "Cédula del propietario",
+  "Recibo de impuesto predial",
+  "Recibo de administración",
+]
+export const PODER = "Poder del propietario"
 export const PROPIETARIOS = ["Camila Rodríguez", "Julián Pardo", "Marta Gómez"]
-export const PROYECTOS = [
-  {
-    nombre: "Reserva de Piedecuesta",
-    tipologias: ["Tipo A", "Tipo B", "Tipo C"],
-  },
-]
 
 export const MIN_FOTOS = 5
 export const MAX_FOTOS = 20
@@ -127,8 +142,6 @@ export type Inmueble = {
   propietario: string
   /** Id de la persona que lleva la asesoría. */
   asesor: string
-  proyecto?: string
-  tipologia?: string
   fotos: Foto[]
   visitas: number
   /** Cuanto mayor, más reciente. */
@@ -144,6 +157,29 @@ export type Inmueble = {
   ofertaEnRevision?: boolean
   /** Quién envió la publicación de la que salió. */
   publicadoPor?: string
+  comuna?: string
+  conjunto?: string
+  numero?: string
+  vista?: string
+  gravamen?: string
+  entidad?: string
+  deuda?: number
+  ocupacion?: string
+  /** Fecha de entrega, «AAAA-MM-DD». */
+  entrega?: string
+  /** Lo que paga hoy quien lo arrienda. */
+  canonActual?: number
+  /** Sitios cercanos, uno por línea. */
+  cercanos?: string
+  propietarioDocumento?: string
+  propietarioTelefono?: string
+  propietarioCorreo?: string
+  /** Quien atiende, si no es el propietario. */
+  contacto?: string
+  /** Documentos que ya llegaron. */
+  documentos?: string[]
+  /** Lo que escribió el cliente al publicar. */
+  observaciones?: string
 }
 
 const muestra = (n: number) => `/fotos/muestra-${n}.jpg`
@@ -185,7 +221,8 @@ const iniciales: Inmueble[] = [
     longitud: -73.1096,
     descripcion:
       "Casa de dos niveles en conjunto cerrado, con sala de doble altura, estudio, cuatro alcobas y zona de BBQ con vista a la ciudad.",
-    disponibilidad: "Disponible",
+    disponibilidad: "Reservado",
+    etiqueta: "Reservado",
     sitio: "Publicado",
     aPortales: true,
     portales: 9,
@@ -233,6 +270,7 @@ const iniciales: Inmueble[] = [
     descripcion:
       "Apartamento iluminado de tres alcobas, con balcón y cocina integral, a pocos minutos de Cabecera.",
     disponibilidad: "Reservado",
+    etiqueta: "Reservado",
     sitio: "Publicado",
     aPortales: true,
     portales: 9,
@@ -263,7 +301,8 @@ const iniciales: Inmueble[] = [
     punto: { x: 66, y: 60 },
     descripcion:
       "Casa campestre en condominio, con piscina privada, estudio y amplias zonas verdes.",
-    disponibilidad: "Disponible",
+    disponibilidad: "Reservado",
+    etiqueta: "Reservado",
     sitio: "Publicado",
     aPortales: true,
     portales: 11,
@@ -288,6 +327,7 @@ const iniciales: Inmueble[] = [
     punto: { x: 30, y: 70 },
     descripcion: "Lote plano con vía de acceso, listo para construir.",
     disponibilidad: "Disponible",
+    etiqueta: "En trámite",
     sitio: "Publicado",
     aPortales: true,
     portales: 6,
@@ -356,13 +396,64 @@ const iniciales: Inmueble[] = [
   },
 ]
 
+/* Datos de ejemplo de lo que llega desde el portal de clientes. */
+const delCliente = (i: Inmueble, n: number): Inmueble => ({
+  gravamen: "Libre de deuda",
+  ocupacion: i.disponibilidad === "Arrendado" ? "Arrendado" : "Desocupado",
+  propietarioDocumento: `CC 00.000.00${n}`,
+  propietarioTelefono: `300 000 000${n}`,
+  propietarioCorreo: `propietario${n}@ejemplo.com`,
+  documentos: DOCUMENTOS.slice(0, n % 2 ? 3 : 5),
+  cercanos:
+    "Parque a 3 minutos\nCentro comercial a 5 minutos\nTransporte público a 4 minutos",
+  ...i,
+})
+
 export const inmuebles = crearAlmacen<Inmueble[]>(
   "serrano-admin:inmuebles",
-  iniciales
+  iniciales.map(delCliente)
 )
 
+/**
+ * La publicación no se escoge a mano: sale del proceso. Las ofertas mueven la
+ * disponibilidad y la etiqueta; los requisitos deciden si se ve en el sitio.
+ */
+export function segunProceso(i: Inmueble, todas: Oferta[]): Inmueble {
+  const suyas = todas.filter((o) => o.inmueble === i.titulo)
+  const enCurso = suyas.filter((o) => !o.cierre)
+  const apartado = enCurso.some((o) => o.etapa >= 2)
+
+  let disponibilidad = i.disponibilidad
+  if (suyas.some((o) => o.cierre === "Entregada")) disponibilidad = "Vendido"
+  else if (apartado && !noSeVe(disponibilidad)) disponibilidad = "Reservado"
+
+  const completo = requisitos(i).every((r) => r.listo)
+  const sitio: EnElSitio =
+    !noSeVe(disponibilidad) && completo
+      ? "Publicado"
+      : i.sitio === "Borrador"
+        ? "Borrador"
+        : "Oculto"
+  const publicado = estaPublicado(sitio)
+
+  return {
+    ...i,
+    disponibilidad,
+    sitio,
+    etiqueta:
+      disponibilidad === "Reservado"
+        ? "Reservado"
+        : enCurso.length && !noSeVe(disponibilidad)
+          ? "En trámite"
+          : undefined,
+    aPortales: publicado,
+    portales: publicado ? i.portales : 0,
+  }
+}
+
 /** `false` si el navegador no tuvo espacio para guardarlo. */
-export function guardarInmueble(i: Inmueble) {
+export function guardarInmueble(sinRevisar: Inmueble) {
+  const i = segunProceso(sinRevisar, ofertas.leer())
   const lista = inmuebles.leer()
   return inmuebles.guardar(
     lista.some((x) => x.id === i.id)
@@ -426,7 +517,6 @@ export const insigniaSitio: Record<
 > = {
   Borrador: "secondary",
   Publicado: "success",
-  Destacado: "info",
   Oculto: "secondary",
 }
 
@@ -434,8 +524,7 @@ export const insigniaSitio: Record<
 export const noSeVe = (d: Disponibilidad) =>
   d === "Vendido" || d === "Arrendado" || d === "Retirado"
 
-export const estaPublicado = (s: EnElSitio) =>
-  s === "Publicado" || s === "Destacado"
+export const estaPublicado = (s: EnElSitio) => s === "Publicado"
 
 /** Vendido solo si está en venta; Arrendado solo si está en arriendo. */
 export const disponibilidadesDe = (
@@ -446,20 +535,6 @@ export const disponibilidadesDe = (
       (d !== "Vendido" || i.precioVenta !== undefined) &&
       (d !== "Arrendado" || i.precioArriendo !== undefined)
   )
-
-export const OFERTA_PENDIENTE =
-  "Tiene 1 oferta en revisión: resuélvela antes de marcarlo como vendido."
-
-export function conDisponibilidad(i: Inmueble, d: Disponibilidad): Inmueble {
-  if (!noSeVe(d)) return { ...i, disponibilidad: d }
-  return {
-    ...i,
-    disponibilidad: d,
-    sitio: i.sitio === "Borrador" ? "Borrador" : "Oculto",
-    aPortales: false,
-    portales: 0,
-  }
-}
 
 /** Lo que debe cumplir para verse en el sitio. */
 export function requisitos(i: Inmueble) {
@@ -516,8 +591,6 @@ export function permisosInmuebles(
     modificar,
     crear: puede("crear-inmuebles-y-proyectos"),
     publicar: puede("publicar-en-el-sitio-y-en-portales"),
-    disponibilidad: (i: Inmueble) =>
-      modificar(i) && puede("cambiar-la-disponibilidad"),
     asignar: puede("asignar-un-inmueble-a-otro-usuario"),
   }
 }
