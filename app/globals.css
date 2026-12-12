@@ -1,0 +1,525 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Sobre fondos oscuros (héroes, bandas, paneles): los botones se invierten solos. */
+@custom-variant on-dark (&:where(.on-dark, .on-dark *));
+
+/* El sitio es solo claro: las clases dark: de shadcn solo aplican con la clase .dark. */
+@custom-variant dark (&:is(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-source-serif), Georgia, serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-silver: var(--silver);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Escala tipográfica del sitio (un poco más compacta que la de Tailwind; xs y sm no bajan de 12/14 px por legibilidad).
+   Los títulos con tamaño suelto (text-[24px], text-[clamp(…)]) se bajaron en la misma proporción. */
+@theme {
+  --text-base: 0.9375rem; /* 15 px (antes 16) */
+  --text-lg: 1.0625rem; /* 17 px (antes 18) */
+  --text-xl: 1.125rem; /* 18 px (antes 20) */
+  --text-2xl: 1.3125rem; /* 21 px (antes 24) */
+  --text-3xl: 1.625rem; /* 26 px (antes 30) */
+  --text-4xl: 1.9375rem; /* 31 px (antes 36) */
+  --text-5xl: 2.5rem; /* 40 px (antes 48) */
+}
+
+/* Paleta Serrano: negro principal, plata secundaria, texto base en gris 800 (no negro puro). */
+:root {
+  --background: #ffffff;
+  --foreground: #2a2d30;
+  --card: #ffffff;
+  --card-foreground: #2a2d30;
+  --popover: #ffffff;
+  --popover-foreground: #2a2d30;
+  --primary: #1a1c1e;
+  --primary-foreground: #ffffff;
+  --secondary: #6e747a;
+  --secondary-foreground: #ffffff;
+  --muted: #f1f3f4;
+  --muted-foreground: #50555a;
+  --accent: #eef0f2;
+  --accent-foreground: #3c4044;
+  --destructive: #9f1d14;
+  --border: #d5d9dd;
+  --input: #6e747a;
+  --ring: #7d848b;
+  --success: #1f4d38;
+  --success-soft: #dceae3;
+  --silver: #9fa5ab;
+  /* Azul claro: estado que espera una respuesta de la persona (por ejemplo, una contraoferta). */
+  --info: #1e4d8f;
+  --info-soft: #e0edff;
+  --radius: 0.625rem;
+
+  /* Movimiento: duraciones y curvas en un solo lugar (se amplían sin tocar componentes). */
+  --m-in: 220ms;
+  --m-out: 180ms;
+  --m-press: 90ms;
+  --m-image: 400ms;
+  --m-image-hover: 600ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tema oscuro: se activa con la clase .dark en <html> (botón de la parte de arriba). */
+.dark {
+  --background: #131415;
+  --foreground: #e6e8ea;
+  --card: #1a1c1e;
+  --card-foreground: #e6e8ea;
+  --popover: #1f2124;
+  --popover-foreground: #e6e8ea;
+  --primary: #f1f3f4;
+  --primary-foreground: #1a1c1e;
+  --secondary: #8a9199;
+  --secondary-foreground: #131415;
+  --muted: #212326;
+  --muted-foreground: #a4aab0;
+  --accent: #26292c;
+  --accent-foreground: #e1e4e7;
+  --destructive: #ff7b70;
+  --border: #34383c;
+  --input: #737a82;
+  --ring: #8a9199;
+  --success: #7fd1a6;
+  --success-soft: #17352a;
+  --silver: #5a6066;
+  --info: #8fb8ff;
+  --info-soft: #15294a;
+  color-scheme: dark;
+}
+/* Las zonas que ya son oscuras en el tema claro (héroes, bandas, menú lateral) conservan su paleta. */
+.dark .on-dark {
+  --foreground: #2a2d30;
+  --primary: #1a1c1e;
+  --primary-foreground: #ffffff;
+  --accent: #eef0f2;
+  --accent-foreground: #3c4044;
+  --muted: #f1f3f4;
+  --muted-foreground: #50555a;
+  --border: #d5d9dd;
+  --input: #6e747a;
+  --ring: #7d848b;
+  --card: #ffffff;
+  --card-foreground: #2a2d30;
+  --popover: #ffffff;
+  --popover-foreground: #2a2d30;
+  --secondary: #6e747a;
+  --secondary-foreground: #ffffff;
+  --success: #1f4d38;
+  --success-soft: #dceae3;
+  --info: #1e4d8f;
+  --info-soft: #e0edff;
+  --silver: #9fa5ab;
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-size: 16px;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 0.9375rem; /* 15 px: texto base */
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--foreground);
+  }
+  /* Foco visible: anillo de 3 px separado 3 px */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .on-dark :focus-visible {
+    outline-color: #e3e6e9;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+}
+
+/* ============ Barras de desplazamiento ============
+   Estilo del ScrollArea de shadcn: delgada, pista transparente (sin fondo blanco) y pulgar redondeado en gris plata.
+   Sobre fondos oscuros (.on-dark) el pulgar es claro. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--silver);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ring);
+  background-clip: padding-box;
+}
+.on-dark::-webkit-scrollbar-thumb,
+.on-dark *::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.35);
+  background-clip: padding-box;
+}
+.on-dark::-webkit-scrollbar-thumb:hover,
+.on-dark *::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.6);
+  background-clip: padding-box;
+}
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--silver) transparent;
+  }
+  .on-dark,
+  .on-dark * {
+    scrollbar-color: rgb(255 255 255 / 0.35) transparent;
+  }
+}
+
+/* ============ Movimiento (solo transform y opacidad; nada se anima con el scroll) ============ */
+.lift {
+  transition:
+    transform 260ms var(--ease),
+    box-shadow 260ms var(--ease),
+    border-color 260ms var(--ease);
+}
+.photo-zoom {
+  transition: transform var(--m-image) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--input);
+    box-shadow: 0 10px 28px rgb(26 28 30 / 0.14);
+  }
+  .lift:hover .photo-zoom {
+    transform: scale(1.03);
+    transition-duration: var(--m-image-hover);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Ojo: fill-mode backwards (no both): con forwards el bloque conserva un contexto de apilamiento y los menús desplegables quedarían debajo de los bloques siguientes. */
+/* Cada pantalla entra con un fundido suave; el contenido de la plataforma sube en cascada (máx. 8 bloques). */
+.page-in {
+  animation: fade 380ms var(--ease) backwards;
+}
+.stagger > * {
+  animation: rise-sm 620ms var(--ease-enter) backwards;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 280ms;
+}
+.stagger > :nth-child(6) {
+  animation-delay: 350ms;
+}
+.stagger > :nth-child(n + 7) {
+  animation-delay: 420ms;
+}
+/* Aparición al llegar a la pantalla (componente Reveal): solo transform y opacidad. */
+.rv {
+  opacity: 0;
+  transform: translateY(10px);
+}
+/* Fotos grandes: la imagen baja con un brinco lento (cae, rebota un poco y se asienta); el marco no se mueve. */
+@keyframes brinco {
+  0% {
+    transform: translateY(-7%) scale(1.12);
+  }
+  50% {
+    transform: translateY(2.5%) scale(1.08);
+  }
+  75% {
+    transform: translateY(-1%) scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+.rv.rv-foto {
+  transform: none;
+}
+.rv.rv-foto.rv-in {
+  transition: opacity 1400ms var(--ease-enter);
+}
+.rv-foto img {
+  transform: translateY(-7%) scale(1.12);
+}
+.rv-foto.rv-in img {
+  animation: brinco 1400ms cubic-bezier(0.37, 0, 0.3, 1) backwards;
+  transform: none;
+}
+/* Menú móvil: se despliega hacia abajo (fundido + descubierto de arriba abajo). */
+@keyframes menu-down {
+  from {
+    opacity: 0;
+    transform: translateY(-32px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 -24px 0);
+  }
+}
+.menu-down {
+  animation: menu-down 750ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+}
+.menu-up {
+  animation: menu-up 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes menu-up {
+  from {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 -24px 0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-24px);
+    clip-path: inset(0 0 100% 0);
+  }
+}
+/* Pasos: entran desde la izquierda, un poco más lento. */
+.rv.rv-paso {
+  transform: translateX(-14px);
+}
+.rv.rv-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 720ms var(--ease-enter) var(--rv-d, 0ms),
+    transform 720ms var(--ease-enter) var(--rv-d, 0ms);
+}
+/* Marca de "listo": entra con un pequeño rebote. */
+.pop-in {
+  animation: pop 760ms var(--ease-enter) backwards;
+}
+/* Inicio de la plataforma: el banner entra en cascada, la ilustración se dibuja trazo a trazo,
+   las barras crecen y las etapas aparecen una tras otra (solo transform/opacidad/trazo; fill-mode backwards). */
+.banner-in > * {
+  animation: rise-sm 700ms var(--ease-enter) backwards;
+  animation-delay: 150ms;
+}
+.banner-in > :nth-child(2) {
+  animation-delay: 250ms;
+}
+.banner-in > :nth-child(3) {
+  animation-delay: 350ms;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw-svg > * {
+  stroke-dasharray: 1;
+  animation: draw 1300ms var(--ease) backwards;
+}
+.draw-svg > :nth-child(1) {
+  animation-delay: 350ms;
+}
+.draw-svg > :nth-child(2) {
+  animation-delay: 450ms;
+}
+.draw-svg > :nth-child(3) {
+  animation-delay: 550ms;
+}
+.draw-svg > :nth-child(4) {
+  animation-delay: 700ms;
+}
+.draw-svg > :nth-child(5) {
+  animation-delay: 780ms;
+}
+.draw-svg > :nth-child(6) {
+  animation-delay: 860ms;
+}
+.draw-svg > :nth-child(7) {
+  animation-delay: 950ms;
+}
+.draw-svg > :nth-child(8) {
+  animation-delay: 1050ms;
+}
+.draw-svg > :nth-child(9) {
+  animation-delay: 1100ms;
+}
+.draw-svg > :nth-child(10) {
+  animation-delay: 1200ms;
+}
+.draw-svg > :nth-child(11) {
+  animation-delay: 1300ms;
+}
+.draw-svg > :nth-child(12) {
+  animation-delay: 1350ms;
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: grow-y 700ms var(--ease-enter) backwards;
+  animation-delay: calc(500ms + var(--i, 0) * 45ms);
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.fill-in {
+  transform-origin: left;
+  animation: grow-x 900ms var(--ease-enter) 600ms backwards;
+}
+/* Cambio de paso en los asistentes. */
+.step-in {
+  animation: rise-sm 460ms var(--ease-enter) backwards;
+}
+/* Íconos que reaccionan al pasar el puntero. */
+.icon-turn svg {
+  transition: transform 340ms var(--ease);
+}
+.icon-turn:hover svg {
+  transform: rotate(18deg) scale(1.08);
+}
+
+/* Entrada del héroe: una sola vez al cargar (~1,1 s) */
+.hero-bg {
+  animation: settle 1500ms var(--ease-enter) both;
+}
+.hero-enter > * {
+  animation: rise 760ms var(--ease-enter) both;
+}
+.hero-enter > :nth-child(1) {
+  animation-delay: 0ms;
+}
+.hero-enter > :nth-child(2) {
+  animation-delay: 120ms;
+}
+.hero-enter > :nth-child(3) {
+  animation-delay: 300ms;
+}
+.hero-enter > :nth-child(4) {
+  animation-delay: 400ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-property: color, background-color, border-color, box-shadow !important;
+    transform: none !important;
+  }
+}

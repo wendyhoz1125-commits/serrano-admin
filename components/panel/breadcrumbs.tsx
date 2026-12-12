@@ -1,0 +1,126 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname, useSearchParams } from "next/navigation"
+import { Suspense } from "react"
+
+import { porProgramar } from "@/components/panel/nav"
+import { inmuebles } from "@/lib/inmuebles"
+
+type Tramo = { label: string; href?: string }
+
+const pestanas: Record<string, string> = {
+  nuevo: "Nuevo usuario",
+  modificar: "Modificar usuario",
+  sedes: "Sedes",
+  turnos: "Turnos",
+  asistencia: "Asistencia",
+}
+
+function tramos(pathname: string): Tramo[] {
+  const [, a = "", b = ""] = pathname.split("/")
+  const inicio: Tramo = { label: "Escritorio", href: "/" }
+  if (!a) return []
+  if (a === "usuarios")
+    return b
+      ? [
+          inicio,
+          { label: "Usuarios", href: "/usuarios" },
+          { label: pestanas[b] },
+        ]
+      : [inicio, { label: "Usuarios" }]
+  if (a === "inmuebles") return [inicio, { label: "Inmuebles" }]
+  if (a === "permisos") return [inicio, { label: "Permisos" }]
+  if (a === "publicaciones" && b)
+    return [
+      inicio,
+      { label: "Publicaciones", href: "/publicaciones" },
+      { label: "Revisar" },
+    ]
+  const vista = {
+    publicaciones: "Publicaciones",
+    ofertas: "Ofertas y cierres",
+    "creditos-seguros": "Créditos y seguros",
+    agenda: "Agenda",
+  }[a]
+  if (vista) return [inicio, { label: vista }]
+  if (a === "mi-cuenta")
+    return b
+      ? [
+          inicio,
+          { label: "Mi cuenta", href: "/mi-cuenta" },
+          { label: "Mi asistencia" },
+        ]
+      : [inicio, { label: "Mi cuenta" }]
+  const seccion = porProgramar.find((s) => s.slug === a)
+  return [inicio, { label: seccion?.label ?? "Página no encontrada" }]
+}
+
+/** El nombre del inmueble sale del código que va en la dirección. */
+function MigasInmueble({ vista }: { vista: string }) {
+  const id = useSearchParams().get("id") ?? ""
+  const titulo = inmuebles.useValor().find((i) => i.id === id)?.titulo
+  const base: Tramo[] = [
+    { label: "Escritorio", href: "/" },
+    { label: "Inmuebles", href: "/inmuebles" },
+  ]
+  if (vista === "nuevo")
+    return <Migas lista={[...base, { label: "Nuevo inmueble" }]} />
+  const nombre = titulo ?? "Inmueble"
+  return (
+    <Migas
+      lista={
+        vista === "ficha"
+          ? [...base, { label: nombre }]
+          : [
+              ...base,
+              { label: nombre, href: `/inmuebles/ficha?id=${id}` },
+              { label: vista === "fotos" ? "Fotos" : "Modificar" },
+            ]
+      }
+    />
+  )
+}
+
+export function Breadcrumbs() {
+  const ruta = usePathname().replace(/\/$/, "")
+  const [, a, b] = ruta.split("/")
+  if (a === "inmuebles" && b)
+    return (
+      <Suspense>
+        <MigasInmueble vista={b} />
+      </Suspense>
+    )
+  return <Migas lista={tramos(ruta)} />
+}
+
+function Migas({ lista }: { lista: Tramo[] }) {
+  /* En Inicio no hay migas; el hueco mantiene los botones a la derecha. */
+  if (!lista.length) return <span />
+  return (
+    <nav aria-label="Migas de pan" className="min-w-0">
+      <ol className="flex flex-wrap items-center gap-2 text-[14px] text-muted-foreground">
+        {lista.map((t, i) => (
+          <li key={i} className="flex items-center gap-2">
+            {i > 0 && <span aria-hidden>/</span>}
+            {t.href ? (
+              <Link
+                href={t.href}
+                className="underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {t.label}
+              </Link>
+            ) : (
+              <span
+                aria-current="page"
+                className="font-semibold text-foreground"
+              >
+                {t.label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
