@@ -51,10 +51,10 @@ export const sinTexto = (html: string) =>
 const HOJA =
   "mx-auto min-h-[520px] w-full max-w-[794px] bg-white px-6 py-8 font-serif text-[15px] leading-relaxed text-neutral-900 shadow-md outline-none sm:px-16 sm:py-14 [&_h1]:mb-4 [&_h1]:text-center [&_h1]:text-xl [&_h1]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-bold [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-6"
 
-function imprimir(html: string) {
+function imprimir(html: string, titulo = "Contrato") {
   const marco = document.createElement("iframe")
   marco.style.cssText = "position:fixed;width:0;height:0;border:0"
-  marco.srcdoc = `<!doctype html><meta charset="utf-8"><title>Contrato</title><style>@page{size:A4;margin:25mm}body{font:12pt/1.6 Georgia,serif;color:#111}h1{font-size:16pt;text-align:center}h2{font-size:12pt}</style>${limpiar(html)}`
+  marco.srcdoc = `<!doctype html><meta charset="utf-8"><title>${titulo}</title><style>@page{size:A4;margin:25mm}body{font:12pt/1.6 Georgia,serif;color:#111}h1{font-size:16pt;text-align:center}h2{font-size:12pt}</style>${limpiar(html)}`
   marco.onload = () => {
     marco.contentWindow?.addEventListener("afterprint", () => marco.remove())
     marco.contentWindow?.print()
@@ -62,14 +62,14 @@ function imprimir(html: string) {
   document.body.appendChild(marco)
 }
 
-function BotonPdf({ html }: { html: string }) {
+function BotonPdf({ html, titulo }: { html: string; titulo?: string }) {
   return (
     <Button
       type="button"
       size="sm"
       variant="outline"
       className="ml-auto"
-      onClick={() => imprimir(html)}
+      onClick={() => imprimir(html, titulo)}
     >
       <Printer aria-hidden />
       Ver como PDF
@@ -77,13 +77,19 @@ function BotonPdf({ html }: { html: string }) {
   )
 }
 
-export function HojaContrato({ html }: { html: string }) {
+export function HojaContrato({
+  html,
+  titulo,
+}: {
+  html: string
+  titulo?: string
+}) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex">
-        <BotonPdf html={html} />
+        <BotonPdf html={html} titulo={titulo} />
       </div>
-      <div className="max-h-[55vh] overflow-y-auto rounded-lg bg-muted p-3">
+      <div className="max-h-[55vh] overflow-y-auto rounded-lg bg-muted p-3 group-data-[ampliado]/dialog:h-[calc(100dvh-280px)] group-data-[ampliado]/dialog:max-h-none">
         <div
           className={HOJA}
           dangerouslySetInnerHTML={{ __html: limpiar(html) }}
@@ -206,12 +212,14 @@ export function EditorContrato({
   variables = [],
   ejemplos,
   alto,
+  titulo,
   onChange,
 }: {
   inicial: string
   variables?: readonly Grupo[]
   ejemplos?: Record<string, string>
   alto?: string
+  titulo?: string
   onChange: (html: string) => void
 }) {
   const hoja = useRef<HTMLDivElement>(null)
@@ -292,7 +300,7 @@ export function EditorContrato({
             <Icono aria-hidden />
           </Button>
         ))}
-        <BotonPdf html={actual} />
+        <BotonPdf html={actual} titulo={titulo} />
       </div>
       <div
         className={cn(
@@ -310,7 +318,8 @@ export function EditorContrato({
         <div
           className={cn(
             "max-h-[65vh] overflow-y-auto bg-muted p-3 lg:order-first",
-            alto
+            alto,
+            "group-data-[ampliado]/dialog:h-[calc(100dvh-260px)] group-data-[ampliado]/dialog:max-h-none"
           )}
         >
           <div

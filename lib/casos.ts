@@ -32,7 +32,7 @@ export type Publicacion = Caso & {
   /** Solo la ve el equipo. */
   nota?: string
   /** Contrato firmado; `datos` es el PDF guardado en el navegador. */
-  firma?: { nombre: string; fecha: string; datos: string }
+  firma?: { nombre: string; fecha: string; datos?: string }
   /** Cita de fotografía profesional y lo que se tomó en ella. */
   sesion?: { fecha: string; hora: string; fotografo: string; fotos?: Foto[] }
   historial?: Evento[]
@@ -263,7 +263,32 @@ export const ETAPAS_OFERTA = [
   "Entrega de escrituras",
 ] as const
 
+export type DocumentoOferta = "promesa" | "promesaFirmada" | "escritura"
+
+export type TipoRespuesta =
+  | "vendedor-acepta"
+  | "vendedor-rechaza"
+  | "comprador-acepta"
+  | "comprador-retira"
+  | "apartado"
+  | "comprador-firma"
+  | "vendedor-firma"
+  | "saldo"
+  | "comprador-otra-fecha"
+  | "vendedor-otra-fecha"
+
 export type Oferta = Caso & {
+  /** Firmas de la promesa que el asesor ya verificó. */
+  firmas?: { comprador?: boolean; vendedor?: boolean }
+  /** Lo que respondió una parte y el asesor aún no le pasa a la otra. */
+  respuesta?: { tipo: TipoRespuesta; mensaje?: string; correccion?: string }
+  documentos?: Partial<
+    Record<
+      DocumentoOferta,
+      /* `datos`: PDF adjunto. `texto`: escrito en la plataforma. */
+      { nombre: string; fecha: string; datos?: string; texto?: string }
+    >
+  >
   inmueble: string
   ciudad: string
   precio: number
@@ -272,13 +297,23 @@ export type Oferta = Caso & {
   valor: number
   /** Posición en ETAPAS_OFERTA. */
   etapa: number
-  cierre?: "Rechazada" | "Retirada" | "Entregada"
+  cierre?: "Rechazada" | "Retirada" | "Vencida" | "Entregada"
   /* Lo que envió el comprador desde la plataforma de clientes. */
   pago?: "contado" | "credito" | "mixto"
   financia?: number
   escrituras?: string
   mensaje?: string
-  contra?: { valor: number; escrituras: string; mensaje?: string }
+  /* Le llega al comprador solo cuando el asesor la revisa. */
+  contra?: {
+    valor: number
+    escrituras: string
+    mensaje?: string
+    revisada?: boolean
+    /** Lo que el asesor pidió corregir antes de enviarla. */
+    correccion?: string
+  }
+  /** Lo que el asesor le pidió corregir al comprador. */
+  correccion?: string
   /* Pasos que coordina el asesor. */
   promesaEnviada?: boolean
   cita?: { notaria: string; fecha: string; hora: string }
@@ -441,6 +476,148 @@ export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas", [
     470,
     4
   ),
+  {
+    ...oferta(
+      13,
+      "dr",
+      "Apto Cabecera",
+      "Bucaramanga",
+      420,
+      "Carlos Peña",
+      "Julián Pardo",
+      400,
+      0
+    ),
+    pago: "contado",
+    escrituras: "En 30 días",
+    mensaje: "Puedo pagar de contado y firmar pronto.",
+  },
+  {
+    ...oferta(
+      14,
+      "dr",
+      "Apto Cabecera",
+      "Bucaramanga",
+      420,
+      "Laura Vega",
+      "Julián Pardo",
+      415,
+      0
+    ),
+    pago: "credito",
+    escrituras: "En 90 días",
+  },
+  {
+    ...oferta(
+      15,
+      "dr",
+      "Casa Terrazas de Ruitoque",
+      "Floridablanca",
+      1250,
+      "Andrés Martínez",
+      "Camila Rodríguez",
+      1120,
+      1
+    ),
+    cierre: "Rechazada",
+  },
+  {
+    ...oferta(
+      16,
+      "dr",
+      "Lote Piedecuesta",
+      "Piedecuesta",
+      310,
+      "Felipe Duarte",
+      "Marta Gómez",
+      300,
+      1
+    ),
+    pago: "mixto",
+  },
+  {
+    ...oferta(
+      17,
+      "dr",
+      "Casa Terrazas de Ruitoque",
+      "Floridablanca",
+      1250,
+      "Sofía Herrera",
+      "Camila Rodríguez",
+      1180,
+      0
+    ),
+    mensaje: "Me interesa mucho. ¿Podemos cerrar este mes?",
+  },
+  {
+    ...oferta(
+      18,
+      "dr",
+      "Casa Terrazas de Ruitoque",
+      "Floridablanca",
+      1250,
+      "Ricardo Silva",
+      "Camila Rodríguez",
+      1150,
+      1
+    ),
+    contra: {
+      valor: 1210e6,
+      escrituras: "En 60 días",
+      mensaje: "Puedo bajar hasta este valor.",
+    },
+  },
+  {
+    ...oferta(
+      19,
+      "dr",
+      "Casa Terrazas de Ruitoque",
+      "Floridablanca",
+      1250,
+      "Paula Contreras",
+      "Camila Rodríguez",
+      1200,
+      2
+    ),
+    respuesta: { tipo: "apartado" },
+  },
+  {
+    ...oferta(
+      20,
+      "dr",
+      "Casa Terrazas de Ruitoque",
+      "Floridablanca",
+      1250,
+      "Diego Ramírez",
+      "Camila Rodríguez",
+      1220,
+      3
+    ),
+    pago: "mixto",
+  },
+  {
+    ...oferta(
+      21,
+      "dr",
+      "Casa Terrazas de Ruitoque",
+      "Floridablanca",
+      1250,
+      "Natalia Ortiz",
+      "Camila Rodríguez",
+      1240,
+      4
+    ),
+    pago: "contado",
+    promesaEnviada: true,
+    documentos: {
+      promesaFirmada: {
+        nombre: "promesa-firmada-ejemplo.pdf",
+        fecha: "1/12/2026",
+        datos:
+          "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA1OTUgODQyXS9Db250ZW50cyA0IDAgUi9SZXNvdXJjZXM8PC9Gb250PDwvRiA1IDAgUj4+Pj4+PgplbmRvYmoKNCAwIG9iago8PC9MZW5ndGggODM+PnN0cmVhbQpCVCAvRiAxNiBUZiA2MCA3NzAgVGQgKFByb21lc2EgZGUgY29tcHJhdmVudGEgZmlybWFkYSAtIGRvY3VtZW50byBkZSBlamVtcGxvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwvVHlwZS9Gb250L1N1YnR5cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKMDAwMDAwMDIxNiAwMDAwMCBuIAowMDAwMDAwMzQ2IDAwMDAwIG4gCnRyYWlsZXIKPDwvU2l6ZSA2L1Jvb3QgMSAwIFI+PgpzdGFydHhyZWYKNDA5CiUlRU9G",
+      },
+    },
+  },
 ])
 
 /* ---------- Créditos y seguros ---------- */

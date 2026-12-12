@@ -7,6 +7,7 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { MensajeError } from "@/components/panel/campo"
+import { DocumentosOferta } from "@/components/panel/oferta-documentos"
 import { Confirmar } from "@/components/panel/confirmar"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
@@ -23,7 +24,12 @@ import {
 } from "@/components/ui/dialog"
 import { Field, Input, Label, Select } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { alcanza, ETAPAS_OFERTA, type Oferta } from "@/lib/casos"
+import {
+  alcanza,
+  ETAPAS_OFERTA,
+  type Oferta,
+  type TipoRespuesta,
+} from "@/lib/casos"
 import { inmuebles, pesos } from "@/lib/inmuebles"
 import {
   acordado,
@@ -34,6 +40,7 @@ import {
   FORMAS_PAGO,
   guardarOferta,
   PARTES,
+  RESPUESTAS,
   textoCita,
   textoEtapa,
   turno,
@@ -124,7 +131,9 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
   const asesor = usuarios.useValor().find((u) => u.id === o.asesor)
   const inmueble = inmuebles.useValor().find((i) => i.titulo === o.inmueble)
   const [aviso, setAviso] = useState("")
-  const [dialogo, setDialogo] = useState<"contra" | "cita" | null>(null)
+  const [dialogo, setDialogo] = useState<
+    "contra" | "cita" | "correccion" | null
+  >(null)
   const [error, setError] = useState("")
 
   const responde = alcanza(usuario?.id, puede)(
@@ -138,7 +147,12 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
     cambio: Partial<Oferta>,
     accion: string,
     texto: string,
-    dato: { campo?: string; antes?: string; despues?: string } = {}
+    dato: {
+      campo?: string
+      antes?: string
+      despues?: string
+      motivo?: string
+    } = {}
   ) {
     guardarOferta(base, cambio, quien, { accion, ...dato })
     setAviso(texto)
@@ -151,20 +165,31 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
     despues: ETAPAS_OFERTA[etapa],
   })
 
-  function aceptar(deQuien: string) {
-    guardar(
-      { etapa: 2 },
-      `Registró que ${deQuien} aceptó`,
-      "Oferta aceptada: falta el apartado.",
-      pasa(2)
-    )
-    cerrarLasDemas(o, quien)
-  }
-
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const datos = new FormData(e.currentTarget)
     const texto = (k: string) => String(datos.get(k) ?? "").trim()
+    if (dialogo === "correccion") {
+      const pedido = texto("correccion")
+      if (!pedido) return setError("Escribe qué hay que corregir.")
+      if (o.respuesta) {
+        return guardar(
+          { respuesta: { ...o.respuesta, correccion: pedido } },
+          "Solicitó una aclaración",
+          `Le pedimos a ${persona} que aclare. (Modo de prueba.)`,
+          { campo: "Aclaración pedida", despues: pedido }
+        )
+      }
+      const aQuien = o.contra ? o.vendedor : o.comprador
+      return guardar(
+        o.contra
+          ? { contra: { ...o.contra, correccion: pedido } }
+          : { correccion: pedido },
+        "Solicitó una corrección",
+        `Le pedimos a ${aQuien} que corrija. (Modo de prueba.)`,
+        { campo: "Corrección pedida", despues: pedido }
+      )
+    }
     if (dialogo === "contra") {
       const valor = Number(texto("valor").replace(/\D/g, ""))
       if (!valor) return setError("Escribe el valor de la contraoferta.")
@@ -177,7 +202,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
           },
         },
         "Registró la contraoferta del vendedor",
-        "Contraoferta enviada al comprador.",
+        "Revisa la contraoferta antes de enviarla al comprador.",
         { campo: "Valor", antes: pesos(o.valor), despues: pesos(valor) }
       )
     }
@@ -189,7 +214,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
     if (!cita.notaria || !cita.fecha || !cita.hora)
       return setError("Completa la notaría, la fecha y la hora.")
     guardar(
-      { cita },
+      { cita, respuesta: undefined },
       o.cita
         ? "Cambió la cita en la notaría"
         : "Programó la cita en la notaría",
@@ -218,35 +243,77 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
       Enviar recordatorio
     </Button>
   )
-  const rechazar = (
-    <Confirmar
-      boton={o.contra ? "El comprador se retiró" : "El vendedor rechazó"}
-      variant="destructive"
-      titulo="Cerrar la oferta"
-      detalle={`Se cierra la oferta de ${o.comprador}. No se puede deshacer.`}
-      onConfirmar={() =>
-        guardar(
-          { cierre: o.contra ? "Retirada" : "Rechazada" },
-          o.contra
-            ? "Registró que el comprador se retiró"
-            : "Registró que el vendedor rechazó",
-          "La oferta quedó cerrada."
-        )
-      }
-    />
-  )
+  /* La respuesta de una parte: llega, el asesor la revisa y avisa a la otra. */
+  const de = o.respuesta && RESPUESTAS[o.respuesta.tipo].de
+  const persona = de === "vendedor" ? o.vendedor : o.comprador
+  const otra = de === "vendedor" ? o.comprador : o.vendedor
+  const llega = (texto: string, tipo: TipoRespuesta) =>
+    simular(texto, () => {
+      const r = RESPUESTAS[tipo]
+      guardarOferta(
+        base,
+        { respuesta: { tipo, mensaje: r.mensaje || undefined } },
+        r.de === "vendedor" ? o.vendedor : o.comprador,
+        { accion: r.accion }
+      )
+      setAviso("Llegó una respuesta: revísala antes de avisar a la otra parte.")
+    })
+
+  const faltaFirmada =
+    !!o.respuesta?.tipo.endsWith("firma") &&
+    !!(de === "comprador" ? o.firmas?.vendedor : o.firmas?.comprador) &&
+    !o.documentos?.promesaFirmada
+
+  function aprobarRespuesta(tipo: TipoRespuesta) {
+    const acepta = tipo === "vendedor-acepta" || tipo === "comprador-acepta"
+    if (tipo === "comprador-firma" || tipo === "vendedor-firma") {
+      const firmas = { ...o.firmas, [de!]: true }
+      const ambas = !!firmas.comprador && !!firmas.vendedor
+      guardar(
+        { firmas, respuesta: undefined, ...(ambas && { etapa: 4 }) },
+        `Verificó la firma del ${de}`,
+        ambas
+          ? "Las dos firmas están verificadas: programa la notaría."
+          : `Firma verificada. Le avisamos a ${otra}.`,
+        ambas ? pasa(4) : { campo: "Firma", despues: `${persona} firmó` }
+      )
+      return
+    }
+    const cambio: Partial<Oferta> = acepta
+      ? { etapa: 2 }
+      : tipo === "vendedor-rechaza"
+        ? { cierre: "Rechazada" }
+        : tipo === "comprador-retira"
+          ? { cierre: "Retirada" }
+          : tipo === "apartado"
+            ? { etapa: 3 }
+            : { saldoPagado: true }
+    /* Sin aprobar, la oferta no le ha llegado al vendedor. */
+    const sinAviso = tipo === "comprador-retira" && o.etapa === 0
+    guardar(
+      { ...cambio, respuesta: undefined },
+      sinAviso
+        ? "Confirmó el retiro"
+        : `Revisó la respuesta y le avisó a ${otra}`,
+      sinAviso ? "La oferta quedó cerrada." : `Le avisamos a ${otra}.`,
+      cambio.etapa === undefined
+        ? { campo: "Respuesta", despues: RESPUESTAS[tipo].accion }
+        : pasa(cambio.etapa)
+    )
+    if (acepta) cerrarLasDemas(o, quien)
+  }
 
   const { serrano, texto } = turno(o)
   const estado = estadoDe(o)
   const pagos = [
     ["Apartado (1 %)", 0.01, o.etapa > 2],
-    ["Promesa (10 %)", 0.1, o.etapa > 3],
+    ["Promesa (10 %)", 0.1, o.etapa > 3 || !!o.firmas?.comprador],
     ["Saldo (89 %)", 0.89, !!o.saldoPagado || o.cierre === "Entregada"],
   ] as const
 
   return (
     <>
-      <Volver href="/ofertas" />
+      <Volver href={`/ofertas?inmueble=${encodeURIComponent(o.inmueble)}`} />
       <PageHead
         title={o.inmueble}
         subtitle={`${o.ciudad} · oferta de ${o.comprador}`}
@@ -292,6 +359,29 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
             {o.mensaje && <p>“{o.mensaje}”</p>}
           </Card>
 
+          {(o.contra?.correccion ?? o.correccion) && (
+            <Card className="gap-2 p-5">
+              <h2 className="text-[22px]">Corrección solicitada</h2>
+              <p>{o.contra?.correccion ?? o.correccion}</p>
+            </Card>
+          )}
+
+          {o.respuesta && !o.cierre && (
+            <Card className="gap-2 p-5">
+              <h2 className="text-[22px]">Respuesta por revisar</h2>
+              <p>
+                <b>{persona}</b>:{" "}
+                {RESPUESTAS[o.respuesta.tipo].accion.toLowerCase()}.
+              </p>
+              {o.respuesta.mensaje && <p>“{o.respuesta.mensaje}”</p>}
+              {o.respuesta.correccion && (
+                <p className="text-muted-foreground">
+                  Aclaración pedida: {o.respuesta.correccion}
+                </p>
+              )}
+            </Card>
+          )}
+
           {o.contra && (
             <Card className="gap-3 p-5">
               <h2 className="text-[22px]">Contraoferta del vendedor</h2>
@@ -322,6 +412,26 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
             </Card>
           )}
 
+          {o.promesaEnviada && (
+            <Card className="gap-3 p-5">
+              <h2 className="text-[22px]">Firmas de la promesa</h2>
+              <Filas
+                filas={(["comprador", "vendedor"] as const).map((parte) => [
+                  o[parte],
+                  o.etapa > 3 || o.firmas?.[parte]
+                    ? "Firma verificada"
+                    : o.respuesta?.tipo === `${parte}-firma`
+                      ? "Firmó, por verificar"
+                      : "Pendiente",
+                ])}
+              />
+            </Card>
+          )}
+
+          {o.etapa >= 2 && (
+            <DocumentosOferta o={base} quien={quien} puede={cierra} />
+          )}
+
           <Etapas o={o} />
         </div>
 
@@ -336,66 +446,158 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
                 Tu tipo de usuario no puede registrar este paso.
               </p>
             )}
-            {!o.cierre && puedePaso && (
+            {!o.cierre && puedePaso && o.respuesta && (
               <>
-                {o.etapa === 0 && (
-                  <Button
-                    onClick={() =>
+                {o.respuesta.correccion ? (
+                  <>
+                    {recordar(persona)}
+                    {simular("llega la aclaración", () =>
                       guardar(
-                        { etapa: 1 },
-                        "Verificó la oferta y avisó al vendedor",
-                        `${o.vendedor} ya puede decidir.`,
-                        pasa(1)
+                        {
+                          respuesta: {
+                            ...o.respuesta!,
+                            correccion: undefined,
+                          },
+                        },
+                        "Recibió la aclaración",
+                        "Revisa la respuesta aclarada."
                       )
-                    }
-                  >
-                    Avisar al vendedor
-                  </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {o.respuesta.tipo.endsWith("otra-fecha") ? (
+                      <Button onClick={() => setDialogo("cita")}>
+                        Programar otra fecha
+                      </Button>
+                    ) : (
+                      <Button
+                        disabled={faltaFirmada}
+                        onClick={() => aprobarRespuesta(o.respuesta!.tipo)}
+                      >
+                        {o.respuesta.tipo === "comprador-retira" &&
+                        o.etapa === 0
+                          ? "Confirmar el retiro"
+                          : `${o.respuesta.tipo.endsWith("firma") ? "Verificar firma" : "Aprobar"} y avisar al ${de === "vendedor" ? "comprador" : "vendedor"}`}
+                      </Button>
+                    )}
+                    {faltaFirmada && (
+                      <p className="text-sm text-muted-foreground">
+                        Es la última firma: adjunta la promesa firmada en
+                        Documentos.
+                      </p>
+                    )}
+                    <Button
+                      variant="outline"
+                      onClick={() => setDialogo("correccion")}
+                    >
+                      Solicitar aclaración
+                    </Button>
+                  </>
                 )}
+              </>
+            )}
+            {!o.cierre && puedePaso && !o.respuesta && (
+              <>
+                {o.etapa === 0 && !o.correccion && (
+                  <>
+                    <Button
+                      onClick={() =>
+                        guardar(
+                          { etapa: 1 },
+                          "Aprobó la oferta y la envió al vendedor",
+                          `La oferta ya le llegó a ${o.vendedor}.`,
+                          pasa(1)
+                        )
+                      }
+                    >
+                      Aprobar y enviar al vendedor
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setDialogo("correccion")}
+                    >
+                      Solicitar corrección
+                    </Button>
+                  </>
+                )}
+                {o.etapa === 0 && o.correccion && (
+                  <>
+                    {recordar(o.comprador)}
+                    {simular("llega la oferta corregida", () =>
+                      guardar(
+                        { correccion: undefined },
+                        "El comprador envió la oferta corregida",
+                        "Revisa la oferta corregida."
+                      )
+                    )}
+                    {llega("el comprador retira", "comprador-retira")}
+                  </>
+                )}
+                {o.etapa === 1 && o.contra?.correccion && (
+                  <>
+                    <Button onClick={() => setDialogo("contra")}>
+                      Registrar la corrección
+                    </Button>
+                    {recordar(o.vendedor)}
+                  </>
+                )}
+                {o.etapa === 1 &&
+                  o.contra &&
+                  !o.contra.revisada &&
+                  !o.contra.correccion && (
+                    <>
+                      <Button
+                        onClick={() =>
+                          guardar(
+                            { contra: { ...o.contra!, revisada: true } },
+                            "Aprobó la contraoferta y la envió al comprador",
+                            `La contraoferta ya le llegó a ${o.comprador}.`,
+                            {
+                              campo: "Contraoferta",
+                              despues: pesos(o.contra!.valor),
+                            }
+                          )
+                        }
+                      >
+                        Aprobar y enviar al comprador
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setDialogo("correccion")}
+                      >
+                        Solicitar corrección
+                      </Button>
+                    </>
+                  )}
                 {o.etapa === 1 && !o.contra && (
                   <>
-                    <Confirmar
-                      boton="El vendedor aceptó"
-                      titulo="Aceptar la oferta"
-                      detalle={`${o.comprador} tendrá que pagar el apartado. Las demás ofertas de este inmueble se cierran.`}
-                      onConfirmar={() => aceptar("el vendedor")}
-                    />
                     <Button
                       variant="outline"
                       onClick={() => setDialogo("contra")}
                     >
                       Registrar contraoferta
                     </Button>
-                    {rechazar}
+                    {llega("el vendedor acepta", "vendedor-acepta")}
+                    {llega("el vendedor rechaza", "vendedor-rechaza")}
                   </>
                 )}
-                {o.etapa === 1 && o.contra && (
+                {o.etapa === 1 && o.contra?.revisada && (
                   <>
-                    <Confirmar
-                      boton="El comprador aceptó"
-                      titulo="Aceptar la contraoferta"
-                      detalle={`El acuerdo queda en ${pesos(o.contra.valor)}.`}
-                      onConfirmar={() => aceptar("el comprador")}
-                    />
                     {recordar(o.comprador)}
-                    {rechazar}
+                    {llega("el comprador acepta", "comprador-acepta")}
+                    {llega("el comprador se retira", "comprador-retira")}
                   </>
                 )}
                 {o.etapa === 2 && (
                   <>
                     {recordar(o.comprador)}
-                    {simular("confirmar el apartado", () =>
-                      guardar(
-                        { etapa: 3 },
-                        "La pasarela confirmó el apartado",
-                        "Apartado recibido: envía la promesa.",
-                        pasa(3)
-                      )
-                    )}
+                    {llega("el comprador paga el apartado", "apartado")}
                   </>
                 )}
                 {o.etapa === 3 && !o.promesaEnviada && (
                   <Button
+                    disabled={!o.documentos?.promesa}
                     onClick={() =>
                       guardar(
                         { promesaEnviada: true },
@@ -407,22 +609,25 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
                     Enviar promesa a firma
                   </Button>
                 )}
+                {o.etapa === 3 && !o.documentos?.promesa && (
+                  <p className="text-sm text-muted-foreground">
+                    Para enviarla, crea o adjunta la promesa en Documentos.
+                  </p>
+                )}
                 {o.etapa === 3 && o.promesaEnviada && (
                   <>
-                    <Confirmar
-                      boton="Registrar firmas y 10 %"
-                      titulo="Registrar la promesa"
-                      detalle="Confirma que las dos partes firmaron y que el 10 % fue pagado."
-                      onConfirmar={() =>
-                        guardar(
-                          { etapa: 4 },
-                          "Registró la promesa firmada",
-                          "Promesa firmada: programa la notaría.",
-                          pasa(4)
-                        )
-                      }
-                    />
-                    {recordar(`${o.comprador} y ${o.vendedor}`)}
+                    {recordar(
+                      [
+                        !o.firmas?.comprador && o.comprador,
+                        !o.firmas?.vendedor && o.vendedor,
+                      ]
+                        .filter(Boolean)
+                        .join(" y ")
+                    )}
+                    {!o.firmas?.comprador &&
+                      llega("el comprador firma y paga", "comprador-firma")}
+                    {!o.firmas?.vendedor &&
+                      llega("el vendedor firma", "vendedor-firma")}
                   </>
                 )}
                 {o.etapa === 4 && (
@@ -435,14 +640,25 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
                     </Button>
                     {o.cita &&
                       !o.saldoPagado &&
-                      simular("confirmar el saldo", () =>
-                        guardar(
-                          { saldoPagado: true },
-                          "La pasarela confirmó el saldo",
-                          "Saldo recibido."
-                        )
-                      )}
-                    {o.cita && o.saldoPagado && (
+                      llega("el comprador paga el saldo", "saldo")}
+                    {o.cita && (
+                      <>
+                        {llega(
+                          "el comprador pide otra fecha",
+                          "comprador-otra-fecha"
+                        )}
+                        {llega(
+                          "el vendedor pide otra fecha",
+                          "vendedor-otra-fecha"
+                        )}
+                      </>
+                    )}
+                    {o.cita && o.saldoPagado && !o.documentos?.escritura && (
+                      <p className="text-sm text-muted-foreground">
+                        Para cerrar, adjunta la escritura firmada en Documentos.
+                      </p>
+                    )}
+                    {o.cita && o.saldoPagado && o.documentos?.escritura && (
                       <Confirmar
                         boton="Registrar escrituras y entrega"
                         titulo="Cerrar la venta"
@@ -463,10 +679,12 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
           </Card>
 
           <Card className="gap-3 p-5">
-            <FotoInmueble
-              foto={inmueble?.fotos?.[0]}
-              className="aspect-[16/9] w-full rounded-lg"
-            />
+            <div>
+              <FotoInmueble
+                foto={inmueble?.fotos?.[0]}
+                className="aspect-[16/9] w-full rounded-lg"
+              />
+            </div>
             <Filas
               filas={[
                 ["Asesor", asesor ? nombreCompleto(asesor) : "Sin asignar"],
@@ -498,16 +716,35 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
             title={
               dialogo === "contra"
                 ? "Registrar contraoferta"
-                : "Cita en la notaría"
+                : dialogo === "cita"
+                  ? "Cita en la notaría"
+                  : o.respuesta
+                    ? "Solicitar aclaración"
+                    : "Solicitar corrección"
             }
             description={
               dialogo === "contra"
-                ? `Lo que propone ${o.vendedor}. ${o.comprador} decide en su plataforma.`
-                : "Comprador y vendedor la verán en su plataforma."
+                ? `Lo que propone ${o.vendedor}. La revisas antes de que le llegue a ${o.comprador}.`
+                : dialogo === "cita"
+                  ? "Comprador y vendedor la verán en su plataforma."
+                  : o.respuesta
+                    ? `No le llega a ${otra} hasta que ${persona} aclare.`
+                    : o.contra
+                      ? `No le llega a ${o.comprador} hasta que ${o.vendedor} la corrija.`
+                      : `No le llega a ${o.vendedor} hasta que ${o.comprador} la corrija.`
             }
           >
             <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
-              {dialogo === "contra" ? (
+              {dialogo === "correccion" ? (
+                <Field>
+                  <Label htmlFor="correccion">
+                    {o.respuesta
+                      ? "Qué hay que aclarar"
+                      : "Qué hay que corregir"}
+                  </Label>
+                  <Textarea id="correccion" name="correccion" rows={3} />
+                </Field>
+              ) : dialogo === "contra" ? (
                 <>
                   <Field>
                     <Label htmlFor="valor">Valor</Label>
@@ -570,7 +807,9 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
                 <DialogClose render={<Button variant="outline" />}>
                   Cancelar
                 </DialogClose>
-                <Button type="submit">Guardar</Button>
+                <Button type="submit">
+                  {dialogo === "correccion" ? "Enviar solicitud" : "Guardar"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>

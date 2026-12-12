@@ -1,7 +1,7 @@
 "use client"
 
-/* El contrato de una publicación aprobada: verlo, registrar la firma y,
-   ya firmado, pasar el inmueble al inventario. */
+/* El contrato de una publicación aprobada: verlo y modificarlo. El propietario
+   lo firma desde la plataforma de clientes. */
 import Link from "next/link"
 import { useState } from "react"
 
@@ -17,18 +17,15 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog"
-import { Field, Input, Label } from "@/components/ui/input"
 import { type Publicacion } from "@/lib/casos"
 import { comoHtml, contratoGeneral, llenarContrato } from "@/lib/contrato"
 import { useSesion } from "@/lib/session"
 import { guardarPublicacion } from "@/lib/trazabilidad"
 import { nombreCompleto } from "@/lib/usuarios"
 
-/* El archivo se guarda en el navegador, que tiene poco espacio. */
-const MAXIMO = 1.5 * 1024 * 1024
 const LLENO = "No pudimos guardar: el navegador no tiene espacio."
 
-async function abrir(datos: string) {
+export async function abrir(datos: string) {
   const archivo = await (await fetch(datos)).blob()
   const url = URL.createObjectURL(archivo)
   const enlace = document.createElement("a")
@@ -62,7 +59,6 @@ export function ContratoPublicacion({
     (p.estado === "En revisión" || p.estado === "Firma de contrato")
   const [borrador, setBorrador] = useState<string | null>(null)
   const [motivo, setMotivo] = useState("")
-  const [motivoFirma, setMotivoFirma] = useState("")
 
   function guardarTexto(nuevo?: string) {
     /* Ya enviado, el texto no vuelve a depender del general. */
@@ -77,33 +73,21 @@ export function ContratoPublicacion({
     setBorrador(null)
   }
 
-  function registrar(archivo?: File) {
-    if (!archivo) return
-    if (p.firma && !motivoFirma.trim())
-      return setError("Escribe por qué lo reemplazas y vuelve a elegirlo.")
-    if (archivo.type !== "application/pdf")
-      return setError("Sube el contrato firmado en PDF.")
-    if (archivo.size > MAXIMO) return setError("El archivo pesa más de 1,5 MB.")
-    const lector = new FileReader()
-    lector.onload = () => {
-      const guardado = guardarPublicacion(
-        {
-          ...p,
-          /* Lo firmado ya no cambia. */
-          contrato: texto,
-          firma: {
-            nombre: archivo.name,
-            fecha: new Date().toLocaleDateString("es-CO"),
-            datos: String(lector.result),
-          },
+  /* Sin servidor, la firma del propietario se simula. */
+  function simularFirma() {
+    const guardado = guardarPublicacion(
+      {
+        ...p,
+        /* Lo firmado ya no cambia. */
+        contrato: texto,
+        firma: {
+          nombre: `Firmado por ${p.cliente} en la plataforma`,
+          fecha: new Date().toLocaleDateString("es-CO"),
         },
-        quien,
-        { motivo: motivoFirma }
-      )
-      if (guardado) setMotivoFirma("")
-      setError(guardado ? "" : LLENO)
-    }
-    lector.readAsDataURL(archivo)
+      },
+      quien
+    )
+    setError(guardado ? "" : LLENO)
   }
 
   return (
@@ -124,8 +108,8 @@ export function ContratoPublicacion({
               : "Verifícalo antes de aprobar: es el que se le enviará para firmar."}
       </p>
       <div className="flex flex-wrap gap-2.5">
-        {p.firma && (
-          <Button onClick={() => abrir(p.firma!.datos)}>
+        {p.firma?.datos && (
+          <Button onClick={() => abrir(p.firma!.datos!)}>
             Ver contrato firmado
           </Button>
         )}
@@ -148,33 +132,10 @@ export function ContratoPublicacion({
         )}
       </div>
 
-      {p.estado === "Firma de contrato" && decide && (
-        <>
-          {p.firma && (
-            <CampoMotivo
-              id="motivo-firma"
-              value={motivoFirma}
-              onChange={(v) => {
-                setMotivoFirma(v)
-                setError("")
-              }}
-            />
-          )}
-          <Field>
-            <Label htmlFor="firmado">
-              {p.firma
-                ? "Reemplazar el contrato firmado"
-                : "Registrar la firma: adjunta el PDF firmado"}
-            </Label>
-            <Input
-              id="firmado"
-              type="file"
-              accept="application/pdf"
-              aria-invalid={!!error}
-              onChange={(e) => registrar(e.target.files?.[0])}
-            />
-          </Field>
-        </>
+      {p.estado === "Firma de contrato" && !p.firma && decide && (
+        <Button variant="outline" className="self-start" onClick={simularFirma}>
+          Modo de prueba: el propietario firmó
+        </Button>
       )}
       <MensajeError id="contrato-error">{error}</MensajeError>
 
@@ -182,6 +143,7 @@ export function ContratoPublicacion({
         {ver && (
           <DialogContent
             className="max-w-[900px]"
+            ampliable
             title="Contrato de corretaje"
             description={
               borrador === null

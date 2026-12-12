@@ -1,19 +1,25 @@
 "use client"
 
-/* Las ofertas como las ve el cliente en su plataforma: tarjetas con estado,
-   etapa y el botón al frente. */
-import { EllipsisVertical, Eye, History } from "lucide-react"
+/* La lista es por inmueble; al entrar se ven las ofertas que ha recibido. */
+import {
+  ClipboardCheck,
+  EllipsisVertical,
+  Eye,
+  History,
+  Tag,
+} from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { EmptyState } from "@/components/panel/empty-state"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { OfertaDetalle } from "@/components/panel/oferta-detalle"
 import { PageHead } from "@/components/panel/page-head"
 import { SinPermiso } from "@/components/panel/sin-permiso"
+import { Volver } from "@/components/panel/volver"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,105 +27,334 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input, Select } from "@/components/ui/input"
-import { ETAPAS_OFERTA, ofertas, type Oferta } from "@/lib/casos"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Tip } from "@/components/ui/tooltip"
+import { alcanza, ETAPAS_OFERTA, ofertas, type Oferta } from "@/lib/casos"
 import { useResumen } from "@/lib/inicio"
 import { inmuebles, pesos } from "@/lib/inmuebles"
-import { acordado, estadoDe, textoEtapa, turno } from "@/lib/ofertas"
+import {
+  acordado,
+  completa,
+  diferencia,
+  estadoDe,
+  ESTADOS_OFERTA,
+  FORMAS_PAGO,
+  turno,
+} from "@/lib/ofertas"
+import { useSesion } from "@/lib/session"
+
+const enlace = (inmueble: string) =>
+  `/ofertas?inmueble=${encodeURIComponent(inmueble)}`
 
 export function OfertasView() {
   const { ofertas: abiertas } = useResumen()
   const todas = ofertas.useValor()
-  const id = useSearchParams().get("id")
-  const [buscar, setBuscar] = useState("")
-  const [etapa, setEtapa] = useState("")
+  const parametros = useSearchParams()
 
   if (!abiertas) return <SinPermiso seccion="Ofertas y cierres" />
 
   /* Las cerradas salen del resumen, pero siguen a la mano de quien las lleva. */
   const lleva = new Set(abiertas.map((o) => o.asesor))
-  const cerradas = todas.filter((o) => o.cierre && lleva.has(o.asesor))
+  const lista = [
+    ...abiertas,
+    ...todas.filter((o) => o.cierre && lleva.has(o.asesor)),
+  ]
 
-  const elegida = [...abiertas, ...cerradas].find((o) => o.id === id)
+  const id = parametros.get("id")
+  const elegida = lista.find((o) => o.id === id)
   if (elegida) return <OfertaDetalle key={elegida.id} o={elegida} />
 
-  const coincide = (o: Oferta) =>
-    `${o.inmueble} ${o.comprador} ${o.vendedor}`
-      .toLowerCase()
-      .includes(buscar.trim().toLowerCase())
-  const deLaEtapa = (o: Oferta) => etapa === "" || o.etapa === Number(etapa)
-  /* Primero las que piden algo al equipo. */
-  const visibles = abiertas
-    .filter((o) => coincide(o) && deLaEtapa(o))
-    .sort((a, b) => Number(turno(b).serrano) - Number(turno(a).serrano))
+  const inmueble = parametros.get("inmueble")
+  const suyas = lista.filter((o) => o.inmueble === inmueble)
+  if (suyas.length) return <DelInmueble lista={suyas} />
 
-  const resumen: [string, number][] = [
-    ["Ofertas en curso", abiertas.length],
-    ["Te toca actuar", abiertas.filter((o) => turno(o).serrano).length],
-    ["Contraofertas", abiertas.filter((o) => o.contra).length],
-    ["Cerradas", cerradas.length],
-  ]
+  return <PorInmueble lista={lista} />
+}
+
+function Foto({ titulo }: { titulo: string }) {
+  const ficha = inmuebles.useValor().find((i) => i.titulo === titulo)
+  return (
+    <FotoInmueble
+      foto={ficha?.fotos?.[0]}
+      className="h-12 w-16 shrink-0 rounded-md object-cover"
+    />
+  )
+}
+
+function FiltroEstado({
+  valor,
+  onChange,
+  total,
+  cuantos,
+}: {
+  valor: string
+  onChange: (v: string) => void
+  total: number
+  cuantos: (estado: string) => number
+}) {
+  return (
+    <Select
+      aria-label="Estado"
+      className="h-9 w-full sm:w-64"
+      value={valor}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">Todos los estados ({total})</option>
+      {Object.keys(ESTADOS_OFERTA).map((e) => (
+        <option key={e} value={e}>
+          {e} ({cuantos(e)})
+        </option>
+      ))}
+    </Select>
+  )
+}
+
+function PorInmueble({ lista }: { lista: Oferta[] }) {
+  const [buscar, setBuscar] = useState("")
+  const [estado, setEstado] = useState("")
+
+  const grupos = [...new Set(lista.map((o) => o.inmueble))].map((nombre) => {
+    const suyas = lista.filter((o) => o.inmueble === nombre)
+    return {
+      nombre,
+      suyas,
+      porRevisar: suyas.filter((o) => turno(o).serrano).length,
+    }
+  })
+  const enEstado = (e: string) =>
+    grupos.filter((g) => g.suyas.some((o) => estadoDe(o).texto === e))
+
+  const buscado = buscar.trim().toLowerCase()
+  /* Primero los que tienen algo pendiente del equipo. */
+  const visibles = (estado ? enEstado(estado) : grupos)
+    .filter((g) =>
+      g.suyas
+        .map((o) => `${o.inmueble} ${o.ciudad} ${o.vendedor} ${o.comprador}`)
+        .join(" ")
+        .toLowerCase()
+        .includes(buscado)
+    )
+    .sort((a, b) => b.porRevisar - a.porRevisar)
 
   return (
     <>
       <PageHead
         title="Ofertas y cierres"
-        subtitle="En qué va cada oferta y lo que le toca hacer a Serrano."
+        subtitle="Los inmuebles que han recibido ofertas."
       />
 
-      <Card className="grid grid-cols-2 gap-4 p-5 md:grid-cols-4">
-        {resumen.map(([texto, n]) => (
-          <div key={texto}>
-            <b className="block font-heading text-3xl">{n}</b>
-            <span className="text-muted-foreground">{texto}</span>
-          </div>
-        ))}
-      </Card>
-
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Input
           type="search"
-          aria-label="Buscar ofertas"
-          placeholder="Buscar por inmueble, comprador o vendedor"
+          aria-label="Buscar inmuebles con ofertas"
+          placeholder="Buscar por inmueble, ciudad, vendedor o comprador"
           className="h-9 w-full sm:w-[420px]"
           value={buscar}
           onChange={(e) => setBuscar(e.target.value)}
         />
-        <Select
-          aria-label="Etapa"
-          className="h-9 w-full sm:w-[300px]"
-          value={etapa}
-          onChange={(e) => setEtapa(e.target.value)}
-        >
-          <option value="">Todas las etapas</option>
-          {ETAPAS_OFERTA.map((nombre, i) => (
-            <option key={nombre} value={i}>
-              {i + 1} · {nombre} ({abiertas.filter((o) => o.etapa === i).length}
+        <FiltroEstado
+          valor={estado}
+          onChange={setEstado}
+          total={grupos.length}
+          cuantos={(e) => enEstado(e).length}
+        />
+      </div>
+
+      {visibles.length === 0 ? (
+        <EmptyState icon={Tag} title="No hay ofertas aquí">
+          Cambia el estado o la búsqueda.
+        </EmptyState>
+      ) : (
+        <Table label="Inmuebles con ofertas">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Inmueble o proyecto</TableHead>
+              <TableHead>Vendedor</TableHead>
+              <TableHead>Ofertas</TableHead>
+              <TableHead>Mejor oferta</TableHead>
+              <TableHead>Pendiente</TableHead>
+              <TableHead>
+                <span className="sr-only">Acciones</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visibles.map(({ nombre, suyas, porRevisar }) => {
+              const vivas = suyas.filter((o) => !o.cierre)
+              const [primera] = suyas
+              return (
+                <TableRow key={nombre}>
+                  <TableCell>
+                    <Link
+                      href={enlace(nombre)}
+                      className="flex items-center gap-3"
+                    >
+                      <Foto titulo={nombre} />
+                      <span>
+                        <b className="block underline-offset-4 hover:underline">
+                          {nombre}
+                        </b>
+                        <span className="text-muted-foreground">
+                          {primera.ciudad} · {pesos(primera.precio)}
+                        </span>
+                      </span>
+                    </Link>
+                  </TableCell>
+                  <TableCell>{primera.vendedor}</TableCell>
+                  <TableCell className="font-semibold">
+                    {suyas.length}
+                  </TableCell>
+                  <TableCell className="font-semibold whitespace-nowrap">
+                    {vivas.length
+                      ? pesos(Math.max(...vivas.map(acordado)))
+                      : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {porRevisar ? (
+                      <Badge variant="info">{porRevisar} por revisar</Badge>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        Nada pendiente
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Link
+                      href={enlace(nombre)}
+                      className={buttonVariants({
+                        variant: porRevisar ? "default" : "outline",
+                        size: "sm",
+                      })}
+                    >
+                      Ver ofertas
+                    </Link>
+                  </TableCell>
+                </TableRow>
               )
-            </option>
-          ))}
-        </Select>
+            })}
+          </TableBody>
+        </Table>
+      )}
+    </>
+  )
+}
+
+function DelInmueble({ lista }: { lista: Oferta[] }) {
+  const [estado, setEstado] = useState("")
+  const [primera] = lista
+  const ficha = inmuebles.useValor().find((i) => i.titulo === primera.inmueble)
+  const visibles = lista
+    .filter((o) => !estado || estadoDe(o).texto === estado)
+    .sort(
+      (a, b) =>
+        Number(!!a.cierre) - Number(!!b.cierre) || acordado(b) - acordado(a)
+    )
+
+  return (
+    <>
+      <Volver href="/ofertas" />
+      <PageHead
+        title={primera.inmueble}
+        subtitle={`${primera.ciudad} · ${pesos(primera.precio)} · vende ${primera.vendedor} · ${lista.length} ${lista.length === 1 ? "oferta" : "ofertas"}`}
+        actions={
+          ficha && (
+            <Link
+              href={`/inmuebles/ficha?id=${ficha.id}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Ver el inmueble
+            </Link>
+          )
+        }
+      />
+
+      <div className="flex">
+        <FiltroEstado
+          valor={estado}
+          onChange={setEstado}
+          total={lista.length}
+          cuantos={(e) => lista.filter((o) => estadoDe(o).texto === e).length}
+        />
       </div>
 
-      <div className="flex flex-col gap-4">
-        {visibles.map((o) => (
-          <Tarjeta key={o.id} o={o} />
-        ))}
-        {visibles.length === 0 && (
-          <p className="text-muted-foreground">
-            No hay ofertas con ese filtro.
-          </p>
-        )}
-      </div>
-
-      {cerradas.length > 0 && (
-        <section aria-labelledby="cerradas" className="flex flex-col gap-4">
-          <h2 id="cerradas" className="text-2xl">
-            Ofertas cerradas
-          </h2>
-          {cerradas.filter(coincide).map((o) => (
-            <Tarjeta key={o.id} o={o} />
-          ))}
-        </section>
+      {visibles.length === 0 ? (
+        <EmptyState icon={Tag} title="No hay ofertas en este estado">
+          Elige otro estado.
+        </EmptyState>
+      ) : (
+        <Table label="Ofertas del inmueble">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Quién ofertó</TableHead>
+              <TableHead>Oferta</TableHead>
+              <TableHead>Forma de pago</TableHead>
+              <TableHead>Escrituras</TableHead>
+              <TableHead>Etapa</TableHead>
+              <TableHead>Estado</TableHead>
+              <TableHead>
+                <span className="sr-only">Acciones</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visibles.map((base) => {
+              const o = completa(base)
+              const est = estadoDe(o)
+              return (
+                <TableRow key={o.id}>
+                  <TableCell>
+                    <b className="block">{o.comprador}</b>
+                    {o.mensaje && (
+                      <span className="block max-w-[220px] text-sm whitespace-normal text-muted-foreground">
+                        “{o.mensaje}”
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <b className="block whitespace-nowrap">
+                      {pesos(acordado(o))}
+                    </b>
+                    <span className="text-muted-foreground">
+                      {diferencia(acordado(o), o.precio)}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="block">{FORMAS_PAGO[o.pago]}</span>
+                    {o.financia && (
+                      <span className="text-muted-foreground">
+                        financia {pesos(o.financia)}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>{o.escrituras}</TableCell>
+                  <TableCell>
+                    <b className="block">
+                      {o.cierre
+                        ? "—"
+                        : `${o.etapa + 1} · ${ETAPAS_OFERTA[o.etapa]}`}
+                    </b>
+                    <span className="text-muted-foreground">
+                      {turno(o).texto}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={est.variante}>{est.texto}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Acciones o={base} />
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       )}
     </>
   )
@@ -127,73 +362,53 @@ export function OfertasView() {
 
 const opcion = "cursor-pointer gap-2 px-2 py-2"
 
-function Tarjeta({ o }: { o: Oferta }) {
-  const inmueble = inmuebles.useValor().find((i) => i.titulo === o.inmueble)
-  const estado = estadoDe(o)
-  const { serrano, texto } = turno(o)
+function Acciones({ o }: { o: Oferta }) {
+  const { usuario, puede } = useSesion()
+  /* «Revisar» solo cuando hay un paso del equipo que esta persona puede dar. */
+  const revisa =
+    turno(o).serrano &&
+    (o.etapa <= 2
+      ? alcanza(usuario?.id, puede)(
+          "responder-cualquier-oferta",
+          "responder-solo-sus-ofertas"
+        )(o)
+      : puede("actualizar-la-etapa-del-cierre"))
   const detalle = `/ofertas?id=${o.id}`
 
   return (
-    <Card className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 px-6 py-5 max-sm:grid-cols-1 max-sm:px-5">
-      <FotoInmueble
-        foto={inmueble?.fotos?.[0]}
-        className="size-24 rounded-xl max-sm:h-40 max-sm:w-full"
-      />
-      <div className="flex min-w-0 flex-col items-start gap-2">
-        <Badge variant={estado.variante}>{estado.texto}</Badge>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-1">
-          <div className="min-w-0 sm:w-[320px]">
-            <h2 className="text-[22px]">{o.inmueble}</h2>
-            <span className="text-muted-foreground">
-              {o.comprador} → {o.vendedor}
-            </span>
-          </div>
-          <b className="font-heading text-[22px] whitespace-nowrap">
-            {pesos(acordado(o))}
-          </b>
-        </div>
-        <p>{o.cierre ? texto : `${textoEtapa(o.etapa)} · ${texto}`}</p>
-      </div>
-      <div className="flex items-center gap-2 max-sm:w-full">
-        <Link
-          href={detalle}
-          className={buttonVariants({
-            variant: serrano ? "default" : "outline",
-            className: "min-w-32 max-sm:flex-1",
-          })}
+    <DropdownMenu>
+      <Tip label="Acciones">
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={`Acciones de la oferta de ${o.comprador}`}
+            />
+          }
         >
-          {serrano ? "Continuar" : "Ver"}
-        </Link>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label={`Acciones de la oferta de ${o.comprador}`}
-              />
-            }
-          >
-            <EllipsisVertical aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuItem
-              className={opcion}
-              render={<Link href={detalle} />}
-            >
-              <Eye aria-hidden />
-              Ver
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className={opcion}
-              render={<Link href={`/ofertas/trazabilidad?id=${o.id}`} />}
-            >
-              <History aria-hidden />
-              Trazabilidad
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </Card>
+          <EllipsisVertical aria-hidden />
+        </DropdownMenuTrigger>
+      </Tip>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem className={opcion} render={<Link href={detalle} />}>
+          <Eye aria-hidden />
+          Ver
+        </DropdownMenuItem>
+        {revisa && (
+          <DropdownMenuItem className={opcion} render={<Link href={detalle} />}>
+            <ClipboardCheck aria-hidden />
+            Revisar
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          className={opcion}
+          render={<Link href={`/ofertas/trazabilidad?id=${o.id}`} />}
+        >
+          <History aria-hidden />
+          Trazabilidad
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

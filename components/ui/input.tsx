@@ -16,9 +16,17 @@ import { cn } from "@/lib/utils"
 const fieldBase =
   "h-8 w-full rounded-lg border border-input bg-background px-2.5 text-base text-foreground md:text-sm placeholder:text-muted-foreground transition-[color,border-color,box-shadow] duration-150 outline-none hover:border-primary focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:text-secondary aria-invalid:border-destructive"
 
+/* El de archivo: el Input de shadcn, con su botón a la vista (estilo outline). */
+const archivo =
+  "h-10 cursor-pointer p-1 text-muted-foreground file:mr-3 file:inline-flex file:h-full file:cursor-pointer file:items-center file:rounded-md file:border file:border-solid file:border-border file:bg-background file:px-3 file:text-sm file:font-semibold file:text-foreground file:shadow-xs hover:file:bg-muted"
+
 function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (
-    <input data-slot="input" className={cn(fieldBase, className)} {...props} />
+    <input
+      data-slot="input"
+      className={cn(fieldBase, props.type === "file" && archivo, className)}
+      {...props}
+    />
   )
 }
 

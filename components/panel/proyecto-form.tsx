@@ -29,7 +29,7 @@ import { Casilla } from "@/components/panel/campo"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Field, Label } from "@/components/ui/input"
+import { Field, Input, Label } from "@/components/ui/input"
 import { dejarAviso } from "@/lib/aviso"
 import { asesoresDe, pesos } from "@/lib/inmuebles"
 import { cambiosDeFicha } from "@/lib/historial-fichas"
@@ -693,11 +693,10 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
               />
               <Field>
                 <Label htmlFor="t-plano">Plano</Label>
-                <input
+                <Input
                   id="t-plano"
                   type="file"
                   accept=".pdf,image/jpeg,image/png"
-                  className="text-sm"
                   onChange={(e) => {
                     const f = e.target.files?.[0]
                     if (f) cambiar({ plano: f.name })
