@@ -87,7 +87,7 @@ export function useResumen() {
       href: `/ofertas?id=${apartado.id}`,
     })
   const sinCotizar = sols?.find(
-    (s) => s.clase === "seguro" && s.estado === "Cotizando"
+    (s) => s.clase === "seguro" && s.etapa === 1 && !s.opciones && !s.falta
   )
   if (sinCotizar)
     atencion.push({

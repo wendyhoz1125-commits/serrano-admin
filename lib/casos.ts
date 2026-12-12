@@ -622,15 +622,11 @@ export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas", [
 
 /* ---------- Créditos y seguros ---------- */
 
-export type EstadoSolicitud =
-  | "Cotizando"
-  | "Falta un paso"
-  | "Cotización lista"
-  | "Póliza activa"
-  | "En estudio"
-  | "Pide documentos"
-  | "Aprobado"
-  | "No aprobado"
+/* Las mismas etapas que ve el cliente en su plataforma. */
+export const ETAPAS_SOLICITUD = {
+  seguro: ["Enviada", "Cotizando", "Opciones", "Contratada"],
+  credito: ["Enviada", "Revisión", "Respuesta", "Documentos"],
+}
 
 export type Solicitud = Caso & {
   clase: "seguro" | "credito"
@@ -640,153 +636,154 @@ export type Solicitud = Caso & {
   inmueble: string
   valor: number
   cuando: string
-  estado: EstadoSolicitud
-  cotizacion?: { aseguradora: string; mensual: number }
+  /** Posición en ETAPAS_SOLICITUD. */
+  etapa: number
+  cierre?: { estado: "Cerrada" | "Rechazada"; motivo: string }
+  /** Lo que se le pidió al cliente; `respondida` cuando ya lo envió. */
+  falta?: { texto: string; respondida?: boolean }
+  /* Seguro */
+  opciones?: { aseguradora: string; mensual: number }[]
+  elegida?: number
+  confirmada?: boolean
+  pagado?: boolean
+  poliza?: { numero: string; vigencia: string }
+  /* Crédito: la respuesta del banco, antes de que la vea el cliente. */
+  respuesta?: { aprobado: boolean; motivo?: string; puedes?: number }
+  documentos?: "recibidos" | "enviados"
+  historial?: Evento[]
 }
 
 const sol = (
   id: string,
   asesor: string,
-  clase: Solicitud["clase"],
   cliente: string,
   producto: string,
   inmueble: string,
   valor: number,
-  cuando: string,
-  estado: EstadoSolicitud
+  etapa: number,
+  extra: Partial<Solicitud> = {}
 ): Solicitud => ({
   id,
   asesor,
-  clase,
+  clase: id.startsWith("CR") ? "credito" : "seguro",
   cliente,
   producto,
   inmueble,
   valor: valor * 1e6,
-  cuando,
-  estado,
+  cuando: "hace 3 días",
+  etapa,
+  ...extra,
 })
 
+const OPCIONES = [
+  { aseguradora: "Aseguradora A", mensual: 96000 },
+  { aseguradora: "Aseguradora B", mensual: 88000 },
+  { aseguradora: "Aseguradora C", mensual: 104000 },
+]
+
 export const solicitudes = crearAlmacen<Solicitud[]>(
-  "serrano-admin:solicitudes",
+  "serrano-admin:solicitudes-2",
   [
     sol(
       "SG-1042",
       "pr",
-      "seguro",
       "Camila Rodríguez",
       "Hogar",
       "Casa Lagos del Cacique",
       980,
-      "hace 3 días",
-      "Cotizando"
+      0
     ),
-    sol(
-      "SG-1039",
-      "pr",
-      "seguro",
-      "Julián Pardo",
-      "Vida",
-      "Apto Cabecera",
-      420,
-      "hace 5 días",
-      "Falta un paso"
-    ),
-    sol(
-      "SG-1036",
-      "dr",
-      "seguro",
-      "Marta Gómez",
-      "Incendio",
-      "Lote Piedecuesta",
-      310,
-      "hace 8 días",
-      "Cotización lista"
-    ),
+    sol("SG-1039", "pr", "Julián Pardo", "Vida", "Apto Cabecera", 420, 1, {
+      falta: { texto: "Dos fotos: fachada y cocina.", respondida: true },
+    }),
+    sol("SG-1036", "dr", "Marta Gómez", "Incendio", "Lote Piedecuesta", 310, 1),
     sol(
       "SG-1034",
       "dr",
-      "seguro",
       "Ana Torres",
       "Hogar",
       "Apartaestudio Sotomayor",
       185,
-      "hace 9 días",
-      "Falta un paso"
+      2,
+      {
+        opciones: OPCIONES,
+        elegida: 1,
+      }
     ),
-    sol(
-      "SG-1033",
-      "dr",
-      "seguro",
-      "Luis Prada",
-      "Vida",
-      "Local Cañaveral",
-      360,
-      "hace 10 días",
-      "Cotizando"
-    ),
+    sol("SG-1033", "dr", "Luis Prada", "Vida", "Local Cañaveral", 360, 2, {
+      opciones: OPCIONES,
+      elegida: 0,
+      confirmada: true,
+      pagado: true,
+    }),
     sol(
       "SG-1030",
       "pr",
-      "seguro",
       "Andrés Vargas",
       "Hogar",
       "Casa pie de cuesta",
       760,
-      "hace 2 meses",
-      "Póliza activa"
+      3,
+      {
+        opciones: OPCIONES,
+        elegida: 0,
+        confirmada: true,
+        pagado: true,
+        poliza: {
+          numero: "HG-5582-1930",
+          vigencia: "20 nov. 2026 – 20 nov. 2027",
+        },
+      }
     ),
     sol(
       "CR-2051",
       "pr",
-      "credito",
       "Luis Prada",
       "Bancolombia",
       "Reserva de Piedecuesta · Apto 801",
       270,
-      "hace 2 días",
-      "En estudio"
+      0
     ),
     sol(
       "CR-2048",
       "dr",
-      "credito",
       "Sofía Ardila",
       "Davivienda",
       "Casa Terrazas de Ruitoque",
       750,
-      "hace 4 días",
-      "Pide documentos"
+      1,
+      {
+        falta: { texto: "Certificado laboral de este mes." },
+      }
     ),
-    sol(
-      "CR-2046",
-      "pr",
-      "credito",
-      "Ana Torres",
-      "BBVA",
-      "Apto Cabecera",
-      260,
-      "hace 6 días",
-      "Pide documentos"
-    ),
+    sol("CR-2046", "pr", "Ana Torres", "BBVA", "Apto Cabecera", 260, 2, {
+      respuesta: {
+        aprobado: false,
+        motivo: "Los ingresos no alcanzan para la cuota de este monto.",
+        puedes: 190e6,
+      },
+    }),
     sol(
       "CR-2043",
       "dr",
-      "credito",
       "Elena Cruz",
       "Fondo Nacional del Ahorro",
       "Lote Piedecuesta",
       180,
-      "hace 7 días",
-      "En estudio"
+      3,
+      {
+        documentos: "recibidos",
+      }
     ),
   ]
 )
 
+/** Terminó: se cerró, ya hay póliza o el banco ya tiene todos los documentos. */
 export const abierta = (s: Solicitud) =>
-  !["Póliza activa", "Aprobado", "No aprobado"].includes(s.estado)
+  !s.cierre && !s.poliza && s.documentos !== "enviados"
 
 export const faltanDocumentos = (s: Solicitud) =>
-  s.estado === "Falta un paso" || s.estado === "Pide documentos"
+  abierta(s) && !!s.falta && !s.falta.respondida
 
 /* ---------- Visitas ---------- */
 
