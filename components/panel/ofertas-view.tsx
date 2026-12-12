@@ -1,243 +1,199 @@
 "use client"
 
+/* Las ofertas como las ve el cliente en su plataforma: tarjetas con estado,
+   etapa y el botón al frente. */
+import { EllipsisVertical, Eye, History } from "lucide-react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
-import { Confirmar } from "@/components/panel/confirmar"
+import { FotoInmueble } from "@/components/panel/foto-inmueble"
+import { OfertaDetalle } from "@/components/panel/oferta-detalle"
 import { PageHead } from "@/components/panel/page-head"
 import { SinPermiso } from "@/components/panel/sin-permiso"
-import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
-  alcanza,
-  ETAPAS_OFERTA,
-  ofertas,
-  reemplazar,
-  type Oferta,
-} from "@/lib/casos"
-import { guardarInmueble, inmuebles, pesos } from "@/lib/inmuebles"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Input, Select } from "@/components/ui/input"
+import { ETAPAS_OFERTA, ofertas, type Oferta } from "@/lib/casos"
 import { useResumen } from "@/lib/inicio"
-import { useSesion } from "@/lib/session"
-import { cn } from "@/lib/utils"
-
-const ESPERA = [
-  "Falta que el vendedor responda",
-  "El vendedor decide la oferta",
-  "Pago pendiente: el comprador",
-  "Falta firmar la promesa",
-  "Falta la notaría",
-]
+import { inmuebles, pesos } from "@/lib/inmuebles"
+import { acordado, estadoDe, textoEtapa, turno } from "@/lib/ofertas"
 
 export function OfertasView() {
   const { ofertas: abiertas } = useResumen()
-  const inicial = useSearchParams().get("id")
-  const [id, setId] = useState(inicial)
-  const [etapa, setEtapa] = useState<number | null>(null)
-  const [aviso, setAviso] = useState("")
+  const todas = ofertas.useValor()
+  const id = useSearchParams().get("id")
+  const [buscar, setBuscar] = useState("")
+  const [etapa, setEtapa] = useState("")
 
   if (!abiertas) return <SinPermiso seccion="Ofertas y cierres" />
 
-  const visibles = abiertas.filter((o) => etapa === null || o.etapa === etapa)
-  const elegida = visibles.find((o) => o.id === id) ?? visibles[0]
+  /* Las cerradas salen del resumen, pero siguen a la mano de quien las lleva. */
+  const lleva = new Set(abiertas.map((o) => o.asesor))
+  const cerradas = todas.filter((o) => o.cierre && lleva.has(o.asesor))
+
+  const elegida = [...abiertas, ...cerradas].find((o) => o.id === id)
+  if (elegida) return <OfertaDetalle key={elegida.id} o={elegida} />
+
+  const coincide = (o: Oferta) =>
+    `${o.inmueble} ${o.comprador} ${o.vendedor}`
+      .toLowerCase()
+      .includes(buscar.trim().toLowerCase())
+  const deLaEtapa = (o: Oferta) => etapa === "" || o.etapa === Number(etapa)
+  /* Primero las que piden algo al equipo. */
+  const visibles = abiertas
+    .filter((o) => coincide(o) && deLaEtapa(o))
+    .sort((a, b) => Number(turno(b).serrano) - Number(turno(a).serrano))
+
+  const resumen: [string, number][] = [
+    ["Ofertas en curso", abiertas.length],
+    ["Te toca actuar", abiertas.filter((o) => turno(o).serrano).length],
+    ["Contraofertas", abiertas.filter((o) => o.contra).length],
+    ["Cerradas", cerradas.length],
+  ]
 
   return (
     <>
       <PageHead
         title="Ofertas y cierres"
-        subtitle="Cada oferta pasa por 5 etapas. Aquí ves en cuál está y qué falta."
+        subtitle="En qué va cada oferta y lo que le toca hacer a Serrano."
       />
-      {aviso && <Alert variant="success">{aviso}</Alert>}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-        {ETAPAS_OFERTA.map((nombre, i) => (
-          <button
-            key={nombre}
-            type="button"
-            aria-pressed={etapa === i}
-            onClick={() => setEtapa(etapa === i ? null : i)}
-            className={cn(
-              "cursor-pointer rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10 hover:ring-foreground/40",
-              etapa === i && "ring-2 ring-primary hover:ring-primary"
-            )}
-          >
-            <span className="block text-muted-foreground">
-              {i + 1} · {nombre}
-            </span>
-            <b className="font-heading text-3xl">
-              {abiertas.filter((o) => o.etapa === i).length}
-            </b>
-          </button>
+
+      <Card className="grid grid-cols-2 gap-4 p-5 md:grid-cols-4">
+        {resumen.map(([texto, n]) => (
+          <div key={texto}>
+            <b className="block font-heading text-3xl">{n}</b>
+            <span className="text-muted-foreground">{texto}</span>
+          </div>
         ))}
+      </Card>
+
+      <div className="flex flex-wrap gap-3">
+        <Input
+          type="search"
+          aria-label="Buscar ofertas"
+          placeholder="Buscar por inmueble, comprador o vendedor"
+          className="h-9 w-full sm:w-[420px]"
+          value={buscar}
+          onChange={(e) => setBuscar(e.target.value)}
+        />
+        <Select
+          aria-label="Etapa"
+          className="h-9 w-full sm:w-[300px]"
+          value={etapa}
+          onChange={(e) => setEtapa(e.target.value)}
+        >
+          <option value="">Todas las etapas</option>
+          {ETAPAS_OFERTA.map((nombre, i) => (
+            <option key={nombre} value={i}>
+              {i + 1} · {nombre} ({abiertas.filter((o) => o.etapa === i).length}
+              )
+            </option>
+          ))}
+        </Select>
       </div>
 
-      <Table label="Ofertas">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Inmueble</TableHead>
-            <TableHead>Comprador</TableHead>
-            <TableHead>Vendedor</TableHead>
-            <TableHead>Oferta</TableHead>
-            <TableHead>Etapa y quién espera</TableHead>
-            <TableHead>
-              <span className="sr-only">Acciones</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {visibles.map((o) => (
-            <TableRow
-              key={o.id}
-              className={cn(o.id === elegida?.id && "bg-muted")}
-            >
-              <TableCell>
-                <b className="block">{o.inmueble}</b>
-                <span className="text-muted-foreground">
-                  {o.ciudad} · {pesos(o.precio)}
-                </span>
-              </TableCell>
-              <TableCell>{o.comprador}</TableCell>
-              <TableCell>{o.vendedor}</TableCell>
-              <TableCell className="font-semibold">{pesos(o.valor)}</TableCell>
-              <TableCell>
-                <b className="block">
-                  {o.etapa + 1} · {ETAPAS_OFERTA[o.etapa]}
-                </b>
-                <span className="text-muted-foreground">{ESPERA[o.etapa]}</span>
-              </TableCell>
-              <TableCell className="text-right">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-pressed={o.id === elegida?.id}
-                  onClick={() => setId(o.id)}
-                >
-                  Ver
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-          {visibles.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={6}>No hay ofertas en esta etapa.</TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+      <div className="flex flex-col gap-4">
+        {visibles.map((o) => (
+          <Tarjeta key={o.id} o={o} />
+        ))}
+        {visibles.length === 0 && (
+          <p className="text-muted-foreground">
+            No hay ofertas con ese filtro.
+          </p>
+        )}
+      </div>
 
-      {elegida && <Detalle o={elegida} onListo={setAviso} />}
+      {cerradas.length > 0 && (
+        <section aria-labelledby="cerradas" className="flex flex-col gap-4">
+          <h2 id="cerradas" className="text-2xl">
+            Ofertas cerradas
+          </h2>
+          {cerradas.filter(coincide).map((o) => (
+            <Tarjeta key={o.id} o={o} />
+          ))}
+        </section>
+      )}
     </>
   )
 }
 
-function Detalle({ o, onListo }: { o: Oferta; onListo: (t: string) => void }) {
-  const { usuario, puede } = useSesion()
-  const mia = alcanza(usuario?.id, puede)
-  const responde = mia(
-    "responder-cualquier-oferta",
-    "responder-solo-sus-ofertas"
-  )(o)
-  const actualiza = puede("actualizar-la-etapa-del-cierre")
+const opcion = "cursor-pointer gap-2 px-2 py-2"
 
-  const guardar = (cambio: Partial<Oferta>, aviso: string) => {
-    reemplazar(ofertas, { ...o, ...cambio })
-    /* El inmueble se actualiza solo con lo que pasó en la oferta. */
-    const inmueble = inmuebles.leer().find((i) => i.titulo === o.inmueble)
-    if (inmueble) guardarInmueble(inmueble)
-    onListo(aviso)
-  }
-  const avanzar = (boton: string, detalle: string, aviso: string) => (
-    <Confirmar
-      boton={boton}
-      titulo={boton}
-      detalle={detalle}
-      onConfirmar={() =>
-        guardar(
-          o.etapa === 4 ? { cierre: "Entregada" } : { etapa: o.etapa + 1 },
-          aviso
-        )
-      }
-    />
-  )
+function Tarjeta({ o }: { o: Oferta }) {
+  const inmueble = inmuebles.useValor().find((i) => i.titulo === o.inmueble)
+  const estado = estadoDe(o)
+  const { serrano, texto } = turno(o)
+  const detalle = `/ofertas?id=${o.id}`
 
   return (
-    <Card aria-label="Oferta seleccionada" className="gap-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[22px]">
-          {o.inmueble} · oferta de {pesos(o.valor)}
-        </h2>
-        <Badge variant="info">
-          {o.etapa + 1} · {ETAPAS_OFERTA[o.etapa]}
-        </Badge>
+    <Card className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 px-6 py-5 max-sm:grid-cols-1 max-sm:px-5">
+      <FotoInmueble
+        foto={inmueble?.fotos?.[0]}
+        className="size-24 rounded-xl max-sm:h-40 max-sm:w-full"
+      />
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <Badge variant={estado.variante}>{estado.texto}</Badge>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-1">
+          <div className="min-w-0 sm:w-[320px]">
+            <h2 className="text-[22px]">{o.inmueble}</h2>
+            <span className="text-muted-foreground">
+              {o.comprador} → {o.vendedor}
+            </span>
+          </div>
+          <b className="font-heading text-[22px] whitespace-nowrap">
+            {pesos(acordado(o))}
+          </b>
+        </div>
+        <p>{o.cierre ? texto : `${textoEtapa(o.etapa)} · ${texto}`}</p>
       </div>
-      <p className="text-muted-foreground">
-        Comprador: {o.comprador} · Vendedor: {o.vendedor}. {ESPERA[o.etapa]}.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        {o.etapa === 0 &&
-          responde &&
-          avanzar(
-            "Pasar a revisión",
-            `La oferta de ${o.comprador} queda para que ${o.vendedor} decida.`,
-            "La oferta pasó a revisión."
-          )}
-        {o.etapa === 1 &&
-          responde &&
-          avanzar(
-            "Registrar que aceptó",
-            `${o.vendedor} aceptó. ${o.comprador} tendrá que pagar el apartado de ${pesos(o.valor / 100)}.`,
-            "Oferta aceptada: falta el apartado."
-          )}
-        {o.etapa <= 1 && responde && (
-          <Confirmar
-            boton="Registrar que rechazó"
-            variant="destructive"
-            titulo="Rechazar la oferta"
-            detalle={`Se cierra la oferta de ${o.comprador}. No se puede deshacer.`}
-            onConfirmar={() =>
-              guardar({ cierre: "Rechazada" }, "Oferta rechazada.")
-            }
-          />
-        )}
-        {o.etapa === 2 && responde && (
-          <Button
-            onClick={() =>
-              onListo(
-                `Le recordamos el pago a ${o.comprador}. (Modo de prueba: no se envía nada.)`
-              )
+      <div className="flex items-center gap-2 max-sm:w-full">
+        <Link
+          href={detalle}
+          className={buttonVariants({
+            variant: serrano ? "default" : "outline",
+            className: "min-w-32 max-sm:flex-1",
+          })}
+        >
+          {serrano ? "Continuar" : "Ver"}
+        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label={`Acciones de la oferta de ${o.comprador}`}
+              />
             }
           >
-            Recordar el pago al comprador
-          </Button>
-        )}
-        {o.etapa === 3 &&
-          actualiza &&
-          avanzar(
-            "Registrar firma de la promesa",
-            "Confirma que comprador y vendedor firmaron la promesa de compra.",
-            "Promesa firmada: faltan las escrituras."
-          )}
-        {o.etapa === 4 &&
-          actualiza &&
-          avanzar(
-            "Registrar entrega de escrituras",
-            "Se cierra la venta y sale de las ofertas en curso.",
-            "Escrituras entregadas: venta cerrada."
-          )}
+            <EllipsisVertical aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem
+              className={opcion}
+              render={<Link href={detalle} />}
+            >
+              <Eye aria-hidden />
+              Ver
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={opcion}
+              render={<Link href={`/ofertas/trazabilidad?id=${o.id}`} />}
+            >
+              <History aria-hidden />
+              Trazabilidad
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      {o.etapa === 2 && (
-        <p className="text-muted-foreground">
-          La pasarela confirma el apartado; no se marca a mano.
-        </p>
-      )}
     </Card>
   )
 }

@@ -272,7 +272,18 @@ export type Oferta = Caso & {
   valor: number
   /** Posición en ETAPAS_OFERTA. */
   etapa: number
-  cierre?: "Rechazada" | "Entregada"
+  cierre?: "Rechazada" | "Retirada" | "Entregada"
+  /* Lo que envió el comprador desde la plataforma de clientes. */
+  pago?: "contado" | "credito" | "mixto"
+  financia?: number
+  escrituras?: string
+  mensaje?: string
+  contra?: { valor: number; escrituras: string; mensaje?: string }
+  /* Pasos que coordina el asesor. */
+  promesaEnviada?: boolean
+  cita?: { notaria: string; fecha: string; hora: string }
+  saldoPagado?: boolean
+  historial?: Evento[]
 }
 
 const oferta = (
