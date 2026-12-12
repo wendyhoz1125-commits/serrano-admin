@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2 } from "lucide-react"
+import { Building2, History } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tip } from "@/components/ui/tooltip"
 import { useAviso } from "@/lib/aviso"
 import { pesos } from "@/lib/inmuebles"
 import {
@@ -97,6 +98,15 @@ export function ProyectoFicha() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Tip label="Trazabilidad">
+            <Link
+              href={`/proyectos/trazabilidad?id=${p.id}`}
+              aria-label="Trazabilidad"
+              className={buttonVariants({ variant: "outline", size: "icon" })}
+            >
+              <History aria-hidden />
+            </Link>
+          </Tip>
           {permisos.asignar && (
             <Button variant="outline" onClick={() => setReasignando(true)}>
               Reasignar

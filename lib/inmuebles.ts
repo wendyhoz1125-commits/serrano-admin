@@ -2,6 +2,7 @@
    Los clientes y las visitas son de muestra hasta programar esos módulos. */
 import { crearAlmacen } from "@/lib/almacen"
 import { ofertas, type Oferta } from "@/lib/casos"
+import { anotarFicha } from "@/lib/historial-fichas"
 import type { Punto } from "@/lib/asistencia"
 import type { CIUDADES } from "@/lib/sedes"
 import type { Usuario } from "@/lib/usuarios"
@@ -452,14 +453,15 @@ export function segunProceso(i: Inmueble, todas: Oferta[]): Inmueble {
 }
 
 /** `false` si el navegador no tuvo espacio para guardarlo. */
-export function guardarInmueble(sinRevisar: Inmueble) {
+export function guardarInmueble(sinRevisar: Inmueble, motivo?: string) {
   const i = segunProceso(sinRevisar, ofertas.leer())
   const lista = inmuebles.leer()
-  return inmuebles.guardar(
-    lista.some((x) => x.id === i.id)
-      ? lista.map((x) => (x.id === i.id ? i : x))
-      : [...lista, i]
+  const antes = lista.find((x) => x.id === i.id)
+  const guardado = inmuebles.guardar(
+    antes ? lista.map((x) => (x.id === i.id ? i : x)) : [...lista, i]
   )
+  if (guardado) anotarFicha(antes, i, motivo)
+  return guardado
 }
 
 export function siguienteCodigo(lista: Inmueble[]) {

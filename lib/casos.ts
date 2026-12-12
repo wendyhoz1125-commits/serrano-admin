@@ -1,6 +1,8 @@
 /* Publicaciones, ofertas, solicitudes y visitas: datos de ejemplo guardados en este navegador.
    Los reemplaza la API cuando exista el servidor. */
 import { crearAlmacen } from "@/lib/almacen"
+import { DOCUMENTOS, type Foto } from "@/lib/inmuebles"
+import { DOCS_CONSTRUCTORA, DOCS_PROYECTO } from "@/lib/proyectos"
 
 /** `asesor` es el id de la persona que lleva el caso. */
 export type Caso = { id: string; asesor: string }
@@ -11,6 +13,7 @@ export type EstadoPublicacion =
   | "En revisión"
   | "Cambios solicitados"
   | "Firma de contrato"
+  | "Agenda fotos"
   | "Publicada"
   | "Rechazada"
 
@@ -28,6 +31,17 @@ export type Publicacion = Caso & {
   mensaje?: string
   /** Solo la ve el equipo. */
   nota?: string
+  /** Contrato firmado; `datos` es el PDF guardado en el navegador. */
+  firma?: { nombre: string; fecha: string; datos: string }
+  /** Cita de fotografía profesional y lo que se tomó en ella. */
+  sesion?: { fecha: string; hora: string; fotografo: string; fotos?: Foto[] }
+  historial?: Evento[]
+  /** Código del inmueble creado al pasarla al inventario. */
+  inmueble?: string
+  /** Revisión de cada documento; sin entrada, está por revisar. */
+  documentos?: Record<string, RevisionDocumento>
+  /** Texto propio de esta publicación; sin él se usa el general. */
+  contrato?: string
 }
 
 const pub = (
@@ -55,6 +69,26 @@ const pub = (
   foto,
   estado,
 })
+
+const enDosDias = () =>
+  new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("sv-SE")
+
+const ejemploFotos: Publicacion = {
+  ...pub(
+    "PB-12",
+    "dr",
+    "Apartamento Altos de Cañaveral",
+    "Apartamento",
+    "Floridablanca",
+    390_000_000,
+    "Julián Pardo",
+    "hace 5 días",
+    120,
+    2,
+    "Agenda fotos"
+  ),
+  sesion: { fecha: enDosDias(), hora: "10:00", fotografo: "ic" },
+}
 
 export const publicaciones = crearAlmacen<Publicacion[]>(
   "serrano-admin:publicaciones",
@@ -195,8 +229,29 @@ export const publicaciones = crearAlmacen<Publicacion[]>(
       4,
       "Publicada"
     ),
+    ejemploFotos,
   ]
 )
+
+/** `fecha` en ISO; `quien` es el nombre de quien hizo el cambio. */
+export type Evento = {
+  fecha: string
+  quien: string
+  texto: string
+  campo?: string
+  antes?: string
+  despues?: string
+  motivo?: string
+  /** Movimiento de muestra, no hecho por nadie. */
+  ejemplo?: boolean
+}
+
+export type RevisionDocumento = { aprobado: boolean; motivo?: string }
+
+export const documentosDe = (p: Publicacion): string[] =>
+  p.tipo === "Proyecto"
+    ? [...DOCS_PROYECTO, ...DOCS_CONSTRUCTORA].map(([nombre]) => nombre)
+    : DOCUMENTOS
 
 /* ---------- Ofertas ---------- */
 
@@ -554,6 +609,10 @@ export type Visita = Caso & {
   inmueble: string
   cliente: string
   estado: "Por confirmar" | "Confirmada" | "Otra hora propuesta"
+  /** Sin valor es una visita de un cliente. */
+  tipo?: "Fotografías"
+  /** AAAA-MM-DD; si está, de aquí sale `dia`. */
+  fecha?: string
 }
 
 const visita = (
@@ -567,6 +626,17 @@ const visita = (
 ): Visita => ({ id: `VS-${n}`, asesor, dia, hora, inmueble, cliente, estado })
 
 export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas", [
+  {
+    id: "FT-PB-12",
+    asesor: "dr",
+    dia: 2,
+    fecha: enDosDias(),
+    hora: "10:00 a. m.",
+    inmueble: ejemploFotos.titulo,
+    cliente: ejemploFotos.cliente,
+    estado: "Confirmada",
+    tipo: "Fotografías",
+  },
   visita(1, "dr", 0, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Sofía Ardila"),
   visita(
     2,

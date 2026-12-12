@@ -1,6 +1,7 @@
 /* Proyectos de ejemplo, los mismos del sitio web. Sin servidor: viven en el navegador. */
 import { crearAlmacen } from "@/lib/almacen"
 import type { Punto } from "@/lib/asistencia"
+import { anotarFicha } from "@/lib/historial-fichas"
 import { permisosInmuebles, type Foto } from "@/lib/inmuebles"
 import type { CIUDADES } from "@/lib/sedes"
 import type { Usuario } from "@/lib/usuarios"
@@ -347,13 +348,14 @@ export const insigniaEtapa = {
   "Entrega inmediata": "success",
 } as const
 
-export function guardarProyecto(p: Proyecto) {
+export function guardarProyecto(p: Proyecto, motivo?: string) {
   const lista = proyectos.leer()
-  return proyectos.guardar(
-    lista.some((x) => x.id === p.id)
-      ? lista.map((x) => (x.id === p.id ? p : x))
-      : [...lista, p]
+  const antes = lista.find((x) => x.id === p.id)
+  const guardado = proyectos.guardar(
+    antes ? lista.map((x) => (x.id === p.id ? p : x)) : [...lista, p]
   )
+  if (guardado) anotarFicha(antes, p, motivo)
+  return guardado
 }
 
 /** Mismos permisos que los inmuebles: el catálogo los trata juntos. */

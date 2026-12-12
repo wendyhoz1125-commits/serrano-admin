@@ -1,10 +1,11 @@
 "use client"
 
 /* Las mismas acciones de los inmuebles: ver ficha, editar y reasignar. */
-import { EllipsisVertical, Eye, Pencil, UserRound } from "lucide-react"
+import { EllipsisVertical, Eye, Pencil, UserRound, History } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
+import { CampoMotivo } from "@/components/panel/campo-motivo"
 import { MensajeError } from "@/components/panel/campo"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -46,8 +47,6 @@ export function AccionesProyecto({
   const permisos = permisosProyectos(yo, puede)
   const editar = permisos.modificar(p)
 
-  if (!conFicha && !editar && !permisos.asignar) return null
-
   return (
     <DropdownMenu>
       <Tip label="Acciones">
@@ -88,6 +87,13 @@ export function AccionesProyecto({
             Reasignar
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem
+          className={opcion}
+          render={<Link href={`/proyectos/trazabilidad?id=${p.id}`} />}
+        >
+          <History aria-hidden />
+          Trazabilidad
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -104,12 +110,14 @@ export function ReasignarProyecto({
   const hoy = equipo.find((u) => u.id === proyecto.asesor)
   const opciones = asesoresDe(equipo).filter((u) => u.id !== proyecto.asesor)
   const [elegido, setElegido] = useState(opciones[0]?.id ?? "")
+  const [motivo, setMotivo] = useState("")
   const [error, setError] = useState("")
 
   function guardar() {
     const nueva = opciones.find((u) => u.id === elegido)
     if (!nueva) return
-    if (!guardarProyecto({ ...proyecto, asesor: nueva.id }))
+    if (!motivo.trim()) return setError("Escribe por qué haces el cambio.")
+    if (!guardarProyecto({ ...proyecto, asesor: nueva.id }, motivo))
       return setError("No pudimos guardar: el navegador no tiene espacio.")
     onListo(
       `Ahora la asesoría la lleva ${nombreCompleto(nueva)}. (Modo de prueba: no se envían avisos.)`
@@ -145,6 +153,14 @@ export function ReasignarProyecto({
               ))}
             </Select>
           </Field>
+          <CampoMotivo
+            id="motivo-asesor"
+            value={motivo}
+            onChange={(v) => {
+              setMotivo(v)
+              setError("")
+            }}
+          />
           <Alert variant="info">La persona asignada recibe un aviso.</Alert>
           <MensajeError id="asignada-error">{error}</MensajeError>
         </>

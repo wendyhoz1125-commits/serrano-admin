@@ -36,7 +36,14 @@ function tramos(pathname: string): Tramo[] {
     return [
       inicio,
       { label: "Publicaciones", href: "/publicaciones" },
-      { label: "Revisar" },
+      {
+        label:
+          {
+            contrato: "Contrato general",
+            sesiones: "Sesiones de fotos",
+            trazabilidad: "Trazabilidad",
+          }[b] ?? "Revisar",
+      },
     ]
   const vista = {
     proyectos: "Proyectos",
@@ -91,7 +98,11 @@ function MigasInmueble({ vista }: { vista: string }) {
           : [
               ...base,
               { label: nombre, href: `/inmuebles/ficha?id=${id}` },
-              { label: vista === "fotos" ? "Fotos" : "Modificar" },
+              {
+                label:
+                  { fotos: "Fotos", trazabilidad: "Trazabilidad" }[vista] ??
+                  "Modificar",
+              },
             ]
       }
     />

@@ -172,7 +172,7 @@ export function Asistente({
           </div>
         </Card>
 
-        <aside className="flex flex-col gap-5 xl:sticky xl:top-6">
+        <aside className="flex flex-col gap-5 xl:sticky xl:top-20">
           {lateral}
           <Card className="gap-3 p-6">
             <h3 className="text-[19px]">
@@ -608,9 +608,14 @@ export function Documentos({
 export function SubirFotos({
   fotos,
   onChange,
+  titulo = "Fotografías (opcional)",
+  vacio = "Puedes crear sin fotos y subirlas después.",
 }: {
   fotos: Foto[]
   onChange: (f: Foto[]) => void
+  titulo?: string
+  /** Lo que se lee mientras no hay ninguna. */
+  vacio?: string
 }) {
   const [leyendo, setLeyendo] = useState(false)
   const [fallos, setFallos] = useState("")
@@ -633,7 +638,7 @@ export function SubirFotos({
   return (
     <div className="flex flex-col gap-3">
       <span className="text-sm font-semibold">
-        <Etiqueta texto="Fotografías (opcional)" />
+        <Etiqueta texto={titulo} />
       </span>
       {fotos.length > 0 && (
         <ul className="flex flex-wrap gap-3">
@@ -695,9 +700,7 @@ export function SubirFotos({
         </label>
       </div>
       <p aria-live="polite" className="text-sm text-muted-foreground">
-        {fotos.length
-          ? "La primera es la portada."
-          : "Puedes crear sin fotos y subirlas después."}
+        {fotos.length ? "La primera es la portada." : vacio}
       </p>
       <MensajeError id="fotos-error">{fallos}</MensajeError>
     </div>

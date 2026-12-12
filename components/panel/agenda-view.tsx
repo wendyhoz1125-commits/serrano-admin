@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 
 import { Confirmar } from "@/components/panel/confirmar"
@@ -7,6 +8,7 @@ import { PageHead } from "@/components/panel/page-head"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { alcanza, reemplazar, visitas, type Visita } from "@/lib/casos"
 import { useResumen } from "@/lib/inicio"
@@ -75,9 +77,21 @@ export function AgendaView() {
                       {v.hora} · {v.inmueble}
                     </b>
                     <span className="text-muted-foreground">
-                      Visita con {v.cliente} · a cargo de {asesorDe(v)}
+                      {v.tipo ? "Sesión de fotos" : "Visita"} con {v.cliente} ·
+                      a cargo de {asesorDe(v)}
                     </span>
                   </div>
+                  {v.tipo && (
+                    <Link
+                      href={`/publicaciones/revisar?id=${v.id.slice(3)}`}
+                      className={buttonVariants({
+                        size: "sm",
+                        variant: "outline",
+                      })}
+                    >
+                      Ver o reagendar
+                    </Link>
+                  )}
                   <Badge
                     variant={
                       v.estado === "Confirmada"

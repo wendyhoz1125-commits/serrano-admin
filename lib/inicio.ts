@@ -35,6 +35,12 @@ const AREAS = {
 }
 
 /** Lo que la persona con sesión puede ver. Un área sin permiso llega como `null`. */
+const diasHasta = (fecha: string) =>
+  Math.round(
+    (new Date(`${fecha}T00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) /
+      86_400_000
+  )
+
 export function useResumen() {
   const { usuario, puede } = useSesion()
   const listas = {
@@ -96,7 +102,10 @@ export function useResumen() {
     publicaciones: pubs,
     ofertas: ofs?.filter((o) => !o.cierre) ?? null,
     solicitudes: sols?.filter(abierta) ?? null,
-    visitas: filtrar("visitas", listas.visitas),
+    visitas:
+      filtrar("visitas", listas.visitas)?.map((v) =>
+        v.fecha ? { ...v, dia: diasHasta(v.fecha) } : v
+      ) ?? null,
     conversaciones: filtrar("conversaciones", conversaciones),
     atencion,
     /** Ve lo de todo el equipo, no solo lo propio. */

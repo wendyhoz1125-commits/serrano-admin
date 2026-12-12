@@ -261,9 +261,10 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         <main
           id="contenido"
           tabIndex={-1}
-          className="stagger mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 pt-6 pb-8 outline-none md:px-10 md:py-10 lg:pt-5"
+          className="stagger mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 pt-6 pb-8 outline-none md:px-10 md:py-10 lg:pt-0"
         >
-          <div className="flex items-center justify-between gap-4">
+          {/* En móvil ya queda fija la barra de arriba. */}
+          <div className="flex items-center justify-between gap-4 lg:sticky lg:top-0 lg:z-30 lg:-mx-10 lg:border-b lg:border-border lg:bg-background lg:px-10 lg:py-3">
             <Breadcrumbs />
             <div className="hidden items-center gap-4 lg:flex">
               <ThemeToggle />

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { CampoMotivo } from "@/components/panel/campo-motivo"
 import {
   Asistente,
   Bloque,
@@ -31,6 +32,7 @@ import { Button } from "@/components/ui/button"
 import { Field, Label } from "@/components/ui/input"
 import { dejarAviso } from "@/lib/aviso"
 import { asesoresDe, pesos } from "@/lib/inmuebles"
+import { cambiosDeFicha } from "@/lib/historial-fichas"
 import {
   AMENIDADES,
   cuentaGrupo,
@@ -169,6 +171,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
   const [sel, setSel] = useState(0)
   const [declaro, setDeclaro] = useState(false)
   const [paso, setPaso] = useState(0)
+  const [motivo, setMotivo] = useState("")
   const [error, setError] = useState("")
   const [verLista, setVerLista] = useState(false)
 
@@ -302,7 +305,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
     const siguiente =
       Math.max(0, ...lista.map((x) => Number(x.id.slice(3)) || 0)) + 1
     const id = proyecto?.id ?? `PR-${String(siguiente).padStart(2, "0")}`
-    const guardado = guardarProyecto({
+    const ficha: Proyecto = {
       id,
       punto: proyecto?.punto ?? { x: 50, y: 50 },
       visitas: proyecto?.visitas ?? 0,
@@ -365,7 +368,10 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       documentos: d.documentos,
       fotos: d.fotos,
       foto: d.fotos[0],
-    })
+    }
+    if (proyecto && !motivo.trim() && cambiosDeFicha(proyecto, ficha).length)
+      return setError("Escribe por qué haces el cambio.")
+    const guardado = guardarProyecto(ficha, motivo)
     if (!guardado)
       return setError(
         "No pudimos guardar: el navegador no tiene espacio. Quita alguna foto."
@@ -402,6 +408,16 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       }
       lateral={
         <>
+          {proyecto && (
+            <CampoMotivo
+              id="motivo-ficha"
+              value={motivo}
+              onChange={(v) => {
+                setMotivo(v)
+                setError("")
+              }}
+            />
+          )}
           <Nota titulo="Serrano revisa antes de publicar">
             {proyecto
               ? "Los cambios se guardan en el panel."

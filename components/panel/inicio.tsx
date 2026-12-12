@@ -69,7 +69,7 @@ export function Inicio() {
 
   const indicadores = [
     publicaciones && {
-      href: "/publicaciones",
+      href: "/publicaciones?estado=En%20revisi%C3%B3n",
       titulo: "Publicaciones por revisar",
       valor: publicaciones.length,
       nota: (() => {
@@ -123,7 +123,7 @@ export function Inicio() {
         </p>
         <div className="flex flex-wrap gap-2.5">
           {!!publicaciones?.length && (
-            <Chip href="/publicaciones">
+            <Chip href="/publicaciones?estado=En%20revisi%C3%B3n">
               {contar(publicaciones.length, "publicación", "publicaciones")} por
               revisar
             </Chip>

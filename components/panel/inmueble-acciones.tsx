@@ -1,7 +1,7 @@
 "use client"
 
 /* Las acciones de la ficha, a mano desde las tarjetas y la tabla. */
-import { EllipsisVertical, Eye, Pencil, UserRound } from "lucide-react"
+import { EllipsisVertical, Eye, Pencil, UserRound, History } from "lucide-react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -37,8 +37,6 @@ export function AccionesInmueble({
   const nuevo = i.sitio === "Borrador" && !i.fotos.length
   const editar = permisos.modificar(i)
   const reasignar = !nuevo && permisos.asignar
-
-  if (!conFicha && !editar && !reasignar) return null
 
   return (
     <DropdownMenu>
@@ -85,6 +83,13 @@ export function AccionesInmueble({
             Reasignar
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem
+          className={opcion}
+          render={<Link href={`/inmuebles/trazabilidad?id=${i.id}`} />}
+        >
+          <History aria-hidden />
+          Trazabilidad
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

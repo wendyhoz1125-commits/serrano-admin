@@ -1,17 +1,25 @@
 "use client"
 
-import { FileText } from "lucide-react"
+import { Camera, FileSignature, FileText, Settings } from "lucide-react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
 import { EmptyState } from "@/components/panel/empty-state"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
+import { AccionesPublicacion } from "@/components/panel/publicacion-acciones"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Input, Select } from "@/components/ui/input"
 import {
   Table,
   TableBody,
@@ -20,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tip } from "@/components/ui/tooltip"
 import { useAviso } from "@/lib/aviso"
 import { publicaciones, type EstadoPublicacion } from "@/lib/casos"
 import { pesos } from "@/lib/inmuebles"
@@ -33,31 +41,42 @@ export const insigniaPublicacion: Record<
   "En revisión": "secondary",
   "Cambios solicitados": "info",
   "Firma de contrato": "brand",
+  "Agenda fotos": "info",
   Publicada: "success",
   Rechazada: "destructive",
 }
 
-const PESTANAS: [valor: string, texto: string][] = [
-  ["En revisión", "Por revisar"],
-  ["Cambios solicitados", "Cambios solicitados"],
-  ["Firma de contrato", "Firma de contrato"],
-  ["Publicada", "Publicadas"],
-  ["", "Todas"],
-]
+/* Un valor vacío no lo admite el selector. */
+const TODOS = "todos"
+const ESTADOS = Object.keys(insigniaPublicacion) as EstadoPublicacion[]
 
 export function PublicacionesView() {
   publicaciones.useValor()
   const { publicaciones: lista } = useResumen()
   const [aviso] = useAviso()
-  const [estado, setEstado] = useState("En revisión")
-  const [texto, setTexto] = useState("")
+  /* Desde Inicio se llega con el estado ya filtrado. */
+  const parametros = useSearchParams()
+  const pedido = parametros.get("estado")
+  const [estado, setEstado] = useState<string>(
+    ESTADOS.find((e) => e === pedido) ?? TODOS
+  )
+  const [texto, setTexto] = useState(parametros.get("buscar") ?? "")
+
+  function recordar(nuevoEstado: string, nuevoTexto: string) {
+    setEstado(nuevoEstado)
+    setTexto(nuevoTexto)
+    const q = new URLSearchParams()
+    if (nuevoEstado !== TODOS) q.set("estado", nuevoEstado)
+    if (nuevoTexto) q.set("buscar", nuevoTexto)
+    window.history.replaceState(null, "", q.size ? `?${q}` : location.pathname)
+  }
 
   if (!lista) return <SinPermiso seccion="Publicaciones" />
 
   const buscado = texto.trim().toLowerCase()
   const visibles = lista.filter(
     (p) =>
-      (!estado || p.estado === estado) &&
+      (estado === TODOS || p.estado === estado) &&
       `${p.titulo} ${p.cliente} ${p.ciudad}`.toLowerCase().includes(buscado)
   )
 
@@ -66,29 +85,70 @@ export function PublicacionesView() {
       <PageHead
         title="Publicaciones"
         subtitle="Revisa lo que envían los clientes antes de que salga publicado."
+        actions={
+          <DropdownMenu>
+            <Tip label="Configuración">
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="max-sm:ml-auto"
+                    aria-label="Configuración de publicaciones"
+                  />
+                }
+              >
+                <Settings aria-hidden />
+              </DropdownMenuTrigger>
+            </Tip>
+            <DropdownMenuContent align="end" className="w-60">
+              {[
+                ["/publicaciones/sesiones", "Sesiones de fotos", Camera],
+                ["/publicaciones/contrato", "Contrato general", FileSignature],
+              ].map(([href, nombre, Icono]) => {
+                const Dibujo = Icono as typeof Camera
+                return (
+                  <DropdownMenuItem
+                    key={href as string}
+                    className="cursor-pointer gap-2 px-2 py-2"
+                    render={<Link href={href as string} />}
+                  >
+                    <Dibujo aria-hidden />
+                    {nombre as string}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
       />
       {aviso && <Alert variant="success">{aviso}</Alert>}
-      <Tabs value={estado} onValueChange={(v) => setEstado(v as string)}>
-        <TabsList aria-label="Estado de las publicaciones">
-          {PESTANAS.map(([valor, nombre]) => (
-            <TabsTrigger key={nombre} value={valor}>
-              {nombre} ·{" "}
-              {lista.filter((p) => !valor || p.estado === valor).length}
-            </TabsTrigger>
+      <div className="flex flex-wrap items-center gap-3">
+        <Input
+          type="search"
+          aria-label="Buscar publicaciones"
+          placeholder="Buscar por inmueble, propietario o ciudad"
+          className="h-9 w-full sm:w-[420px]"
+          value={texto}
+          onChange={(e) => recordar(estado, e.target.value)}
+        />
+        <Select
+          aria-label="Estado"
+          className="h-9 w-full sm:w-64"
+          value={estado}
+          onChange={(e) => recordar(e.target.value, texto)}
+        >
+          {[TODOS, ...ESTADOS].map((o) => (
+            <option key={o} value={o}>
+              {o === TODOS ? "Todos los estados" : o} (
+              {lista.filter((p) => o === TODOS || p.estado === o).length})
+            </option>
           ))}
-        </TabsList>
-      </Tabs>
-      <Input
-        type="search"
-        aria-label="Buscar publicaciones"
-        placeholder="Buscar por inmueble, propietario o ciudad"
-        className="max-w-[420px]"
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-      />
+        </Select>
+      </div>
       {visibles.length === 0 ? (
         <EmptyState icon={FileText} title="No hay publicaciones aquí">
-          Cambia de pestaña o de búsqueda.
+          Cambia el estado o la búsqueda.
         </EmptyState>
       ) : (
         <Table label="Publicaciones">
@@ -132,16 +192,7 @@ export function PublicacionesView() {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Link
-                    href={`/publicaciones/revisar?id=${p.id}`}
-                    className={buttonVariants({
-                      size: "sm",
-                      variant:
-                        p.estado === "En revisión" ? "default" : "outline",
-                    })}
-                  >
-                    {p.estado === "En revisión" ? "Revisar" : "Ver"}
-                  </Link>
+                  <AccionesPublicacion p={p} />
                 </TableCell>
               </TableRow>
             ))}

@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react"
 
 import { puede, tipos } from "@/lib/permisos"
-import { usuarios } from "@/lib/usuarios"
+import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
 const CLAVE = "serrano-admin:sesion"
 const EVENTO = `${CLAVE}:cambio`
@@ -58,4 +58,10 @@ export function useSesion() {
     usuario,
     puede: (permiso: string) => puede(usuario, listaTipos, permiso),
   }
+}
+
+/** Quién tiene la sesión abierta, para anotar sus cambios. */
+export function nombreDeSesion() {
+  const u = usuarios.leer().find((x) => x.id === leer())
+  return u ? nombreCompleto(u) : "Equipo Serrano"
 }

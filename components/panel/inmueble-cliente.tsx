@@ -2,7 +2,7 @@
 import { Badge } from "@/components/ui/badge"
 import { DOCUMENTOS, PODER, type Inmueble } from "@/lib/inmuebles"
 
-function Filas({ filas }: { filas: [string, React.ReactNode][] }) {
+export function Filas({ filas }: { filas: [string, React.ReactNode][] }) {
   return (
     <dl className="flex flex-col text-sm">
       {filas.map(([dato, valor]) => (

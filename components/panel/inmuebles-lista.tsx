@@ -484,7 +484,7 @@ export function InmueblesLista() {
                 className={cn(
                   /* Junto a las fichas; encima de la tabla, que pide todo el ancho. */
                   vista === "fichas"
-                    ? "@[880px]:sticky @[880px]:top-6 @[880px]:h-[min(calc(100dvh-3rem),720px)]"
+                    ? "@[880px]:sticky @[880px]:top-20 @[880px]:h-[min(calc(100dvh-6.5rem),720px)]"
                     : "@[880px]:order-first @[880px]:h-[440px]",
                   !conMapa && "@max-[880px]:hidden",
                   sinMapa && "@[880px]:hidden"

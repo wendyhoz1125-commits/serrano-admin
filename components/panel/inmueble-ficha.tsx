@@ -1,6 +1,6 @@
 "use client"
 
-import { Upload } from "lucide-react"
+import { Upload, History } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -20,6 +20,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tip } from "@/components/ui/tooltip"
 import { useAviso } from "@/lib/aviso"
 import {
   estaPublicado,
@@ -202,6 +203,15 @@ function Ficha({ i }: { i: Inmueble }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Tip label="Trazabilidad">
+            <Link
+              href={`/inmuebles/trazabilidad?id=${i.id}`}
+              aria-label="Trazabilidad"
+              className={buttonVariants({ variant: "outline", size: "icon" })}
+            >
+              <History aria-hidden />
+            </Link>
+          </Tip>
           {!nuevo && permisos.asignar && (
             <Button variant="outline" onClick={() => setDialogo("reasignar")}>
               Reasignar

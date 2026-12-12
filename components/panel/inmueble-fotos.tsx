@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useRef, useState } from "react"
 
+import { CampoMotivo } from "@/components/panel/campo-motivo"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
 import { SinInmueble } from "@/components/panel/sin-inmueble"
@@ -63,6 +64,8 @@ function Fotos({ i }: { i: Inmueble }) {
   const limpias = fotos.length - observadas.length
   const dejaDeVerse = estaPublicado(i.sitio) && fotos.length < MIN_FOTOS
   const volver = `/inmuebles/ficha?id=${i.id}`
+  const [motivo, setMotivo] = useState("")
+  const cambiadas = JSON.stringify(fotos) !== JSON.stringify(i.fotos)
 
   async function subir(elegidos: File[]) {
     if (!elegidos.length || leyendo) return
@@ -104,11 +107,16 @@ function Fotos({ i }: { i: Inmueble }) {
   }
 
   function guardar() {
-    const guardado = guardarInmueble({
-      ...i,
-      fotos,
-      ...(dejaDeVerse ? { sitio: "Oculto" as const, portales: 0 } : {}),
-    })
+    if (cambiadas && !motivo.trim())
+      return setErrores(["Escribe por qué haces el cambio."])
+    const guardado = guardarInmueble(
+      {
+        ...i,
+        fotos,
+        ...(dejaDeVerse ? { sitio: "Oculto" as const, portales: 0 } : {}),
+      },
+      motivo
+    )
     if (!guardado)
       return setErrores([
         "No pudimos guardar: el navegador no tiene espacio. Quita alguna foto.",
@@ -143,6 +151,9 @@ function Fotos({ i }: { i: Inmueble }) {
         }
       />
 
+      {cambiadas && (
+        <CampoMotivo id="motivo-fotos" value={motivo} onChange={setMotivo} />
+      )}
       {errores.length > 0 && (
         <div role="alert" className="text-sm text-destructive">
           {errores.map((e) => (

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { CampoMotivo } from "@/components/panel/campo-motivo"
 import { Casilla, MensajeError } from "@/components/panel/campo"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -28,6 +29,7 @@ export function Reasignar({
   const hoy = equipo.find((u) => u.id === inmueble.asesor)
   const opciones = asesoresDe(equipo).filter((u) => u.id !== inmueble.asesor)
   const [elegido, setElegido] = useState(opciones[0]?.id ?? "")
+  const [motivo, setMotivo] = useState("")
   const visitas = inmueble.visitasAgendadas ?? 0
   const clientes = inmueble.interesados?.length ?? 0
   const [pasarVisitas, setPasarVisitas] = useState(true)
@@ -37,7 +39,8 @@ export function Reasignar({
   function guardar() {
     const nueva = opciones.find((u) => u.id === elegido)
     if (!nueva) return
-    if (!guardarInmueble({ ...inmueble, asesor: nueva.id }))
+    if (!motivo.trim()) return setError("Escribe por qué haces el cambio.")
+    if (!guardarInmueble({ ...inmueble, asesor: nueva.id }, motivo))
       return setError(SIN_ESPACIO)
     onListo(
       `Ahora la asesoría la lleva ${nombreCompleto(nueva)}. (Modo de prueba: no se envían avisos.)`
@@ -87,6 +90,14 @@ export function Reasignar({
               onChange={setPasarClientes}
             />
           )}
+          <CampoMotivo
+            id="motivo-asesor"
+            value={motivo}
+            onChange={(v) => {
+              setMotivo(v)
+              setError("")
+            }}
+          />
           <Alert variant="info">La persona asignada recibe un aviso.</Alert>
           <MensajeError id="asignada-error">{error}</MensajeError>
         </>

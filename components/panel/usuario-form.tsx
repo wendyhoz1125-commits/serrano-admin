@@ -17,6 +17,7 @@ import { dejarAviso } from "@/lib/aviso"
 import { leerFoto } from "@/lib/foto"
 import { ADMINISTRADOR, tipos } from "@/lib/permisos"
 import { sedeConCiudad, sedes } from "@/lib/sedes"
+import { Volver } from "@/components/panel/volver"
 import { useSesion } from "@/lib/session"
 import { partirTelefono, telefonoValido } from "@/lib/telefono"
 import {
@@ -178,6 +179,7 @@ function Formulario({ existente }: { existente?: Usuario }) {
 
   return (
     <>
+      <Volver href="/usuarios" />
       <PageHead
         title={existente ? "Modificar usuario" : "Nuevo usuario"}
         subtitle={

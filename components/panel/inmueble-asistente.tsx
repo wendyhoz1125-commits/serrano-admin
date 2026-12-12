@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { CampoMotivo } from "@/components/panel/campo-motivo"
 import {
   Asistente,
   Bloque,
@@ -34,6 +35,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { dejarAviso } from "@/lib/aviso"
 import { ofertas } from "@/lib/casos"
+import { cambiosDeFicha } from "@/lib/historial-fichas"
 import {
   asesoresDe,
   CARACTERISTICAS,
@@ -168,6 +170,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
   const [d, setD] = useState<Datos>(() => valores(existente))
   const [declaro, setDeclaro] = useState(false)
   const [paso, setPaso] = useState(0)
+  const [motivo, setMotivo] = useState("")
   const [error, setError] = useState("")
 
   const poner =
@@ -343,7 +346,10 @@ function Formulario({ existente }: { existente?: Inmueble }) {
 
   function guardar() {
     const id = existente?.id ?? siguienteCodigo(inmuebles.leer())
-    if (!guardarInmueble(armar(id)))
+    const ficha = armar(id)
+    if (existente && !motivo.trim() && cambiosDeFicha(existente, ficha).length)
+      return setError("Escribe por qué haces el cambio.")
+    if (!guardarInmueble(ficha, motivo))
       return setError(
         "No pudimos guardar: el navegador no tiene espacio. Quita alguna foto."
       )
@@ -397,6 +403,16 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       }}
       lateral={
         <>
+          {existente && (
+            <CampoMotivo
+              id="motivo-ficha"
+              value={motivo}
+              onChange={(v) => {
+                setMotivo(v)
+                setError("")
+              }}
+            />
+          )}
           <Nota titulo="Se publica según el proceso">
             {existente
               ? "La disponibilidad y la publicación se actualizan solas."

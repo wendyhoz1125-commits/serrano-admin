@@ -2,7 +2,7 @@
 
 import { Plus, Search, SearchX, UserPlus } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { EmptyState } from "@/components/panel/empty-state"
 import { PageHead } from "@/components/panel/page-head"
@@ -51,18 +51,32 @@ const normal = (s: string) =>
     .replace(/\s+/g, "")
     .toLowerCase()
 
+/* Se conserva al ir a una acción y volver. */
+let recordado = {
+  texto: "",
+  tipo: "",
+  sede: "",
+  estado: "",
+  porPagina: 10,
+  pagina: 0,
+}
+
 export function UsuariosLista() {
   const { usuario: yo, puede } = useSesion()
   const lista = usuarios.useValor()
   const listaTipos = tipos.useValor()
   const listaSedes = sedes.useValor()
-  const [texto, setTexto] = useState("")
-  const [tipo, setTipo] = useState("")
-  const [sede, setSede] = useState("")
-  const [estado, setEstado] = useState("")
-  const [porPagina, setPorPagina] = useState(10)
-  const [pagina, setPagina] = useState(0)
+  const [texto, setTexto] = useState(recordado.texto)
+  const [tipo, setTipo] = useState(recordado.tipo)
+  const [sede, setSede] = useState(recordado.sede)
+  const [estado, setEstado] = useState(recordado.estado)
+  const [porPagina, setPorPagina] = useState(recordado.porPagina)
+  const [pagina, setPagina] = useState(recordado.pagina)
   const [aBorrar, setABorrar] = useState<Usuario | null>(null)
+
+  useEffect(() => {
+    recordado = { texto, tipo, sede, estado, porPagina, pagina }
+  })
   const [aviso, setAviso] = useAviso()
 
   if (!puede("ver-la-lista-de-usuarios"))
