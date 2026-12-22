@@ -23,7 +23,7 @@ export type Item = {
   href: string
   icon: LucideIcon
   /** Pendientes que cuenta junto al nombre y cómo se leen en voz alta. */
-  pendientes?: "publicaciones" | "conversaciones"
+  pendientes?: "publicaciones" | "conversaciones" | "notificaciones"
   badgeLabel?: string
 }
 
@@ -57,7 +57,13 @@ export const fijos: Item[] = [
   { label: "Permisos", href: "/permisos", icon: Lock },
   { label: "Sitio web", href: "/sitio-web", icon: Globe },
   { label: "Configuración", href: "/configuracion", icon: Settings },
-  { label: "Notificaciones", href: "/notificaciones", icon: Bell },
+  {
+    label: "Notificaciones",
+    href: "/notificaciones",
+    icon: Bell,
+    pendientes: "notificaciones",
+    badgeLabel: "sin leer",
+  },
   { label: "Ayuda", href: "/ayuda", icon: CircleHelp },
 ]
 
@@ -83,6 +89,7 @@ export const porProgramar: { slug: string; label: string }[] = [
         "/usuarios",
         "/permisos",
         "/configuracion",
+        "/notificaciones",
       ].includes(i.href)
   )
   .map((i) => ({ slug: i.href.slice(1), label: i.label }))

@@ -101,6 +101,7 @@ function tramos(pathname: string): Tramo[] {
     ofertas: "Ofertas y cierres",
     "creditos-seguros": "Créditos y seguros",
     agenda: "Agenda",
+    notificaciones: "Notificaciones",
   }[a]
   if (vista) return [inicio, { label: vista }]
   if (a === "mi-cuenta")

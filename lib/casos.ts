@@ -605,6 +605,8 @@ export type Visita = Caso & {
   tipo?: "Fotografías"
   /** AAAA-MM-DD; si está, de aquí sale `dia`. */
   fecha?: string
+  /** Hace cuánto la pidió el cliente. */
+  cuando?: string
 }
 
 const visita = (
@@ -614,8 +616,18 @@ const visita = (
   hora: string,
   inmueble: string,
   cliente: string,
-  estado: Visita["estado"] = "Confirmada"
-): Visita => ({ id: `VS-${n}`, asesor, dia, hora, inmueble, cliente, estado })
+  estado: Visita["estado"] = "Confirmada",
+  cuando?: string
+): Visita => ({
+  id: `VS-${n}`,
+  asesor,
+  dia,
+  hora,
+  inmueble,
+  cliente,
+  estado,
+  cuando,
+})
 
 // prettier-ignore
 export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-2", [
@@ -631,20 +643,20 @@ export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-2", [
     tipo: "Fotografías",
   },
   visita(1, "dr", 0, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Sofía Ardila"),
-  visita(2, "dr", 0, "11:30 a. m.", "Apto Cabecera", "Luis Prada", "Por confirmar"),
+  visita(2, "dr", 0, "11:30 a. m.", "Apto Cabecera", "Luis Prada", "Por confirmar", "hace 1 día"),
   visita(3, "pr", 0, "3:00 p. m.", "Reserva de Piedecuesta", "Ana Torres"),
   visita(4, "pr", 0, "4:00 p. m.", "Casa Lagos del Cacique", "Luis Prada"),
-  visita(5, "pr", 0, "5:15 p. m.", "Lote Piedecuesta", "Camila Rodríguez", "Por confirmar"),
+  visita(5, "pr", 0, "5:15 p. m.", "Lote Piedecuesta", "Camila Rodríguez", "Por confirmar", "hace 3 horas"),
   visita(6, "dr", 1, "10:00 a. m.", "Apto Cabecera", "Nora Díaz"),
   visita(7, "pr", 1, "3:00 p. m.", "Lote Piedecuesta", "Elena Cruz"),
   visita(8, "pr", 1, "4:30 p. m.", "Oficina Sotomayor", "Iván Rojas"),
-  visita(9, "pr", 2, "10:30 a. m.", "Casa Lagos del Cacique", "Mateo Ríos", "Por confirmar"),
+  visita(9, "pr", 2, "10:30 a. m.", "Casa Lagos del Cacique", "Mateo Ríos", "Por confirmar", "hace 1 día"),
   visita(10, "pr", 2, "2:00 p. m.", "Oficina Sotomayor", "Pedro Gil"),
   visita(11, "dr", 3, "9:00 a. m.", "Apto Cabecera", "Rosa León"),
   visita(12, "pr", 3, "11:00 a. m.", "Oficina Sotomayor", "Jorge Ruiz"),
   visita(13, "dr", 3, "4:00 p. m.", "Casa Terrazas de Ruitoque", "Lucía Mora"),
   visita(14, "pr", 4, "9:00 a. m.", "Reserva de Piedecuesta", "Sofía Ardila"),
-  visita(15, "pr", 5, "10:00 a. m.", "Lote Piedecuesta", "Andrés Vargas", "Por confirmar"),
+  visita(15, "pr", 5, "10:00 a. m.", "Lote Piedecuesta", "Andrés Vargas", "Por confirmar", "hace 2 días"),
   visita(16, "dr", 5, "11:00 a. m.", "Apto Cabecera", "Marta Gómez"),
   visita(17, "dr", 6, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Andrés Vargas"),
 ])

@@ -12,6 +12,7 @@ import { fijos, principales, type Item } from "@/components/panel/nav"
 import { ThemeToggle } from "@/components/panel/theme-toggle"
 import { useEnNavegador } from "@/lib/almacen"
 import { useResumen } from "@/lib/inicio"
+import { useNotificaciones } from "@/lib/notificaciones"
 import { cerrarSesion, useSesion } from "@/lib/session"
 import { inicialesDe, nombreCompleto, type Usuario } from "@/lib/usuarios"
 import { cn } from "@/lib/utils"
@@ -42,11 +43,14 @@ function Etiqueta() {
 
 function Nav({ pathname }: { pathname: string }) {
   const resumen = useResumen()
+  const { sinLeer } = useNotificaciones()
   const una = (it: Item) => {
     const n =
       it.pendientes === "publicaciones"
         ? resumen.publicaciones?.filter((p) => p.excepcion).length
-        : it.pendientes && resumen[it.pendientes]?.length
+        : it.pendientes === "notificaciones"
+          ? sinLeer.length
+          : it.pendientes && resumen[it.pendientes]?.length
     const ruta = pathname.replace(/\/$/, "") || "/"
     const actual =
       it.href === "/"
