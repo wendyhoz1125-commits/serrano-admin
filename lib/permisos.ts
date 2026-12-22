@@ -1,5 +1,6 @@
 /* Tipos de usuario y lo que cada uno puede hacer.
-   El diseño solo define el tipo «Asesor»; el resto son supuestos por confirmar. */
+   Permisos iniciales: «Asesor» viene del diseño; Director, Captador y Fotógrafo
+   los confirmó Serrano el 22 de diciembre de 2026. */
 import { crearAlmacen } from "@/lib/almacen"
 import { GRUPOS, PAREJAS, PERMISOS_ASESOR } from "@/lib/permisos-datos"
 import type { Usuario } from "@/lib/usuarios"

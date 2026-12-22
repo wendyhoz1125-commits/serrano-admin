@@ -210,6 +210,9 @@ Las unidades de un proyecto no llevan 1 %, 10 % ni promesa: siguen separación, 
 ### Clientes y conversaciones
 
 - Un cliente con casos en marcha no se puede borrar. Se cierran antes, o el cliente pasa a la etapa Perdido.
+- Un embudo con clientes no se puede borrar.
+- Dos clientes no pueden tener el mismo celular.
+- Pasar una conversación a otro asesor exige un motivo.
 - Al cambiar el asesor de un cliente, solo pueden pasar los casos que llevaba el asesor anterior.
 - El cliente no ve las notas internas ni los cambios de asesor.
 - El asistente no promete aprobaciones, precios ni fechas. Los temas de pagos, contratos, precios y asesoría legal pasan a una persona.
@@ -217,7 +220,9 @@ Las unidades de un proyecto no llevan 1 %, 10 % ni promesa: siguen separación, 
 ### Informes y sitio web
 
 - El inventario solo cuenta lo que está a la venta. Los proyectos van en un bloque aparte.
+- Las notas internas no cuentan como gestiones.
 - En el sitio nada cambia hasta que se publica. Los borradores se guardan aparte.
+- Solo la página de Inicio permite ordenar u ocultar secciones.
 - Los textos los guarda quien pueda publicar. Si a un texto le falta la traducción, el sitio en inglés lo muestra en español.
 
 ### Configuración y trazabilidad
@@ -262,17 +267,14 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | Un aviso resuelto sale de la lista |
 | 22 dic. 2026 | El panel no tiene tema oscuro |
 | 22 dic. 2026 | Lo que se comprueba con una regla se decide solo: publicar al firmar, visitas, seguros, registro y entrega |
+| 22 dic. 2026 | Un embudo con clientes no se borra |
+| 22 dic. 2026 | Dos clientes no pueden tener el mismo celular |
+| 22 dic. 2026 | Pasar una conversación a otro asesor exige un motivo |
+| 22 dic. 2026 | Las notas internas no cuentan como gestiones |
+| 22 dic. 2026 | En el sitio, solo Inicio permite ordenar u ocultar secciones |
+| 22 dic. 2026 | Director, Captador y Fotógrafo conservan sus permisos iniciales |
 
 ## Por confirmar
-
-Estas reglas ya funcionan así, pero se completaron sin preguntarlas:
-
-- Un embudo con clientes no se puede borrar.
-- Dos clientes no pueden tener el mismo celular.
-- Pasar una conversación a otro asesor pide un motivo.
-- Las notas internas no cuentan como gestiones en los informes.
-- En el sitio web, solo la página de Inicio permite ordenar u ocultar secciones.
-- Lo que puede hacer cada tipo de usuario, menos el Asesor, que viene del diseño aprobado.
 
 | Tema | Quién | Mientras tanto |
 | --- | --- | --- |
