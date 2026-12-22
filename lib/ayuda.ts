@@ -260,7 +260,7 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
       {
         pregunta: "¿Cuánto tiempo tengo para responder un mensaje?",
         respuesta: (c) =>
-          `${habiles(c.plazos.asesor[0])}. Si se vence el plazo, la conversación pasa a otro asesor y se avisa al administrador.`,
+          `${habiles(c.plazos.asesor[0])}. No cuentan sábados, domingos ni festivos. Si se vence el plazo, la conversación pasa a otro asesor y se avisa al administrador.`,
         enlace: { texto: "Ver conversaciones", href: "/conversaciones" },
       },
       {

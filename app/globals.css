@@ -5,7 +5,7 @@
 /* Sobre fondos oscuros (héroes, bandas, paneles): los botones se invierten solos. */
 @custom-variant on-dark (&:where(.on-dark, .on-dark *));
 
-/* El sitio es solo claro: las clases dark: de shadcn solo aplican con la clase .dark. */
+/* El panel es solo claro: las clases dark: de shadcn solo aplican con la clase .dark. */
 @custom-variant dark (&:is(.dark, .dark *));
 
 @theme inline {
@@ -91,59 +91,6 @@
   --m-image-hover: 600ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Tema oscuro: se activa con la clase .dark en <html> (botón de la parte de arriba). */
-.dark {
-  --background: #131415;
-  --foreground: #e6e8ea;
-  --card: #1a1c1e;
-  --card-foreground: #e6e8ea;
-  --popover: #1f2124;
-  --popover-foreground: #e6e8ea;
-  --primary: #f1f3f4;
-  --primary-foreground: #1a1c1e;
-  --secondary: #8a9199;
-  --secondary-foreground: #131415;
-  --muted: #212326;
-  --muted-foreground: #a4aab0;
-  --accent: #26292c;
-  --accent-foreground: #e1e4e7;
-  --destructive: #ff7b70;
-  --border: #34383c;
-  --input: #737a82;
-  --ring: #8a9199;
-  --success: #7fd1a6;
-  --success-soft: #17352a;
-  --silver: #5a6066;
-  --info: #8fb8ff;
-  --info-soft: #15294a;
-  color-scheme: dark;
-}
-/* Las zonas que ya son oscuras en el tema claro (héroes, bandas, menú lateral) conservan su paleta. */
-.dark .on-dark {
-  --foreground: #2a2d30;
-  --primary: #1a1c1e;
-  --primary-foreground: #ffffff;
-  --accent: #eef0f2;
-  --accent-foreground: #3c4044;
-  --muted: #f1f3f4;
-  --muted-foreground: #50555a;
-  --border: #d5d9dd;
-  --input: #6e747a;
-  --ring: #7d848b;
-  --card: #ffffff;
-  --card-foreground: #2a2d30;
-  --popover: #ffffff;
-  --popover-foreground: #2a2d30;
-  --secondary: #6e747a;
-  --secondary-foreground: #ffffff;
-  --success: #1f4d38;
-  --success-soft: #dceae3;
-  --info: #1e4d8f;
-  --info-soft: #e0edff;
-  --silver: #9fa5ab;
-  color-scheme: light;
 }
 
 @layer base {
@@ -519,7 +466,8 @@
   *::before,
   *::after {
     animation: none !important;
-    transition-property: color, background-color, border-color, box-shadow !important;
+    transition-property:
+      color, background-color, border-color, box-shadow !important;
     transform: none !important;
   }
 }

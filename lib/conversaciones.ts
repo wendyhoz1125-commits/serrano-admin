@@ -3,6 +3,7 @@
 import { crearAlmacen } from "@/lib/almacen"
 import type { Caso } from "@/lib/casos"
 import { configuracion } from "@/lib/configuracion"
+import { esHabil } from "@/lib/festivos"
 import { nombreCompleto, usuarios, type Usuario } from "@/lib/usuarios"
 
 export type Mensaje = {
@@ -123,13 +124,13 @@ export const conversaciones = crearAlmacen<Conversacion[]>("serrano-admin:conver
 
 const alDia = (d: Date) => new Date(d).setHours(0, 0, 0, 0)
 
-/** Días hábiles completos desde una fecha (sin sábados ni domingos). */
+/** Días hábiles completos desde una fecha (sin sábados, domingos ni festivos). */
 export function habilesDesde(iso: string) {
   const dia = new Date(iso)
   let n = 0
   while (dia.getTime() + DIA <= Date.now()) {
     dia.setTime(dia.getTime() + DIA)
-    if (dia.getDay() % 6) n++
+    if (esHabil(dia)) n++
   }
   return n
 }

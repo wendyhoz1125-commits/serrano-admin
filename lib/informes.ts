@@ -12,6 +12,7 @@ import {
 import type { Conversacion } from "@/lib/conversaciones"
 import { historialDeFicha } from "@/lib/historial-fichas"
 import { estaPublicado, noSeVe, type Inmueble } from "@/lib/inmuebles"
+import { unidades, type Proyecto } from "@/lib/proyectos"
 import { nombreCompleto, type Usuario } from "@/lib/usuarios"
 
 /* ---------- Periodo ---------- */
@@ -99,6 +100,7 @@ function comparar(fechas: (string | undefined)[], r: Rango) {
 export type Datos = {
   clientes: Cliente[]
   inmuebles: Inmueble[]
+  proyectos: Proyecto[]
   ofertas: Oferta[]
   visitas: Visita[]
   publicaciones: Publicacion[]
@@ -283,5 +285,10 @@ export function informeInventario(d: Datos, r: Rango, solo?: Usuario) {
         }
       })
       .sort((a, b) => b.dias - a.dias),
+    /** Aparte: sus unidades no se suman a los inmuebles. */
+    proyectos: d.proyectos
+      .filter((p) => !solo || p.asesor === solo.id)
+      .map((proyecto) => ({ proyecto, ...unidades(proyecto) }))
+      .sort((a, b) => b.libres - a.libres),
   }
 }

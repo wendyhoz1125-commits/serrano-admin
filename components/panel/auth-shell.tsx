@@ -3,7 +3,6 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { LanguageMenu } from "@/components/panel/language-menu"
-import { ThemeToggle } from "@/components/panel/theme-toggle"
 import { cn } from "@/lib/utils"
 
 export type AuthCopy = {
@@ -85,11 +84,10 @@ export function AuthShell({
               alt="Serrano Inmobiliaria"
               width={157}
               height={60}
-              className="h-10 w-auto lg:invisible dark:brightness-0 dark:invert"
+              className="h-10 w-auto lg:invisible"
             />
           )}
           <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle />
             <LanguageMenu />
           </div>
         </div>

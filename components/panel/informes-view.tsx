@@ -12,6 +12,7 @@ import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
 import { PersonaAvatar } from "@/components/panel/persona-avatar"
 import { SinPermiso } from "@/components/panel/sin-permiso"
+import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input, Label, Select } from "@/components/ui/input"
@@ -48,9 +49,16 @@ import {
   asesoresDe,
   inmuebles,
   permisosInmuebles,
+  pesos,
   precioDe,
   TOTAL_PORTALES,
 } from "@/lib/inmuebles"
+import {
+  desdePrecio,
+  insigniaEtapa,
+  permisosProyectos,
+  proyectos,
+} from "@/lib/proyectos"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
@@ -63,6 +71,7 @@ function useDatos(): Datos {
   return {
     clientes: clientes.useValor(),
     inmuebles: inmuebles.useValor(),
+    proyectos: proyectos.useValor(),
     ofertas: ofertas.useValor(),
     visitas: visitas.useValor(),
     publicaciones: publicaciones.useValor(),
@@ -499,20 +508,21 @@ export function InformeInventario() {
   const { clave, rango, error, permiso, solo } = informe
   const { usuario, puede } = useSesion()
   const { ver } = permisosInmuebles(usuario, puede)
+  const verProyecto = permisosProyectos(usuario, puede).seccion
   const datos = useDatos()
   const [todos, setTodos] = useState(false)
   if (!permiso) return <SinPermiso seccion="Informes" />
   if (error) return <Cabecera informe={informe} actual={ruta} />
 
   const i = informeInventario(datos, rango, solo)
-  if (!i.total)
+  if (!i.total && !i.proyectos.length)
     return (
       <>
         <Cabecera informe={informe} actual={ruta} />
-        <EmptyState icon={Warehouse} title="Todavía no hay inmuebles">
+        <EmptyState icon={Warehouse} title="Todavía no hay inventario">
           {solo
-            ? "Cuando tengas inmuebles a cargo, aquí verás cómo van."
-            : "Cuando haya inmuebles a la venta, aquí verás cómo van."}
+            ? "Cuando tengas inmuebles o proyectos a cargo, aquí verás cómo van."
+            : "Cuando haya inmuebles o proyectos a la venta, aquí verás cómo van."}
         </EmptyState>
       </>
     )
@@ -551,6 +561,9 @@ export function InformeInventario() {
   const COLUMNAS_TIPO = ["Tipo", "Total", "Publicados", "Área media"]
   const lista = todos ? i.sinInteres : i.sinInteres.slice(0, VISIBLES)
 
+  const total = i.proyectos.reduce((n, p) => n + p.total, 0)
+  const libres = i.proyectos.reduce((n, p) => n + p.libres, 0)
+
   const descargar = () =>
     descargarCsv(
       nombreArchivo("inventario", rango),
@@ -582,110 +595,199 @@ export function InformeInventario() {
           x.visitas,
           `${x.portales} de ${TOTAL_PORTALES}`,
         ]),
+        [],
+        [
+          "Proyecto",
+          "Constructora",
+          "Etapa",
+          "Unidades",
+          "Disponibles",
+          "Precio desde",
+        ],
+        ...i.proyectos.map(({ proyecto: p, total, libres }) => [
+          p.nombre,
+          p.constructora,
+          p.etapa,
+          total,
+          libres,
+          desdePrecio(p),
+        ]),
       ])
     )
 
   return (
     <>
       <Cabecera informe={informe} actual={ruta} onDescargar={descargar} />
-      <Cifras datos={cifras} />
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+      {i.total > 0 && (
+        <>
+          <Cifras datos={cifras} />
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+            <Bloque
+              titulo="Inventario por ciudad"
+              texto="Hoy, sin contar vendidos ni retirados."
+            >
+              <Cuadro
+                label="Inventario por ciudad"
+                columnas={COLUMNAS_CIUDAD}
+                filas={ciudades}
+                barra={1}
+              />
+            </Bloque>
+            <Bloque
+              titulo="Inventario por tipo"
+              texto="Hoy, sin contar vendidos ni retirados."
+            >
+              <Cuadro
+                label="Inventario por tipo"
+                columnas={COLUMNAS_TIPO}
+                filas={tipos}
+                barra={1}
+              />
+            </Bloque>
+          </div>
+          <Bloque titulo="Publicados sin ningún interesado">
+            {lista.length ? (
+              <>
+                <Table label="Publicados sin ningún interesado">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Inmueble</TableHead>
+                      <TableHead>Precio</TableHead>
+                      <TableHead>Días publicado</TableHead>
+                      <TableHead>Visitas en la web</TableHead>
+                      <TableHead>Portales</TableHead>
+                      <TableHead>
+                        <span className="sr-only">Acciones</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {lista.map(({ inmueble: x, dias }) => (
+                      <TableRow key={x.id}>
+                        <TableCell>
+                          <span className="flex items-center gap-3">
+                            <FotoInmueble
+                              foto={x.fotos[0]}
+                              className="size-11 rounded-lg"
+                            />
+                            <span className="flex flex-col">
+                              <b>{x.titulo}</b>
+                              <span className="text-muted-foreground">
+                                {x.id}
+                              </span>
+                            </span>
+                          </span>
+                        </TableCell>
+                        <TableCell>{precioDe(x)}</TableCell>
+                        <TableCell>{dias}</TableCell>
+                        <TableCell>{x.visitas}</TableCell>
+                        <TableCell>
+                          {x.portales} de {TOTAL_PORTALES}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {ver(x) && (
+                            <Link
+                              href={`/inmuebles/ficha?id=${x.id}`}
+                              aria-label={`Ver ficha de ${x.titulo}`}
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "sm",
+                              })}
+                            >
+                              Ver ficha
+                            </Link>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                {i.sinInteres.length > VISIBLES && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="self-start"
+                    onClick={() => setTodos(!todos)}
+                  >
+                    {todos ? "Ver menos" : `Ver los ${i.sinInteres.length}`}
+                  </Button>
+                )}
+              </>
+            ) : (
+              <p className="text-muted-foreground">
+                Todos los inmuebles publicados tienen al menos una oferta,
+                visita o mensaje.
+              </p>
+            )}
+          </Bloque>
+        </>
+      )}
+      {i.proyectos.length > 0 && (
         <Bloque
-          titulo="Inventario por ciudad"
-          texto="Hoy, sin contar vendidos ni retirados."
+          titulo="Proyectos"
+          texto={`${libres.toLocaleString("es-CO")} de ${total.toLocaleString("es-CO")} unidades disponibles. No se suman al inventario de inmuebles.`}
         >
-          <Cuadro
-            label="Inventario por ciudad"
-            columnas={COLUMNAS_CIUDAD}
-            filas={ciudades}
-            barra={1}
-          />
-        </Bloque>
-        <Bloque
-          titulo="Inventario por tipo"
-          texto="Hoy, sin contar vendidos ni retirados."
-        >
-          <Cuadro
-            label="Inventario por tipo"
-            columnas={COLUMNAS_TIPO}
-            filas={tipos}
-            barra={1}
-          />
-        </Bloque>
-      </div>
-      <Bloque titulo="Publicados sin ningún interesado">
-        {lista.length ? (
-          <>
-            <Table label="Publicados sin ningún interesado">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Inmueble</TableHead>
-                  <TableHead>Precio</TableHead>
-                  <TableHead>Días publicado</TableHead>
-                  <TableHead>Visitas en la web</TableHead>
-                  <TableHead>Portales</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Acciones</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lista.map(({ inmueble: x, dias }) => (
-                  <TableRow key={x.id}>
-                    <TableCell>
-                      <span className="flex items-center gap-3">
-                        <FotoInmueble
-                          foto={x.fotos[0]}
-                          className="size-11 rounded-lg"
-                        />
-                        <span className="flex flex-col">
-                          <b>{x.titulo}</b>
-                          <span className="text-muted-foreground">{x.id}</span>
+          <Table label="Proyectos">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Proyecto</TableHead>
+                <TableHead>Etapa</TableHead>
+                <TableHead>Unidades</TableHead>
+                <TableHead>Disponibles</TableHead>
+                <TableHead>Precio desde</TableHead>
+                <TableHead>
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {i.proyectos.map(({ proyecto: p, ...u }) => (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <span className="flex items-center gap-3">
+                      <FotoInmueble
+                        foto={p.fotos?.[0] ?? p.foto}
+                        className="size-11 rounded-lg"
+                      />
+                      <span className="flex flex-col">
+                        <b>{p.nombre}</b>
+                        <span className="text-muted-foreground">
+                          {p.constructora}
                         </span>
                       </span>
-                    </TableCell>
-                    <TableCell>{precioDe(x)}</TableCell>
-                    <TableCell>{dias}</TableCell>
-                    <TableCell>{x.visitas}</TableCell>
-                    <TableCell>
-                      {x.portales} de {TOTAL_PORTALES}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {ver(x) && (
-                        <Link
-                          href={`/inmuebles/ficha?id=${x.id}`}
-                          aria-label={`Ver ficha de ${x.titulo}`}
-                          className={buttonVariants({
-                            variant: "outline",
-                            size: "sm",
-                          })}
-                        >
-                          Ver ficha
-                        </Link>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {i.sinInteres.length > VISIBLES && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={() => setTodos(!todos)}
-              >
-                {todos ? "Ver menos" : `Ver los ${i.sinInteres.length}`}
-              </Button>
-            )}
-          </>
-        ) : (
-          <p className="text-muted-foreground">
-            Todos los inmuebles publicados tienen al menos una oferta, visita o
-            mensaje.
-          </p>
-        )}
-      </Bloque>
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={insigniaEtapa[p.etapa]}>{p.etapa}</Badge>
+                  </TableCell>
+                  <TableCell>{u.total}</TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-3">
+                      <b className="w-8 text-right tabular-nums">{u.libres}</b>
+                      <Barra valor={u.libres} mayor={u.total} />
+                    </span>
+                  </TableCell>
+                  <TableCell>{pesos(desdePrecio(p))}</TableCell>
+                  <TableCell className="text-right">
+                    {verProyecto && (
+                      <Link
+                        href={`/proyectos/ficha?id=${p.id}`}
+                        aria-label={`Ver ficha de ${p.nombre}`}
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                        })}
+                      >
+                        Ver ficha
+                      </Link>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Bloque>
+      )}
     </>
   )
 }

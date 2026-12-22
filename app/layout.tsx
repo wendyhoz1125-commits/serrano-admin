@@ -4,7 +4,6 @@ import { Inter, Source_Serif_4 } from "next/font/google"
 import "./globals.css"
 import { AutoCloseMenus } from "@/components/panel/auto-close-menus"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { scriptTema } from "@/lib/tema"
 
 const inter = Inter({
   subsets: ["latin"],
@@ -34,14 +33,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="es"
-      suppressHydrationWarning
-      className={`${inter.variable} ${sourceSerif.variable}`}
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: scriptTema }} />
-      </head>
+    <html lang="es" className={`${inter.variable} ${sourceSerif.variable}`}>
       <body className="font-sans antialiased">
         <a
           href="#contenido"

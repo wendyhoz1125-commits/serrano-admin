@@ -81,7 +81,7 @@ function Bloque({
       aria-label={seccion.nombre}
       className={cn(
         "relative isolate flex flex-col gap-2 overflow-hidden rounded-xl border border-border p-6",
-        fondo && "on-dark bg-primary text-white dark:bg-[#1a1c1e]"
+        fondo && "on-dark bg-primary text-white"
       )}
     >
       {fondo && imagen}

@@ -304,7 +304,8 @@ export function Plazos({ config, edita, onListo }: Pestana) {
     <>
       <Nota>
         La plataforma avisa y actúa sola cuando se cumple un plazo. Las ofertas
-        ya aceptadas conservan los plazos del cierre.
+        ya aceptadas conservan los plazos del cierre. Los días hábiles no
+        cuentan sábados, domingos ni festivos.
       </Nota>
       <Tabla
         label="Plazos"

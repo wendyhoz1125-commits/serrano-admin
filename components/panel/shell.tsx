@@ -9,7 +9,6 @@ import { useEffect, useState } from "react"
 import { Breadcrumbs } from "@/components/panel/breadcrumbs"
 import { LanguageMenu } from "@/components/panel/language-menu"
 import { fijos, principales, type Item } from "@/components/panel/nav"
-import { ThemeToggle } from "@/components/panel/theme-toggle"
 import { useEnNavegador } from "@/lib/almacen"
 import { useResumen } from "@/lib/inicio"
 import { useNotificaciones } from "@/lib/notificaciones"
@@ -196,7 +195,6 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             />
           </Link>
           <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle />
             <LanguageMenu />
           </div>
           <button
@@ -270,7 +268,6 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between gap-4 lg:sticky lg:top-0 lg:z-30 lg:-mx-10 lg:border-b lg:border-border lg:bg-background lg:px-10 lg:py-3">
             <Breadcrumbs />
             <div className="hidden items-center gap-4 lg:flex">
-              <ThemeToggle />
               <LanguageMenu />
             </div>
           </div>
