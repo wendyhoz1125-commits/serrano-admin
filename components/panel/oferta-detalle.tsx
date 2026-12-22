@@ -361,7 +361,11 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
           )}
 
           {o.etapa >= 3 && (
-            <DocumentosOferta o={base} quien={quien} puede={cierra} />
+            <DocumentosOferta
+              o={base}
+              quien={quien}
+              puede={cierra && puede("subir-documentos-del-cierre")}
+            />
           )}
 
           <Etapas o={o} />

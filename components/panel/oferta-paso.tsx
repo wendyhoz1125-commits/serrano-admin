@@ -3,7 +3,6 @@
 /* El paso en que va la oferta y lo que puede hacer Serrano. Lo que hacen la
    pasarela y las partes desde su cuenta se simula mientras no hay servidor. */
 import type { Ventana } from "@/components/panel/oferta-ventanas"
-import { Confirmar } from "@/components/panel/confirmar"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { Liquidacion, Oferta, Parte } from "@/lib/casos"
@@ -29,6 +28,7 @@ import { promesaDe } from "@/lib/promesa"
 import { confirmarDesembolso } from "@/lib/solicitudes"
 
 const PASARELA = "Pasarela de pagos"
+const PLATAFORMA = "Plataforma"
 
 export function PasoOferta({
   o: base,
@@ -498,20 +498,18 @@ export function PasoOferta({
             </Button>
           ) : (
             <>
-              <Button
-                onClick={() =>
-                  guardar(
-                    { registro: "Registrada" },
-                    `El inmueble ya está a nombre de ${o.comprador}.`,
-                    { accion: "Marcó el registro" }
-                  )
-                }
-              >
-                Marcar registrada
-              </Button>
-              <Button variant="outline" onClick={() => abrir("devuelto")}>
-                El registro lo devolvió
-              </Button>
+              {nota(
+                "La plataforma comprueba el registro con un certificado nuevo. Si lo devuelven, te toca corregirlo."
+              )}
+              {prueba("el certificado sale a nombre del comprador", () =>
+                guardar(
+                  { registro: "Registrada" },
+                  `El inmueble ya está a nombre de ${o.comprador}.`,
+                  { accion: "Comprobó el registro" },
+                  PLATAFORMA
+                )
+              )}
+              {prueba("el registro lo devuelve", () => abrir("devuelto"))}
             </>
           )}
         </>
@@ -554,22 +552,23 @@ export function PasoOferta({
         </>
       )
     return (
-      <Confirmar
-        boton="Entregar y cerrar"
-        titulo="Cerrar la venta"
-        detalle={`La fiduciaria descuenta la comisión y le gira el resto a ${o.vendedor}. El inmueble pasa a Vendido con el acta de entrega firmada.`}
-        onConfirmar={() =>
+      <>
+        {nota(
+          `La fiduciaria descuenta la comisión y le gira ${pesos(cuentas(o).giro)} a ${o.vendedor}. Con el acta firmada, el inmueble pasa a Vendido.`
+        )}
+        {prueba("se gira el dinero y se firma el acta", () =>
           guardar(
             { cierre: "Vendida" },
             `Venta cerrada: avisamos a ${o.comprador} y a ${o.vendedor}.`,
             {
-              accion: "Entregó con acta y cerró la venta",
+              accion: "Giró el dinero y cerró la venta",
               campo: "Giro al vendedor",
               despues: pesos(cuentas(o).giro),
-            }
+            },
+            PLATAFORMA
           )
-        }
-      />
+        )}
+      </>
     )
   }
 

@@ -188,7 +188,7 @@ function avisosDeCasos(): Aviso[] {
         tema: "visitas",
         caso: v,
         titulo: `${v.cliente} pidió una visita`,
-        detalle: `${v.inmueble}, ${diaDe(v.dia)} a las ${v.hora} Falta confirmarla.`,
+        detalle: `${v.inmueble}, ${diaDe(v.dia)} a las ${v.hora} ${v.atiende ? `Responde ${v.atiende}.` : ""}`,
         href: "/agenda",
         hace: v.cuando,
       })

@@ -25,9 +25,11 @@ import {
 } from "@/components/ui/table"
 import { Tip } from "@/components/ui/tooltip"
 import { useAviso } from "@/lib/aviso"
+import { documentosQueFaltan } from "@/lib/configuracion"
 import { pesos } from "@/lib/inmuebles"
 import {
   desdePrecio,
+  guardarProyecto,
   insigniaEtapa,
   permisosProyectos,
   proyectos,
@@ -64,6 +66,7 @@ export function ProyectoFicha() {
 
   const asesor = equipo.find((u) => u.id === p.asesor)
   const { total, libres } = unidades(p)
+  const faltan = documentosQueFaltan(p.documentos, "Proyectos", "Constructoras")
   const datos: [string, string][] = [
     ["Constructora", p.constructora],
     ["Entrega", p.entrega],
@@ -92,8 +95,9 @@ export function ProyectoFicha() {
           <p className="text-lg text-muted-foreground">
             {p.id} · {p.ciudad}, Santander
           </p>
-          <p>
+          <p className="flex flex-wrap gap-2">
             <Badge variant={insigniaEtapa[p.etapa]}>{p.etapa}</Badge>
+            {p.porFirmar && <Badge variant="secondary">Borrador</Badge>}
           </p>
         </div>
 
@@ -180,6 +184,34 @@ export function ProyectoFicha() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
+          {p.porFirmar && (
+            <Card className="gap-3 p-6">
+              <h2 className="text-[22px]">Para publicarlo</h2>
+              <p className="text-sm text-muted-foreground">
+                {faltan
+                  ? `${faltan === 1 ? "Falta 1 documento" : `Faltan ${faltan} documentos`}. La IA los valida y después firma el representante legal.`
+                  : "Falta que el representante legal firme el contrato desde su cuenta. Al firmar se publica solo."}
+              </p>
+              {!faltan && permisos.modificar(p) && (
+                <Button
+                  variant="ghost"
+                  className="h-auto min-h-8 whitespace-normal"
+                  onClick={() =>
+                    setAviso(
+                      guardarProyecto(
+                        { ...p, porFirmar: undefined },
+                        `Firmó ${p.constructora}.`
+                      )
+                        ? `${p.constructora} firmó y el proyecto se publicó solo.`
+                        : "No pudimos guardar: el navegador no tiene espacio."
+                    )
+                  }
+                >
+                  Modo de prueba: el representante legal firma
+                </Button>
+              )}
+            </Card>
+          )}
           <Card className="gap-2 p-6">
             <h2 className="text-[22px]">Precio</h2>
             <p className="font-heading text-[28px] leading-tight font-semibold">

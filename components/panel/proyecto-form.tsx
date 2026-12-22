@@ -294,6 +294,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       visitas: proyecto?.visitas ?? 0,
       orden: proyecto?.orden ?? Math.max(0, ...lista.map((x) => x.orden)) + 1,
       asesor: asignado,
+      porFirmar: proyecto ? proyecto.porFirmar : true,
       etapa: d.etapa,
       nombre: d.nombre.trim(),
       constructora: d.constructora.trim(),
@@ -350,7 +351,9 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
         "No pudimos guardar: el navegador no tiene espacio. Quita alguna foto."
       )
     dejarAviso(
-      proyecto ? "Guardamos los cambios." : `Creamos el proyecto ${id}.`
+      proyecto
+        ? "Guardamos los cambios."
+        : `Creamos el proyecto ${id} como Borrador. Se publica solo cuando firme el representante legal.`
     )
     router.push("/proyectos")
   }

@@ -3,7 +3,6 @@
 import { VER, visibles } from "@/components/panel/configuracion-pestanas"
 import { habiles, type Configuracion } from "@/lib/configuracion"
 import { MAX_CONTRAS } from "@/lib/ofertas"
-import { MIN_FOTOS } from "@/lib/inmuebles"
 
 export type Pregunta = {
   pregunta: string
@@ -74,7 +73,8 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
     preguntas: [
       {
         pregunta: "¿Qué necesita un inmueble para salir en el sitio?",
-        respuesta: `Los datos del inmueble, el precio, la ubicación en el mapa y al menos ${MIN_FOTOS} fotos. Mientras falte algo queda en Borrador. En su ficha ves qué está listo y qué falta.`,
+        respuesta:
+          "Los datos, el precio, la ubicación en el mapa, los documentos validados y la firma del propietario. Al firmar se publica solo. Las fotos son opcionales. En su ficha ves qué está listo y qué falta.",
         enlace: { texto: "Ver inmuebles", href: "/inmuebles" },
       },
       {
@@ -151,7 +151,7 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
       {
         pregunta: "¿Qué pasos tiene una compra?",
         respuesta:
-          "La oferta se envía y la revisa el vendedor. Si la acepta, el comprador paga el 1 % para apartar, las dos partes firman la promesa y se paga el 10 %. Después vienen los costos, la notaría, el registro y la entrega.",
+          "La oferta se envía y la decide el vendedor. Si la acepta, el comprador paga el 1 % para apartar, las dos partes firman la promesa y se paga el 10 %. Después vienen los costos, la notaría, el registro y la entrega.",
         enlace: { texto: "Ver ofertas", href: "/ofertas" },
       },
       {
@@ -198,13 +198,13 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
       {
         pregunta: "¿Cómo avanza una solicitud de seguro?",
         respuesta:
-          "Apruebas los datos, agregas las opciones de las aseguradoras y se las envías al cliente. Cuando elija y pague, cargas la póliza.",
+          "La plataforma revisa que la información esté completa. Tú agregas las opciones de las aseguradoras y se las envías al cliente. Él elige y le paga a la aseguradora; después cargas la póliza.",
         enlace: { texto: "Ver seguros", href: "/creditos-seguros" },
       },
       {
         pregunta: "¿Qué hago si falta un documento?",
         respuesta:
-          "Pídeselo al cliente desde la solicitud y escribe qué debe enviar. Cuando llegue, lo revisas y la solicitud sigue.",
+          "Pídeselo al cliente desde la solicitud y escribe qué debe enviar. Cuando llegue, la plataforma lo revisa y la solicitud sigue.",
       },
       {
         pregunta: "¿Y si ninguna entidad aprueba el crédito?",
@@ -252,9 +252,9 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
     ),
     preguntas: [
       {
-        pregunta: "¿Cómo confirmo una visita?",
+        pregunta: "¿Quién confirma una visita?",
         respuesta: (c) =>
-          `En Agenda, las que están «Por confirmar» tienen el botón «Confirmar visita». Si la hora no sirve, propón otra. El dueño tiene ${habiles(c.plazos.visita[0])} para responder; si no lo hace, la atiende el asesor.`,
+          `Quien la atiende. Si es el propietario, responde desde su cuenta en ${habiles(c.plazos.visita[0])}; si te respondió por fuera, regístralo en su nombre. Si no responde, pasa al asesor. Las del asesor se confirman solas cuando tiene la hora libre; si no, se proponen las 3 horas más cercanas.`,
         enlace: { texto: "Ver agenda", href: "/agenda" },
       },
       {

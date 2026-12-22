@@ -361,10 +361,13 @@ export function ProyectosLista() {
                             foto={p.foto}
                             className="h-[180px] w-full"
                           />
-                          <div className="absolute top-3 left-3">
+                          <div className="absolute top-3 left-3 flex gap-2">
                             <Badge variant={insigniaEtapa[p.etapa]}>
                               {p.etapa}
                             </Badge>
+                            {p.porFirmar && (
+                              <Badge variant="secondary">Borrador</Badge>
+                            )}
                           </div>
                         </div>
                         <div className="flex flex-1 flex-col gap-3 p-4">
@@ -442,6 +445,9 @@ export function ProyectosLista() {
                             <Badge variant={insigniaEtapa[p.etapa]}>
                               {p.etapa}
                             </Badge>
+                            {p.porFirmar && (
+                              <Badge variant="secondary">Borrador</Badge>
+                            )}
                           </TableCell>
                           <TableCell>{p.entrega}</TableCell>
                           <TableCell>{pesos(desdePrecio(p))}</TableCell>

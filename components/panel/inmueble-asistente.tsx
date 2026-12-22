@@ -217,6 +217,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
     return {
       disponibilidad: "Disponible",
       sitio: "Borrador",
+      porFirmar: true,
       aPortales: false,
       portales: 0,
       propietario: "",
@@ -327,7 +328,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
     dejarAviso(
       existente
         ? "Guardamos los cambios del inmueble."
-        : "Creamos el inmueble como Borrador. Se publica solo cuando tenga lo que falta."
+        : "Creamos el inmueble como Borrador. Se publica solo cuando el propietario firme."
     )
     router.push(`/inmuebles/ficha?id=${id}`)
   }
@@ -387,7 +388,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
           <Nota titulo="Se publica según el proceso">
             {existente
               ? "La disponibilidad y la publicación se actualizan solas."
-              : "El inmueble queda en Borrador hasta que tenga fotos y ubicación."}
+              : "Queda en Borrador hasta que la IA valide los documentos y el propietario firme el contrato."}
           </Nota>
           <VistaPrevia
             titulo={titulo}
@@ -962,7 +963,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
           />
           {!existente && (
             <Casilla
-              label="Confirmo que la información es la que entregó el propietario o quien tiene su poder."
+              label="Confirmo que la información es la que entregó el propietario."
               checked={declaro}
               onChange={setDeclaro}
             />

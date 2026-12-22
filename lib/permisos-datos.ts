@@ -19,16 +19,10 @@ export const GRUPOS: Grupo[] = [
       ["crear-inmuebles-y-proyectos", "Puede crear inmuebles y proyectos"],
       ["modificar-cualquier-inmueble", "Puede modificar cualquier inmueble"],
       ["modificar-solo-sus-inmuebles", "Puede modificar solo sus inmuebles"],
-      ["cambiar-la-disponibilidad", "Puede cambiar la disponibilidad"],
-      [
-        "publicar-en-el-sitio-y-en-portales",
-        "Puede publicar en el sitio y en portales",
-      ],
       [
         "asignar-un-inmueble-a-otro-usuario",
         "Puede asignar un inmueble a otro usuario",
       ],
-      ["eliminar-inmuebles", "Puede eliminar inmuebles"],
     ],
   },
   {
@@ -54,10 +48,6 @@ export const GRUPOS: Grupo[] = [
       [
         "modificar-solo-sus-publicaciones",
         "Puede modificar solo sus publicaciones",
-      ],
-      [
-        "eliminar-cualquier-publicacion",
-        "Puede eliminar cualquier publicación",
       ],
       [
         "asignar-cualquier-publicacion-a-otro-usuario",
@@ -300,7 +290,6 @@ export const PERMISOS_ASESOR: string[] = [
   "ver-cualquier-inmueble",
   "crear-inmuebles-y-proyectos",
   "modificar-solo-sus-inmuebles",
-  "cambiar-la-disponibilidad",
   "ver-solo-sus-publicaciones",
   "aprobar-o-devolver-solo-sus-publicaciones",
   "modificar-solo-sus-publicaciones",

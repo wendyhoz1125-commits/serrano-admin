@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field, Input, Label, Select } from "@/components/ui/input"
 import { publicaciones, visitas, type Publicacion } from "@/lib/casos"
-import { MIN_FOTOS, type Foto } from "@/lib/inmuebles"
+import type { Foto } from "@/lib/inmuebles"
 import { usarFotos } from "@/lib/publicar"
 import { atiende, configSesiones, horaCorta, nombresDias } from "@/lib/sesiones"
 import { useSesion } from "@/lib/session"
@@ -238,14 +238,9 @@ export function FotografiasPublicacion({
                 titulo="Fotos de la sesión"
                 vacio="Sube las fotos cuando se haga la sesión."
               />
-              <p className="text-sm text-muted-foreground">
-                {fotos.length} de {MIN_FOTOS} fotos mínimas.
-              </p>
               <div className="flex flex-wrap gap-2.5">
                 <Button
-                  disabled={
-                    fotos.length < MIN_FOTOS || p.estado !== "Publicado"
-                  }
+                  disabled={!fotos.length || p.estado !== "Publicado"}
                   onClick={ponerFotos}
                 >
                   Usar estas fotos

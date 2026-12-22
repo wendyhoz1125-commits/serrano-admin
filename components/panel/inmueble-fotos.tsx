@@ -11,18 +11,15 @@ import { PageHead } from "@/components/panel/page-head"
 import { SinInmueble } from "@/components/panel/sin-inmueble"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Volver } from "@/components/panel/volver"
-import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { dejarAviso } from "@/lib/aviso"
 import { leerFotoInmueble } from "@/lib/foto"
 import {
-  estaPublicado,
   guardarInmueble,
   inmuebles,
   MAX_FOTOS,
-  MIN_FOTOS,
   permisosInmuebles,
   type Foto,
   type Inmueble,
@@ -62,7 +59,6 @@ function Fotos({ i }: { i: Inmueble }) {
 
   const observadas = fotos.filter((f) => f.revisar)
   const limpias = fotos.length - observadas.length
-  const dejaDeVerse = estaPublicado(i.sitio) && fotos.length < MIN_FOTOS
   const volver = `/inmuebles/ficha?id=${i.id}`
   const [motivo, setMotivo] = useState("")
   const cambiadas = JSON.stringify(fotos) !== JSON.stringify(i.fotos)
@@ -109,23 +105,12 @@ function Fotos({ i }: { i: Inmueble }) {
   function guardar() {
     if (cambiadas && !motivo.trim())
       return setErrores(["Escribe por qué haces el cambio."])
-    const guardado = guardarInmueble(
-      {
-        ...i,
-        fotos,
-        ...(dejaDeVerse ? { sitio: "Oculto" as const, portales: 0 } : {}),
-      },
-      motivo
-    )
+    const guardado = guardarInmueble({ ...i, fotos }, motivo)
     if (!guardado)
       return setErrores([
         "No pudimos guardar: el navegador no tiene espacio. Quita alguna foto.",
       ])
-    dejarAviso(
-      dejaDeVerse
-        ? `Guardamos las fotos. Con menos de ${MIN_FOTOS} el inmueble quedó Oculto.`
-        : "Guardamos las fotos."
-    )
+    dejarAviso("Guardamos las fotos.")
     router.push(volver)
   }
 
@@ -161,13 +146,6 @@ function Fotos({ i }: { i: Inmueble }) {
           ))}
         </div>
       )}
-      {dejaDeVerse && (
-        <Alert variant="info">
-          Hoy está publicado. Si guardas con menos de {MIN_FOTOS} fotos, deja de
-          verse en el sitio y en los portales.
-        </Alert>
-      )}
-
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Card className="gap-4 p-6">

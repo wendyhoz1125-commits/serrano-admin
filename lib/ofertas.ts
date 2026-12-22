@@ -62,7 +62,7 @@ export const partesDe = (o: Oferta) => [
     comprador: "Acepta los costos, paga su saldo y firma en la notaría.",
     vendedor: "Acepta los costos, firma las escrituras y entrega.",
     serrano:
-      "Validas la liquidación, coordinas la notaría y confirmas el registro.",
+      "Validas la liquidación, coordinas la notaría y confirmas el desembolso del crédito.",
   },
 ]
 
@@ -195,10 +195,11 @@ export function turno(o: Oferta) {
   if (!o.escriturasFirmadas) return equipo("Falta confirmar las escrituras")
   if (o.registro === "Devuelto")
     return equipo("El registro devolvió el trámite")
-  if (o.registro !== "Registrada") return equipo("En registro")
+  if (o.registro !== "Registrada")
+    return espera("En registro: falta el certificado a nombre del comprador")
   if (completa(o).financia && !o.desembolsado)
     return equipo("Falta confirmar el desembolso")
-  return equipo("Falta entregar el inmueble")
+  return espera("La fiduciaria gira el dinero y se entrega con acta")
 }
 
 /** Los mismos estados, cortos, que ve el cliente en su cuenta. */

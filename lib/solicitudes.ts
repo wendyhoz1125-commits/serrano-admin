@@ -61,13 +61,11 @@ export function turnoSolicitud(s: Solicitud) {
   const equipo = (texto: string) => ({ serrano: true, texto })
   const espera = (texto: string) => ({ serrano: false, texto })
   if (s.cierre) return espera("Solicitud cerrada")
-  if (s.falta)
-    return s.falta.respondida
-      ? equipo("Falta revisar lo que envió el cliente")
-      : espera("El cliente debe completar lo que se le pidió")
+  if (s.falta) return espera("El cliente debe completar lo que se le pidió")
   if (s.clase === "seguro") {
     if (s.poliza) return espera("Póliza activa")
-    if (s.etapa === 0) return equipo("Falta revisar los datos")
+    if (s.etapa === 0)
+      return espera("La plataforma revisa que la información esté completa")
     if (s.etapa === 1)
       return equipo(
         s.opciones?.length
@@ -75,10 +73,9 @@ export function turnoSolicitud(s: Solicitud) {
           : "Falta cotizar con las aseguradoras"
       )
     if (s.elegida === undefined) return espera("El cliente elige una opción")
-    if (!s.confirmada) return equipo("Falta confirmar la opción elegida")
     return s.pagado
-      ? equipo("Falta verificar el pago y cargar la póliza")
-      : espera("El cliente debe pagar")
+      ? equipo("Falta cargar la póliza")
+      : espera("El cliente le paga a la aseguradora")
   }
   if (s.rechazo) return equipo("Un documento fue rechazado 2 veces")
   if (s.etapa === 0) return equipo("Falta empezar la gestión")

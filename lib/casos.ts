@@ -440,13 +440,12 @@ export type Solicitud = Caso & {
   /** Posición en ETAPAS_SOLICITUD. */
   etapa: number
   cierre?: { estado: "Cerrada" | "Rechazada"; motivo: string }
-  /** Lo que se le pidió al cliente; `respondida` cuando ya lo envió. */
-  falta?: { texto: string; respondida?: boolean }
+  /** Lo que se le pidió al cliente; al llegar lo revisa la plataforma. */
+  falta?: { texto: string }
   /** Opción elegida, en `opciones` o en las entidades que aprobaron. */
   elegida?: number
   /* Seguro */
   opciones?: { aseguradora: string; mensual: number }[]
-  confirmada?: boolean
   pagado?: boolean
   poliza?: { numero: string; vigencia: string }
   /* Crédito */
@@ -518,11 +517,10 @@ export const solicitudes = crearAlmacen<Solicitud[]>(
     sol("SG-1039", "pr", "Jorge Pardo", "Vida", "Apto Cabecera", 420, 1, { falta: { texto: "Dos fotos: fachada y cocina." } }),
     sol("SG-1036", "dr", "Marta Gómez", "Incendio", "Lote Piedecuesta", 310, 2, { opciones: OPCIONES }),
     sol("SG-1034", "dr", "Ana Torres", "Hogar", "Apto Cabecera", 420, 2, { opciones: OPCIONES, elegida: 1 }),
-    sol("SG-1033", "dr", "Luis Prada", "Vida", "Local Cañaveral", 360, 2, { opciones: OPCIONES, elegida: 0, confirmada: true, pagado: true }),
+    sol("SG-1033", "dr", "Luis Prada", "Vida", "Local Cañaveral", 360, 2, { opciones: OPCIONES, elegida: 0, pagado: true }),
     sol("SG-1030", "pr", "Andrés Vargas", "Hogar", "Casa en Lagos II", 560, 3, {
       opciones: OPCIONES,
       elegida: 0,
-      confirmada: true,
       pagado: true,
       poliza: { numero: "HG-5582-1930", vigencia: "12 may. 2026 – 12 may. 2027" },
     }),
@@ -589,8 +587,7 @@ export const solicitudes = crearAlmacen<Solicitud[]>(
 export const abierta = (s: Solicitud) =>
   !s.cierre && !s.poliza && !s.desembolsada
 
-export const faltanDocumentos = (s: Solicitud) =>
-  abierta(s) && !!s.falta && !s.falta.respondida
+export const faltanDocumentos = (s: Solicitud) => abierta(s) && !!s.falta
 
 /* ---------- Visitas ---------- */
 
@@ -607,6 +604,10 @@ export type Visita = Caso & {
   fecha?: string
   /** Hace cuánto la pidió el cliente. */
   cuando?: string
+  /** El propietario, si la atiende él. Sin dato, la atiende el asesor. */
+  atiende?: string
+  /** Las horas que se le propusieron al cliente. */
+  propuestas?: { dia: number; hora: string }[]
 }
 
 const visita = (
@@ -616,7 +617,7 @@ const visita = (
   hora: string,
   inmueble: string,
   cliente: string,
-  estado: Visita["estado"] = "Confirmada",
+  atiende?: string,
   cuando?: string
 ): Visita => ({
   id: `VS-${n}`,
@@ -625,12 +626,14 @@ const visita = (
   hora,
   inmueble,
   cliente,
-  estado,
+  /* La que atiende el asesor se confirma sola. */
+  estado: atiende ? "Por confirmar" : "Confirmada",
   cuando,
+  atiende,
 })
 
 // prettier-ignore
-export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-2", [
+export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-3", [
   {
     id: "FT-PB-12",
     asesor: "dr",
@@ -643,20 +646,20 @@ export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-2", [
     tipo: "Fotografías",
   },
   visita(1, "dr", 0, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Sofía Ardila"),
-  visita(2, "dr", 0, "11:30 a. m.", "Apto Cabecera", "Luis Prada", "Por confirmar", "hace 1 día"),
+  visita(2, "dr", 0, "11:30 a. m.", "Apto Cabecera", "Luis Prada", "Jorge Pardo", "hace 1 día"),
   visita(3, "pr", 0, "3:00 p. m.", "Reserva de Piedecuesta", "Ana Torres"),
   visita(4, "pr", 0, "4:00 p. m.", "Casa Lagos del Cacique", "Luis Prada"),
-  visita(5, "pr", 0, "5:15 p. m.", "Lote Piedecuesta", "Camila Rodríguez", "Por confirmar", "hace 3 horas"),
+  visita(5, "pr", 0, "5:15 p. m.", "Lote Piedecuesta", "Camila Rodríguez", "Marta Gómez", "hace 3 horas"),
   visita(6, "dr", 1, "10:00 a. m.", "Apto Cabecera", "Nora Díaz"),
   visita(7, "pr", 1, "3:00 p. m.", "Lote Piedecuesta", "Elena Cruz"),
   visita(8, "pr", 1, "4:30 p. m.", "Oficina Sotomayor", "Iván Rojas"),
-  visita(9, "pr", 2, "10:30 a. m.", "Casa Lagos del Cacique", "Mateo Ríos", "Por confirmar", "hace 1 día"),
+  visita(9, "pr", 2, "2:00 p. m.", "Casa Lagos del Cacique", "Mateo Ríos", "Rodrigo Mantilla", "hace 1 día"),
   visita(10, "pr", 2, "2:00 p. m.", "Oficina Sotomayor", "Pedro Gil"),
   visita(11, "dr", 3, "9:00 a. m.", "Apto Cabecera", "Rosa León"),
   visita(12, "pr", 3, "11:00 a. m.", "Oficina Sotomayor", "Jorge Ruiz"),
   visita(13, "dr", 3, "4:00 p. m.", "Casa Terrazas de Ruitoque", "Lucía Mora"),
   visita(14, "pr", 4, "9:00 a. m.", "Reserva de Piedecuesta", "Sofía Ardila"),
-  visita(15, "pr", 5, "10:00 a. m.", "Lote Piedecuesta", "Andrés Vargas", "Por confirmar", "hace 2 días"),
+  visita(15, "pr", 5, "10:00 a. m.", "Lote Piedecuesta", "Andrés Vargas", "Marta Gómez", "hace 2 días"),
   visita(16, "dr", 5, "11:00 a. m.", "Apto Cabecera", "Marta Gómez"),
   visita(17, "dr", 6, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Andrés Vargas"),
 ])

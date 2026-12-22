@@ -4,7 +4,7 @@ import { crearAlmacen } from "@/lib/almacen"
 import { ofertas, type Oferta } from "@/lib/casos"
 import { anotarFicha } from "@/lib/historial-fichas"
 import type { Punto } from "@/lib/asistencia"
-import { comisionMinima } from "@/lib/configuracion"
+import { comisionMinima, documentosQueFaltan } from "@/lib/configuracion"
 import type { Usuario } from "@/lib/usuarios"
 
 export const TIPOS_INMUEBLE = [
@@ -77,7 +77,6 @@ const DOCUMENTOS = [
   "Recibo de administración",
 ]
 
-export const MIN_FOTOS = 5
 export const MAX_FOTOS = 20
 export const TOTAL_PORTALES = 11
 
@@ -140,6 +139,8 @@ export type Inmueble = {
   }[]
   visitasAgendadas?: number
   ofertaEnRevision?: boolean
+  /** Lo creó el equipo: no se publica hasta que el dueño firme. */
+  porFirmar?: boolean
   /** Quién envió la publicación de la que salió. */
   publicadoPor?: string
   comuna?: string
@@ -522,7 +523,8 @@ export const inmuebles = crearAlmacen<Inmueble[]>(
 
 /**
  * La publicación no se escoge a mano: sale del proceso. Las ofertas mueven la
- * disponibilidad y la etiqueta; los requisitos deciden si se ve en el sitio.
+ * disponibilidad y la etiqueta; los requisitos deciden cuándo sale del
+ * Borrador. Lo que el dueño ocultó sigue oculto.
  */
 export function segunProceso(i: Inmueble, todas: Oferta[]): Inmueble {
   const suyas = todas.filter((o) => o.inmueble === i.titulo)
@@ -539,11 +541,11 @@ export function segunProceso(i: Inmueble, todas: Oferta[]): Inmueble {
 
   const completo = requisitos(i).every((r) => r.listo)
   const sitio: EnElSitio =
-    !noSeVe(disponibilidad) && completo
-      ? "Publicado"
-      : i.sitio === "Borrador"
-        ? "Borrador"
-        : "Oculto"
+    i.sitio === "Oculto" || noSeVe(disponibilidad)
+      ? "Oculto"
+      : completo
+        ? "Publicado"
+        : "Borrador"
   const publicado = estaPublicado(sitio)
 
   return {
@@ -622,9 +624,16 @@ export const noSeVe = (d: Disponibilidad) => d === "Vendido" || d === "Retirado"
 
 export const estaPublicado = (s: EnElSitio) => s === "Publicado"
 
-/** Lo que debe cumplir para verse en el sitio. */
+/** Lo que debe cumplir para verse en el sitio. Las fotos son opcionales. */
 export function requisitos(i: Inmueble) {
-  const faltan = Math.max(0, MIN_FOTOS - i.fotos.length)
+  /* Lo que ya firmó el dueño pasó antes por la validación. */
+  const faltan = i.porFirmar
+    ? documentosQueFaltan(
+        i.documentos,
+        "Inmuebles",
+        ...(i.conjunto ? (["Propiedad horizontal"] as const) : [])
+      )
+    : 0
   return [
     {
       nombre: "Datos del inmueble",
@@ -636,12 +645,13 @@ export function requisitos(i: Inmueble) {
       listo: !!i.punto || (i.latitud !== undefined && i.longitud !== undefined),
     },
     {
-      nombre: `Al menos ${MIN_FOTOS} fotos`,
+      nombre: "Documentos validados",
       listo: faltan === 0,
       detalle: faltan
         ? `${faltan === 1 ? "Falta" : "Faltan"} ${faltan}`
         : undefined,
     },
+    { nombre: "Firma del propietario", listo: !i.porFirmar },
   ]
 }
 
@@ -676,7 +686,6 @@ export function permisosInmuebles(
     ver,
     modificar,
     crear: puede("crear-inmuebles-y-proyectos"),
-    publicar: puede("publicar-en-el-sitio-y-en-portales"),
     asignar: puede("asignar-un-inmueble-a-otro-usuario"),
   }
 }

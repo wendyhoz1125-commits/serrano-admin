@@ -97,6 +97,8 @@ export type Proyecto = {
   asesor: string
   visitas: number
   orden: number
+  /** Lo creó el equipo: no se publica hasta que firme la constructora. */
+  porFirmar?: boolean
 }
 
 export const AMENIDADES = [

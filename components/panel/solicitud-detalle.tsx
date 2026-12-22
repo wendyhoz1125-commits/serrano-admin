@@ -203,7 +203,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
         return setError("Escribe el número y la vigencia.")
       return guardar(
         { poliza, etapa: 3 },
-        "Verificó el pago y cargó la póliza",
+        "Cargó la póliza",
         `La póliza ya la ve ${s.cliente}.`,
         { campo: "Póliza", despues: poliza.numero }
       )
@@ -321,8 +321,8 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
   )
 
   function acciones() {
-    /* En los créditos la corrección la valida la IA. */
-    if (s.falta && !seguro)
+    /* Lo que llega lo valida la plataforma, no el equipo. */
+    if (s.falta)
       return (
         <>
           {recordar}
@@ -333,39 +333,13 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
           )}
         </>
       )
-    if (s.falta)
-      return s.falta.respondida ? (
-        <>
-          {principal("Aprobar lo recibido", () =>
-            guardar({ falta: undefined }, "Aprobó lo recibido", "Aprobado.")
-          )}
-          {abrir("falta", "Volver a pedir")}
-        </>
-      ) : (
-        <>
-          {recordar}
-          {llega(
-            "el cliente lo envía",
-            { falta: { ...s.falta, respondida: true } },
-            "Envió lo que se le pidió"
-          )}
-        </>
-      )
 
     if (seguro) {
       if (s.etapa === 0)
-        return (
-          <>
-            {principal("Aprobar datos y cotizar", () =>
-              guardar(
-                { etapa: 1 },
-                "Aprobó los datos",
-                "Pide las opciones a las aseguradoras.",
-                pasa(1)
-              )
-            )}
-            {pedir}
-          </>
+        return llega(
+          "la información está completa",
+          { etapa: 1 },
+          "Completó la información"
         )
       if (s.etapa === 1) {
         const cuantas = s.opciones?.length ?? 0
@@ -397,22 +371,18 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
             )}
           </>
         )
-      if (!s.confirmada)
-        return principal(`Confirmar con ${elegida.aseguradora}`, () =>
-          guardar(
-            { confirmada: true },
-            "Confirmó la opción con la aseguradora",
-            `Le avisamos a ${s.cliente} que ya puede pagar.`
-          )
-        )
       if (!s.pagado)
         return (
           <>
             {recordar}
-            {llega("el cliente paga", { pagado: true }, "Pagó la póliza")}
+            {llega(
+              "la aseguradora recibe el pago",
+              { pagado: true },
+              "Pagó la póliza"
+            )}
           </>
         )
-      return abrir("poliza", "Verificar pago y cargar póliza", false)
+      return abrir("poliza", "Cargar la póliza", false)
     }
 
     if (s.rechazo)
@@ -584,11 +554,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
           {(s.falta || s.cierre) && (
             <Card className="gap-2 p-5">
               <h2 className="text-[22px]">
-                {s.cierre
-                  ? "Motivo del cierre"
-                  : s.falta?.respondida
-                    ? "Recibido, por revisar"
-                    : "Pendiente del cliente"}
+                {s.cierre ? "Motivo del cierre" : "Pendiente del cliente"}
               </h2>
               <p>{s.cierre?.motivo ?? s.falta?.texto}</p>
               {!!s.puedes && (

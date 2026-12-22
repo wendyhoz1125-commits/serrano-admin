@@ -548,6 +548,15 @@ export function comisionMinima(
   return comisiones[tipo][rural ? "rural" : "urbano"]
 }
 
+/** Cuántos documentos obligatorios no han llegado. */
+export const documentosQueFaltan = (subidos: string[] = [], ...para: Para[]) =>
+  configuracion
+    .leer()
+    .documentos.filter(
+      (d) =>
+        d.obligatorio && para.includes(d.para) && !subidos.includes(d.nombre)
+    ).length
+
 /** Los documentos que se piden: nombre y ayuda. */
 export const documentosPara = (c: Configuracion, ...para: Para[]) =>
   c.documentos

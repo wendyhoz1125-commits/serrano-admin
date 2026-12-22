@@ -33,10 +33,8 @@ export function AccionesInmueble({
 }) {
   const { usuario: yo, puede } = useSesion()
   const permisos = permisosInmuebles(yo, puede)
-  /* Igual que en la ficha: recién creado, primero van las fotos. */
-  const nuevo = i.sitio === "Borrador" && !i.fotos.length
   const editar = permisos.modificar(i)
-  const reasignar = !nuevo && permisos.asignar
+  const reasignar = permisos.asignar
 
   return (
     <DropdownMenu>

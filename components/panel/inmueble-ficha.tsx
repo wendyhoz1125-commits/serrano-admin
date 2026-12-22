@@ -160,26 +160,31 @@ function Ficha({ i }: { i: Inmueble }) {
 
   const modificar = permisos.modificar(i)
   const lista = requisitos(i)
-  const listo = lista.every((r) => r.listo)
-  /* Recién creado: lo primero son las fotos. */
-  const nuevo = i.sitio === "Borrador" && !i.fotos.length
-  const porPublicar = !estaPublicado(i.sitio) && !noSeVe(i.disponibilidad)
+  const faltan = lista.filter((r) => !r.listo)
+  const porPublicar =
+    !estaPublicado(i.sitio) && !noSeVe(i.disponibilidad) && faltan.length > 0
+  /* Solo queda la firma. */
+  const porFirmar = !!i.porFirmar && faltan.length === 1
 
   function cerrar(texto: string) {
     setDialogo(null)
     setAviso(texto)
   }
 
-  function publicar() {
-    guardarInmueble({ ...i, sitio: "Publicado" })
-    setAviso("Publicamos el inmueble en el sitio.")
+  /* Sin servidor, la firma del propietario se simula. */
+  function firmar() {
+    setAviso(
+      guardarInmueble(
+        { ...i, porFirmar: undefined },
+        `${i.propietario} firmó el contrato.`
+      )
+        ? `${i.propietario} firmó y se publicó solo.`
+        : "No pudimos guardar: el navegador no tiene espacio."
+    )
   }
 
   const editar = modificar && (
-    <Link
-      href={`/inmuebles/modificar?id=${i.id}`}
-      className={buttonVariants({ variant: nuevo ? "outline" : "default" })}
-    >
+    <Link href={`/inmuebles/modificar?id=${i.id}`} className={buttonVariants()}>
       Editar
     </Link>
   )
@@ -200,14 +205,19 @@ function Ficha({ i }: { i: Inmueble }) {
           />
         ))}
       </ul>
-      {permisos.publicar ? (
-        <Button className="w-full" disabled={!listo} onClick={publicar}>
-          Publicar en el sitio
+      <p className="text-sm text-muted-foreground">
+        {porFirmar
+          ? `Falta que ${i.propietario} firme el contrato desde su cuenta. Al firmar se publica solo.`
+          : "La IA valida los documentos. Después el propietario firma y se publica solo."}
+      </p>
+      {porFirmar && modificar && (
+        <Button
+          variant="ghost"
+          className="h-auto min-h-8 whitespace-normal"
+          onClick={firmar}
+        >
+          Modo de prueba: el propietario firma
         </Button>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          La publicación la hace alguien con permiso para publicar.
-        </p>
       )}
     </Seccion>
   )
@@ -249,7 +259,7 @@ function Ficha({ i }: { i: Inmueble }) {
               <History aria-hidden />
             </Link>
           </Tip>
-          {!nuevo && permisos.asignar && (
+          {permisos.asignar && (
             <Button variant="outline" onClick={() => setDialogo("reasignar")}>
               Reasignar
             </Button>
@@ -264,9 +274,10 @@ function Ficha({ i }: { i: Inmueble }) {
             {!i.fotos.length ? (
               <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-input bg-muted/40 px-4 py-8 text-center">
                 <Upload aria-hidden className="size-[22px]" />
-                <p className="font-semibold">Sube las primeras fotos</p>
+                <p className="font-semibold">Todavía no tiene fotos</p>
                 <p className="text-sm text-muted-foreground">
-                  JPG o PNG, hasta 10 MB cada una.
+                  Son opcionales: sin ellas se ve una imagen genérica. JPG o
+                  PNG, hasta 10 MB cada una.
                 </p>
                 {modificar && (
                   <Link
@@ -305,133 +316,129 @@ function Ficha({ i }: { i: Inmueble }) {
             )}
           </Seccion>
 
-          {!nuevo && <Detalles i={i} />}
+          <Detalles i={i} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
           {porPublicar && paraPublicar}
-          {!nuevo && (
-            <>
-              <Seccion titulo="Precio">
-                <p className="font-heading text-[28px] leading-tight font-semibold">
-                  {precioDe(i)}
+          <>
+            <Seccion titulo="Precio">
+              <p className="font-heading text-[28px] leading-tight font-semibold">
+                {precioDe(i)}
+              </p>
+              {i.administracion && (
+                <p className="text-sm text-muted-foreground">
+                  Administración {pesos(i.administracion)} al mes
                 </p>
-                {i.administracion && (
-                  <p className="text-sm text-muted-foreground">
-                    Administración {pesos(i.administracion)} al mes
-                  </p>
-                )}
-              </Seccion>
+              )}
+            </Seccion>
 
-              <Seccion titulo="Publicación">
-                <Datos
-                  filas={[
-                    [
-                      "En el sitio",
-                      estaPublicado(i.sitio) ? "Publicado" : i.sitio,
-                    ],
-                    ...(i.etiqueta
-                      ? [["Etiqueta", i.etiqueta] as [string, string]]
-                      : []),
-                    ["Visitas en la web", i.visitas],
-                    [
-                      "Portales",
-                      i.portales ? (
-                        <span className="flex gap-4">
-                          {i.portales} de {TOTAL_PORTALES}
-                          <Link href="/configuracion/portales" className={enlace}>
-                            Ver
-                          </Link>
-                        </span>
-                      ) : i.aPortales && estaPublicado(i.sitio) ? (
-                        "Por enviar"
-                      ) : (
-                        "Ninguno"
-                      ),
-                    ],
-                  ]}
-                />
-              </Seccion>
-
-              <Seccion titulo="Datos del propietario">
-                <DatosPropietario i={i} />
-              </Seccion>
-
-              <Seccion titulo="Responsables">
-                <ul className="flex flex-col">
-                  <Persona
-                    nombre={i.propietario}
-                    detalle="Propietaria o propietario"
-                    accion={
-                      dueno && (
-                        <Link
-                          href={`/clientes/ficha?id=${dueno.id}`}
-                          className={`${enlace} text-sm`}
-                        >
+            <Seccion titulo="Publicación">
+              <Datos
+                filas={[
+                  [
+                    "En el sitio",
+                    estaPublicado(i.sitio) ? "Publicado" : i.sitio,
+                  ],
+                  ...(i.etiqueta
+                    ? [["Etiqueta", i.etiqueta] as [string, string]]
+                    : []),
+                  ["Visitas en la web", i.visitas],
+                  [
+                    "Portales",
+                    i.portales ? (
+                      <span className="flex gap-4">
+                        {i.portales} de {TOTAL_PORTALES}
+                        <Link href="/configuracion/portales" className={enlace}>
                           Ver
                         </Link>
-                      )
-                    }
-                  />
-                  <Persona
-                    nombre={asesor ? nombreCompleto(asesor) : "Sin asignar"}
-                    detalle="Asesoría asignada"
-                    accion={
-                      permisos.asignar && (
-                        <button
-                          type="button"
-                          onClick={() => setDialogo("reasignar")}
-                          className={`${enlace} cursor-pointer text-sm`}
-                        >
-                          Cambiar
-                        </button>
-                      )
-                    }
-                  />
+                      </span>
+                    ) : i.aPortales && estaPublicado(i.sitio) ? (
+                      "Por enviar"
+                    ) : (
+                      "Ninguno"
+                    ),
+                  ],
+                ]}
+              />
+            </Seccion>
+
+            <Seccion titulo="Datos del propietario">
+              <DatosPropietario i={i} />
+            </Seccion>
+
+            <Seccion titulo="Responsables">
+              <ul className="flex flex-col">
+                <Persona
+                  nombre={i.propietario}
+                  detalle="Propietaria o propietario"
+                  accion={
+                    dueno && (
+                      <Link
+                        href={`/clientes/ficha?id=${dueno.id}`}
+                        className={`${enlace} text-sm`}
+                      >
+                        Ver
+                      </Link>
+                    )
+                  }
+                />
+                <Persona
+                  nombre={asesor ? nombreCompleto(asesor) : "Sin asignar"}
+                  detalle="Asesoría asignada"
+                  accion={
+                    permisos.asignar && (
+                      <button
+                        type="button"
+                        onClick={() => setDialogo("reasignar")}
+                        className={`${enlace} cursor-pointer text-sm`}
+                      >
+                        Cambiar
+                      </button>
+                    )
+                  }
+                />
+              </ul>
+            </Seccion>
+
+            {interesados.length > 0 && (
+              <Seccion titulo={`Clientes interesados · ${interesados.length}`}>
+                <ul className="flex flex-col">
+                  {interesados.map((c) => (
+                    <Persona
+                      key={c.nombre}
+                      nombre={c.nombre}
+                      detalle={c.detalle}
+                      accion={
+                        c.href && (
+                          <Link href={c.href} className={`${enlace} text-sm`}>
+                            {c.texto}
+                          </Link>
+                        )
+                      }
+                    />
+                  ))}
                 </ul>
               </Seccion>
+            )}
 
-              {interesados.length > 0 && (
-                <Seccion
-                  titulo={`Clientes interesados · ${interesados.length}`}
-                >
-                  <ul className="flex flex-col">
-                    {interesados.map((c) => (
-                      <Persona
-                        key={c.nombre}
-                        nombre={c.nombre}
-                        detalle={c.detalle}
-                        accion={
-                          c.href && (
-                            <Link href={c.href} className={`${enlace} text-sm`}>
-                              {c.texto}
-                            </Link>
-                          )
-                        }
-                      />
-                    ))}
-                  </ul>
-                </Seccion>
-              )}
-
-              {i.nota && (
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-semibold text-foreground">
-                    Nota interna:
-                  </span>{" "}
-                  {i.nota}
-                </p>
-              )}
-              {i.publicadoPor && (
-                <p className="text-sm text-muted-foreground">
-                  Entró solo al inventario al firmar {i.publicadoPor}.{" "}
-                  <Link href="/publicaciones" className={enlace}>
-                    Ver la publicación
-                  </Link>
-                </p>
-              )}
-            </>
-          )}
+            {i.nota && (
+              <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  Nota interna:
+                </span>{" "}
+                {i.nota}
+              </p>
+            )}
+            {i.publicadoPor && (
+              <p className="text-sm text-muted-foreground">
+                Entró solo al inventario al firmar {i.publicadoPor}.{" "}
+                <Link href="/publicaciones" className={enlace}>
+                  Ver la publicación
+                </Link>
+              </p>
+            )}
+          </>
         </div>
       </div>
 
