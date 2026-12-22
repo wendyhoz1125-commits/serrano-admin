@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { ETAPAS_OFERTA, faltanDocumentos } from "@/lib/casos"
 import { useResumen, type Atencion } from "@/lib/inicio"
+import { EXCEPCIONES, insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
@@ -30,10 +31,7 @@ export function Inicio() {
   if (!usuario) return null
 
   const { ofertas, solicitudes } = r
-  const publicaciones =
-    r.publicaciones?.filter((p) => p.estado === "En revisión") ?? null
-  const firma =
-    r.publicaciones?.filter((p) => p.estado === "Firma de contrato") ?? []
+  const publicaciones = r.publicaciones?.filter((p) => p.excepcion) ?? null
   const visitasHoy = r.visitas?.filter((v) => v.dia === 0) ?? null
   const porResponder = r.conversaciones?.length ?? 0
   const hayPendientes =
@@ -61,7 +59,7 @@ export function Inicio() {
             </>
           }
         >
-          No hay publicaciones por revisar, ofertas que esperen al equipo ni
+          No hay publicaciones con excepción, ofertas que esperen al equipo ni
           mensajes sin responder. Te avisamos cuando llegue algo.
         </EmptyState>
       </>
@@ -69,8 +67,8 @@ export function Inicio() {
 
   const indicadores = [
     publicaciones && {
-      href: "/publicaciones?estado=En%20revisi%C3%B3n",
-      titulo: "Publicaciones por revisar",
+      href: "/publicaciones?estado=Con%20excepci%C3%B3n",
+      titulo: "Publicaciones con excepción",
       valor: publicaciones.length,
       nota: (() => {
         const n = publicaciones.filter((p) => p.horas > 24).length
@@ -123,9 +121,9 @@ export function Inicio() {
         </p>
         <div className="flex flex-wrap gap-2.5">
           {!!publicaciones?.length && (
-            <Chip href="/publicaciones?estado=En%20revisi%C3%B3n">
-              {contar(publicaciones.length, "publicación", "publicaciones")} por
-              revisar
+            <Chip href="/publicaciones?estado=Con%20excepci%C3%B3n">
+              {contar(publicaciones.length, "publicación", "publicaciones")} con
+              excepción
             </Chip>
           )}
           {porResponder > 0 && (
@@ -198,31 +196,25 @@ export function Inicio() {
         <div className="grid gap-5 lg:grid-cols-2">
           {publicaciones && (
             <Bloque
-              titulo="Publicaciones por revisar"
+              titulo="Publicaciones con excepción"
               href="/publicaciones"
               enlace="Ver todas"
             >
               {publicaciones.length === 0 && (
-                <Vacio>No tienes publicaciones por revisar.</Vacio>
+                <Vacio>No tienes excepciones por resolver.</Vacio>
               )}
               <ul className="divide-y">
-                {[...publicaciones.slice(0, 3), ...firma.slice(0, 1)].map(
-                  (p) => (
-                    <Fila
-                      key={p.id}
-                      titulo={p.titulo}
-                      detalle={`${p.cliente} · ${p.cuando}`}
-                    >
-                      <Badge
-                        variant={
-                          p.estado === "En revisión" ? "secondary" : "brand"
-                        }
-                      >
-                        {p.estado}
-                      </Badge>
-                    </Fila>
-                  )
-                )}
+                {publicaciones.slice(0, 4).map((p) => (
+                  <Fila
+                    key={p.id}
+                    titulo={p.titulo}
+                    detalle={`${EXCEPCIONES[p.excepcion!.tipo].titulo} · ${p.cuando}`}
+                  >
+                    <Badge variant={insigniaPublicacion[p.estado]}>
+                      {p.estado}
+                    </Badge>
+                  </Fila>
+                ))}
               </ul>
             </Bloque>
           )}

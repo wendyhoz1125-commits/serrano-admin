@@ -22,7 +22,6 @@ import {
   Segmentado,
   SubirFotos,
   Texto,
-  TIPOS_DOCUMENTO,
   VistaPrevia,
 } from "@/components/panel/asistente"
 import { Casilla } from "@/components/panel/campo"
@@ -42,7 +41,6 @@ import {
   guardarProyecto,
   listaAptos,
   permisosProyectos,
-  PODER_PROYECTO,
   proyectos,
   type Grupo,
   type Proyecto,
@@ -56,7 +54,7 @@ import { cn } from "@/lib/utils"
 const PASOS = [
   "Proyecto",
   "Tipologías y precios",
-  "Contacto y representante",
+  "Representante legal",
   "Documentos y fotos",
   "Revisión",
 ]
@@ -130,13 +128,6 @@ function valores(p?: Proyecto) {
     apellidoC: p?.contacto.apellido ?? "",
     correoC: p?.contacto.correo ?? "",
     telefonoC: p?.contacto.telefono ?? "",
-    propio: (p?.representante ? "No" : "Sí") as "Sí" | "No",
-    nombreR: p?.representante?.nombre ?? "",
-    apellidoR: p?.representante?.apellido ?? "",
-    tipoDoc: p?.representante?.tipoDoc ?? TIPOS_DOCUMENTO[0],
-    documento: p?.representante?.documento ?? "",
-    telefonoR: p?.representante?.telefono ?? "",
-    correoR: p?.representante?.correo ?? "",
     observaciones: p?.observaciones ?? "",
     documentos: p?.documentos ?? [],
     fotos: p?.fotos ?? (p?.foto ? [p.foto] : []),
@@ -180,7 +171,6 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
     (v: Datos[K]) =>
       setD((x) => ({ ...x, [k]: v }))
 
-  const propio = d.propio === "Sí"
   const inmediata = d.etapa === "Entrega inmediata"
   const tip = d.tipologias[Math.min(sel, d.tipologias.length - 1)]
   const cuantos = (t: Tipologia) =>
@@ -280,23 +270,12 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       return repetido()
     }
     if (paso === 2) {
-      if (d.nombreC.trim().length < 2) return "Escribe el nombre de contacto."
+      if (d.nombreC.trim().length < 2)
+        return "Escribe el nombre del representante legal."
       if (d.apellidoC.trim().length < 2)
-        return "Escribe el apellido de contacto."
+        return "Escribe el apellido del representante legal."
       if (digitos(d.telefonoC).length < 7) return "Escribe el teléfono."
-      if (!propio) {
-        if (d.nombreR.trim().length < 2)
-          return "Escribe el nombre del representante legal."
-        if (d.apellidoR.trim().length < 2)
-          return "Escribe el apellido del representante legal."
-        if (digitos(d.documento).length < 5)
-          return "Escribe el número de documento del representante legal."
-        if (digitos(d.telefonoR).length < 7)
-          return "Escribe el teléfono del representante legal."
-      }
     }
-    if (paso === 3 && !propio && !d.documentos.includes(PODER_PROYECTO))
-      return "Sube el poder firmado por el representante legal."
     if (paso === 4 && !declaro) return "Marca la confirmación para continuar."
     return ""
   }
@@ -354,16 +333,6 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
         correo: d.correoC.trim(),
         telefono: d.telefonoC,
       },
-      representante: propio
-        ? undefined
-        : {
-            nombre: d.nombreR.trim(),
-            apellido: d.apellidoR.trim(),
-            tipoDoc: d.tipoDoc,
-            documento: d.documento,
-            telefono: d.telefonoR,
-            correo: d.correoR.trim(),
-          },
       observaciones: d.observaciones.trim() || undefined,
       documentos: d.documentos,
       fotos: d.fotos,
@@ -418,10 +387,10 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
               }}
             />
           )}
-          <Nota titulo="Serrano revisa antes de publicar">
+          <Nota titulo="Se publica al firmar el contrato">
             {proyecto
               ? "Los cambios se guardan en el panel."
-              : "El proyecto queda creado en el panel; no se publica solo."}
+              : "La validación revisa los documentos y el representante legal firma."}
           </Nota>
           <VistaPrevia
             titulo={d.nombre || "Proyecto sin nombre"}
@@ -913,7 +882,10 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
 
       {paso === 2 && (
         <>
-          <Bloque titulo="Datos de contacto">
+          <Bloque
+            titulo="Representante legal"
+            nota="Solo publica la constructora: su representante legal firma el contrato."
+          >
             <div className={rejilla}>
               <Texto
                 id="nombreC"
@@ -942,58 +914,6 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                 onChange={poner("telefonoC")}
               />
             </div>
-          </Bloque>
-          <Bloque titulo="Representante legal">
-            <Segmentado
-              label="¿Esta persona es el representante legal de la constructora?"
-              value={d.propio}
-              opciones={SI_NO}
-              onChange={poner("propio")}
-            />
-            {!propio && (
-              <div className={rejilla}>
-                <Texto
-                  id="nombreR"
-                  label="Nombre del representante"
-                  value={d.nombreR}
-                  onChange={poner("nombreR")}
-                />
-                <Texto
-                  id="apellidoR"
-                  label="Apellido del representante"
-                  value={d.apellidoR}
-                  onChange={poner("apellidoR")}
-                />
-                <Lista
-                  id="tipoDoc"
-                  label="Tipo de documento"
-                  value={d.tipoDoc}
-                  opciones={TIPOS_DOCUMENTO}
-                  onChange={poner("tipoDoc")}
-                />
-                <Texto
-                  id="documento"
-                  label="Número de documento"
-                  inputMode="numeric"
-                  value={d.documento}
-                  onChange={(v) => poner("documento")(digitos(v))}
-                />
-                <Texto
-                  id="telefonoR"
-                  label="Teléfono del representante"
-                  type="tel"
-                  value={d.telefonoR}
-                  onChange={poner("telefonoR")}
-                />
-                <Texto
-                  id="correoR"
-                  label="Correo del representante (opcional)"
-                  type="email"
-                  value={d.correoR}
-                  onChange={poner("correoR")}
-                />
-              </div>
-            )}
             <Parrafo
               id="observaciones"
               label="Observaciones (opcional)"
@@ -1038,14 +958,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
           />
           <h3 className="text-lg">De la constructora</h3>
           <Documentos
-            lista={
-              propio
-                ? DOCS_CONSTRUCTORA
-                : [
-                    ...DOCS_CONSTRUCTORA,
-                    [PODER_PROYECTO, "Obligatorio · PDF o foto"] as const,
-                  ]
-            }
+            lista={DOCS_CONSTRUCTORA}
             subidos={d.documentos}
             onSubir={subir}
           />
@@ -1085,16 +998,12 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
             ]}
           />
           <Resumen
-            titulo="Contacto y representante"
+            titulo="Representante legal"
             paso={2}
             onEditar={ir}
             datos={[
-              ["Contacto", `${d.nombreC} ${d.apellidoC}`],
+              ["Nombre", `${d.nombreC} ${d.apellidoC}`],
               ["Teléfono", d.telefonoC],
-              [
-                "Representante legal",
-                propio ? "El contacto" : `${d.nombreR} ${d.apellidoR}`,
-              ],
             ]}
           />
           <Resumen

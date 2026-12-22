@@ -72,8 +72,8 @@ export const historialAjustes = crearAlmacen<Record<Ajuste, Evento[]>>(
         "Laura Méndez",
         CONTRATO,
         "Comisión",
-        "3 %",
-        "2,5 %",
+        "4 %",
+        "5 %",
         "Nueva tarifa aprobada por gerencia."
       ),
       muestra(

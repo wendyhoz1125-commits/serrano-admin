@@ -36,7 +36,7 @@ export const principales: Item[] = [
     href: "/publicaciones",
     icon: FileText,
     pendientes: "publicaciones",
-    badgeLabel: "por revisar",
+    badgeLabel: "con excepción",
   },
   { label: "Ofertas y cierres", href: "/ofertas", icon: Tag },
   { label: "Créditos y seguros", href: "/creditos-seguros", icon: Landmark },

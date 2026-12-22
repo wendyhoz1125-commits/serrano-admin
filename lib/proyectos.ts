@@ -86,8 +86,6 @@ export type Proyecto = {
   subsidios: boolean
   ahorro: boolean
   contacto: Persona
-  /** Solo si quien atiende no es el representante legal. */
-  representante?: Persona & { tipoDoc: string; documento: string }
   observaciones?: string
   documentos: string[]
   fotos?: Foto[]
@@ -130,7 +128,6 @@ export const DOCS_CONSTRUCTORA = [
   ["RUT", "Actualizado · PDF"],
   ["Cédula del representante legal", "Por ambos lados · PDF o foto"],
 ] as const
-export const PODER_PROYECTO = "Poder del representante legal"
 
 const PISOS = 12
 const millon = (n: number) => Math.round(n / 1_000_000) * 1_000_000

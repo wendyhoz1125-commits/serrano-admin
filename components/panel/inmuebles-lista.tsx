@@ -49,7 +49,6 @@ import {
   insigniaDisponibilidad,
   insigniaSitio,
   medidas,
-  negocioDe,
   permisosInmuebles,
   precioDe,
   TOTAL_PORTALES,
@@ -66,7 +65,7 @@ const ORDENES: Record<string, (a: Inmueble, b: Inmueble) => number> = {
   "Más visitados": (a, b) => b.visitas - a.visitas,
 }
 
-const principal = (i: Inmueble) => i.precioVenta ?? i.precioArriendo ?? 0
+const principal = (i: Inmueble) => i.precioVenta ?? 0
 
 /* Al volver de una ficha se conserva la vista y lo que se estaba filtrando. */
 let recordado = {
@@ -139,8 +138,8 @@ export function InmueblesLista() {
             </>
           }
         >
-          Crea el primero o pásalo desde una publicación que ya tenga el
-          contrato firmado.
+          Crea el primero, o espera a que un propietario firme: su inmueble
+          entra solo.
         </EmptyState>
       </>
     )
@@ -158,21 +157,16 @@ export function InmueblesLista() {
     const buscado = normal(f.texto)
     const desde = Number(f.desde)
     const hasta = Number(f.hasta)
-    const precios = [
-      f.negocio !== "En arriendo" ? i.precioVenta : undefined,
-      f.negocio !== "En venta" ? i.precioArriendo : undefined,
-    ].filter((p): p is number => p !== undefined)
+    const precio = i.precioVenta ?? 0
     return (
       (!buscado ||
         normal(`${i.titulo}|${i.direccion}|${i.id}`).includes(buscado)) &&
       (!f.ciudad || i.ciudad === f.ciudad) &&
       (!f.tipo || i.tipo === f.tipo) &&
       (!f.disponibilidad || i.disponibilidad === f.disponibilidad) &&
-      (f.negocio !== "En venta" || i.precioVenta !== undefined) &&
-      (f.negocio !== "En arriendo" || i.precioArriendo !== undefined) &&
       (!f.asesor || i.asesor === f.asesor) &&
-      ((!desde && !hasta) ||
-        precios.some((p) => p >= desde && (!hasta || p <= hasta))) &&
+      precio >= desde &&
+      (!hasta || precio <= hasta) &&
       (!f.alcobas || (i.alcobas ?? 0) >= Number(f.alcobas))
     )
   }
@@ -360,7 +354,6 @@ export function InmueblesLista() {
                             >
                               {i.disponibilidad}
                             </Badge>
-                            <Badge variant="secondary">{negocioDe(i)}</Badge>
                           </div>
                         </div>
                         <div className="flex flex-1 flex-col gap-3 p-4">
@@ -414,7 +407,6 @@ export function InmueblesLista() {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="pl-4">Inmueble</TableHead>
-                        <TableHead>Negocio</TableHead>
                         <TableHead>Precio</TableHead>
                         <TableHead>Disponibilidad</TableHead>
                         <TableHead>En el sitio</TableHead>
@@ -444,7 +436,6 @@ export function InmueblesLista() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>{negocioDe(i)}</TableCell>
                           <TableCell>{precioDe(i)}</TableCell>
                           <TableCell>
                             <Badge

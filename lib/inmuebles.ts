@@ -12,12 +12,9 @@ export type Ciudad = (typeof CIUDADES)[number]
 export const TIPOS_INMUEBLE = [
   "Casa",
   "Apartamento",
-  "Apartaestudio",
   "Lote",
   "Local comercial",
   "Oficina",
-  "Bodega",
-  "Finca",
 ]
 
 export const ZONAS: Record<Ciudad, string[]> = {
@@ -31,7 +28,6 @@ export const DISPONIBILIDADES = [
   "Disponible",
   "Reservado",
   "Vendido",
-  "Arrendado",
   "Retirado",
 ] as const
 export type Disponibilidad = (typeof DISPONIBILIDADES)[number]
@@ -88,8 +84,6 @@ export const DOCUMENTOS = [
   "Recibo de impuesto predial",
   "Recibo de administración",
 ]
-export const PODER = "Poder del propietario"
-export const PROPIETARIOS = ["Camila Rodríguez", "Julián Pardo", "Marta Gómez"]
 
 export const MIN_FOTOS = 5
 export const MAX_FOTOS = 20
@@ -110,9 +104,7 @@ export type Inmueble = {
   ciudad: Ciudad
   zona: string
   direccion: string
-  /** Que exista el precio indica que se ofrece en ese negocio. */
   precioVenta?: number
-  precioArriendo?: number
   administracion?: number
   areaTotal: number
   areaConstruida?: number
@@ -222,12 +214,12 @@ const iniciales: Inmueble[] = [
     longitud: -73.1096,
     descripcion:
       "Casa de dos niveles en conjunto cerrado, con sala de doble altura, estudio, cuatro alcobas y zona de BBQ con vista a la ciudad.",
-    disponibilidad: "Reservado",
-    etiqueta: "Reservado",
+    disponibilidad: "Disponible",
+    etiqueta: "En trámite",
     sitio: "Publicado",
     aPortales: true,
     portales: 9,
-    propietario: "Camila Rodríguez",
+    propietario: "Rodrigo Mantilla",
     asesor: "pr",
     fotos: fotosCacique,
     visitas: 214,
@@ -247,7 +239,7 @@ const iniciales: Inmueble[] = [
     ],
     visitasAgendadas: 2,
     ofertaEnRevision: true,
-    publicadoPor: "Camila Rodríguez",
+    publicadoPor: "Rodrigo Mantilla",
   },
   {
     id: "SR-0138",
@@ -270,12 +262,12 @@ const iniciales: Inmueble[] = [
     punto: { x: 40, y: 44 },
     descripcion:
       "Apartamento iluminado de tres alcobas, con balcón y cocina integral, a pocos minutos de Cabecera.",
-    disponibilidad: "Reservado",
-    etiqueta: "Reservado",
+    disponibilidad: "Disponible",
+    etiqueta: "En trámite",
     sitio: "Publicado",
     aPortales: true,
     portales: 9,
-    propietario: "Julián Pardo",
+    propietario: "Jorge Pardo",
     asesor: "dr",
     fotos: album("SR-0138", [2, 1, 3, 4, 5]),
     visitas: 168,
@@ -302,12 +294,12 @@ const iniciales: Inmueble[] = [
     punto: { x: 66, y: 60 },
     descripcion:
       "Casa campestre en condominio, con piscina privada, estudio y amplias zonas verdes.",
-    disponibilidad: "Reservado",
-    etiqueta: "Reservado",
+    disponibilidad: "Disponible",
+    etiqueta: "En trámite",
     sitio: "Publicado",
     aPortales: true,
     portales: 11,
-    propietario: "Marta Gómez",
+    propietario: "Camila Rodríguez",
     asesor: "dr",
     fotos: album("SR-0131", [4, 3, 1, 2, 5]),
     visitas: 302,
@@ -332,7 +324,7 @@ const iniciales: Inmueble[] = [
     sitio: "Publicado",
     aPortales: true,
     portales: 6,
-    propietario: "Julián Pardo",
+    propietario: "Marta Gómez",
     asesor: "pr",
     fotos: album("SR-0127", [3, 5, 4, 1, 2]),
     visitas: 77,
@@ -345,7 +337,7 @@ const iniciales: Inmueble[] = [
     ciudad: "Bucaramanga",
     zona: "Sotomayor",
     direccion: "Carrera 27 #51-30, oficina 502",
-    precioArriendo: 2_800_000,
+    precioVenta: 260_000_000,
     areaTotal: 77,
     areaConstruida: 77,
     banos: 2,
@@ -356,11 +348,12 @@ const iniciales: Inmueble[] = [
     caracteristicas: ["Ascensor", "Portería 24 h", "Aire acondicionado"],
     punto: { x: 58, y: 38 },
     descripcion: "Oficina con recepción, dos baños y garaje propio.",
-    disponibilidad: "Arrendado",
-    sitio: "Oculto",
-    aPortales: false,
-    portales: 0,
-    propietario: "Marta Gómez",
+    disponibilidad: "Disponible",
+    etiqueta: "En trámite",
+    sitio: "Publicado",
+    aPortales: true,
+    portales: 7,
+    propietario: "Jorge Pardo",
     asesor: "pr",
     fotos: album("SR-0119", [5, 2, 3, 1, 4]),
     visitas: 54,
@@ -368,10 +361,10 @@ const iniciales: Inmueble[] = [
   },
   {
     id: "SR-0114",
-    titulo: "Casa pie de cuesta",
+    titulo: "Casa El Poblado",
     tipo: "Casa",
-    ciudad: "Piedecuesta",
-    zona: "Centro",
+    ciudad: "Girón",
+    zona: "El Poblado",
     direccion: "Calle 9 #7-41",
     precioVenta: 760_000_000,
     areaTotal: 240,
@@ -384,23 +377,141 @@ const iniciales: Inmueble[] = [
     anio: 2012,
     caracteristicas: ["Balcón", "Estudio"],
     punto: { x: 46, y: 62 },
-    descripcion: "Casa de cuatro alcobas con estudio y balcón en el centro.",
+    descripcion: "Casa de cuatro alcobas con estudio y balcón en El Poblado.",
     disponibilidad: "Vendido",
     sitio: "Oculto",
     aPortales: false,
     portales: 0,
-    propietario: "Camila Rodríguez",
+    propietario: "Marta Gómez",
     asesor: "dr",
     fotos: album("SR-0114", [4, 1, 5, 2, 3]),
     visitas: 121,
     orden: 114,
+  },
+  {
+    id: "SR-1042",
+    titulo: "Casa Los Cámbulos",
+    tipo: "Casa",
+    ciudad: "Floridablanca",
+    zona: "Cañaveral",
+    direccion: "Calle 30 #22-15",
+    precioVenta: 890_000_000,
+    estrato: 5,
+    estado: "Usado",
+    caracteristicas: ["Portería 24 h", "Balcón"],
+    propietario: "Gloria Ortega",
+    asesor: "dr",
+    fotos: album("SR-1042", [2, 4, 1, 5, 3]),
+    sitio: "Publicado",
+    aPortales: true,
+    disponibilidad: "Reservado",
+    etiqueta: "Reservado",
+    portales: 9,
+    visitas: 188,
+    orden: 104,
+    areaTotal: 260,
+    areaConstruida: 230,
+    alcobas: 4,
+    banos: 4,
+    garajes: 2,
+    punto: { x: 72, y: 34 },
+    descripcion: "Casa de dos niveles con patio y estudio, cerca de Cañaveral.",
+  },
+  {
+    id: "SR-0145",
+    titulo: "Casa Altos del Jardín",
+    tipo: "Casa",
+    ciudad: "Floridablanca",
+    zona: "Cañaveral",
+    direccion: "Carrera 24 #35-08",
+    precioVenta: 620_000_000,
+    estrato: 5,
+    estado: "Usado",
+    caracteristicas: ["Portería 24 h", "Balcón"],
+    propietario: "Camila Rodríguez",
+    asesor: "dr",
+    fotos: album("SR-0145", [3, 1, 4, 2, 5]),
+    sitio: "Publicado",
+    aPortales: true,
+    disponibilidad: "Reservado",
+    etiqueta: "Reservado",
+    portales: 9,
+    visitas: 143,
+    orden: 145,
+    areaTotal: 190,
+    areaConstruida: 170,
+    alcobas: 3,
+    banos: 3,
+    garajes: 2,
+    punto: { x: 60, y: 24 },
+    descripcion: "Casa en conjunto cerrado, con jardín y zona social.",
+  },
+  {
+    id: "SR-0144",
+    titulo: "Apartamento Altos de Cañaveral",
+    tipo: "Apartamento",
+    ciudad: "Floridablanca",
+    zona: "Cañaveral",
+    direccion: "Calle 29 #25-60",
+    precioVenta: 390_000_000,
+    estrato: 5,
+    estado: "Usado",
+    caracteristicas: ["Portería 24 h", "Balcón"],
+    propietario: "Jorge Pardo",
+    asesor: "dr",
+    fotos: album("SR-0144", [2, 5, 3, 1, 4]),
+    sitio: "Publicado",
+    aPortales: true,
+    disponibilidad: "Reservado",
+    etiqueta: "Reservado",
+    portales: 6,
+    visitas: 41,
+    orden: 144,
+    areaTotal: 88,
+    areaConstruida: 84,
+    alcobas: 3,
+    banos: 2,
+    garajes: 1,
+    piso: 6,
+    punto: { x: 36, y: 30 },
+    descripcion: "Apartamento de tres alcobas con balcón y vista a zona verde.",
+  },
+  {
+    id: "SR-0140",
+    titulo: "Apto Ruitoque Alto",
+    tipo: "Apartamento",
+    ciudad: "Floridablanca",
+    zona: "Ruitoque",
+    direccion: "Condominio Ruitoque Alto, torre 2",
+    precioVenta: 480_000_000,
+    estrato: 5,
+    estado: "Usado",
+    caracteristicas: ["Portería 24 h", "Balcón"],
+    propietario: "Marta Gómez",
+    asesor: "dr",
+    fotos: album("SR-0140", [5, 1, 2, 4, 3]),
+    sitio: "Publicado",
+    aPortales: true,
+    disponibilidad: "Reservado",
+    etiqueta: "Reservado",
+    portales: 8,
+    visitas: 156,
+    orden: 140,
+    areaTotal: 118,
+    areaConstruida: 112,
+    alcobas: 3,
+    banos: 3,
+    garajes: 2,
+    piso: 4,
+    punto: { x: 80, y: 66 },
+    descripcion: "Apartamento con terraza y vista a la montaña.",
   },
 ]
 
 /* Datos de ejemplo de lo que llega desde el portal de clientes. */
 const delCliente = (i: Inmueble, n: number): Inmueble => ({
   gravamen: "Libre de deuda",
-  ocupacion: i.disponibilidad === "Arrendado" ? "Arrendado" : "Desocupado",
+  ocupacion: "Desocupado",
   propietarioDocumento: `CC 00.000.00${n}`,
   propietarioTelefono: `300 000 000${n}`,
   propietarioCorreo: `propietario${n}@ejemplo.com`,
@@ -411,7 +522,7 @@ const delCliente = (i: Inmueble, n: number): Inmueble => ({
 })
 
 export const inmuebles = crearAlmacen<Inmueble[]>(
-  "serrano-admin:inmuebles",
+  "serrano-admin:inmuebles-2",
   iniciales.map(delCliente)
 )
 
@@ -422,11 +533,15 @@ export const inmuebles = crearAlmacen<Inmueble[]>(
 export function segunProceso(i: Inmueble, todas: Oferta[]): Inmueble {
   const suyas = todas.filter((o) => o.inmueble === i.titulo)
   const enCurso = suyas.filter((o) => !o.cierre)
-  const apartado = enCurso.some((o) => o.etapa >= 2)
+  /* Sale de la venta solo cuando se paga el 1 %. */
+  const apartado = enCurso.some((o) => o.etapa >= 3)
 
   let disponibilidad = i.disponibilidad
-  if (suyas.some((o) => o.cierre === "Entregada")) disponibilidad = "Vendido"
+  if (suyas.some((o) => o.cierre === "Vendida")) disponibilidad = "Vendido"
   else if (apartado && !noSeVe(disponibilidad)) disponibilidad = "Reservado"
+  /* Se cayó el negocio: vuelve a la venta. */
+  else if (suyas.length && !apartado && disponibilidad === "Reservado")
+    disponibilidad = "Disponible"
 
   const completo = requisitos(i).every((r) => r.listo)
   const sitio: EnElSitio =
@@ -471,23 +586,7 @@ export function siguienteCodigo(lista: Inmueble[]) {
 
 export const pesos = (n: number) => `$ ${n.toLocaleString("es-CO")}`
 
-export const negocios = (i: Pick<Inmueble, "precioVenta" | "precioArriendo">) =>
-  [
-    i.precioVenta !== undefined && "Venta",
-    i.precioArriendo !== undefined && "Arriendo",
-  ].filter((x): x is string => !!x)
-
-/** «Venta», «Arriendo» o «Venta y arriendo». */
-export const negocioDe = (i: Inmueble) => {
-  const [a, b] = negocios(i)
-  return b ? "Venta y arriendo" : a
-}
-
-/** El precio que se muestra en las listas: el de venta, o el canon si solo se arrienda. */
-export const precioDe = (i: Inmueble) =>
-  i.precioVenta !== undefined
-    ? pesos(i.precioVenta)
-    : `${pesos(i.precioArriendo ?? 0)} / mes`
+export const precioDe = (i: Inmueble) => pesos(i.precioVenta ?? 0)
 
 /** Resumen corto: «4 hab | 4 baños | 280 m²». */
 export function medidas(i: Inmueble) {
@@ -509,7 +608,6 @@ export const insigniaDisponibilidad: Record<
   Disponible: "success",
   Reservado: "info",
   Vendido: "brand",
-  Arrendado: "brand",
   Retirado: "brand",
 }
 
@@ -523,20 +621,9 @@ export const insigniaSitio: Record<
 }
 
 /** Con esta disponibilidad el inmueble no se muestra en el sitio ni en portales. */
-export const noSeVe = (d: Disponibilidad) =>
-  d === "Vendido" || d === "Arrendado" || d === "Retirado"
+export const noSeVe = (d: Disponibilidad) => d === "Vendido" || d === "Retirado"
 
 export const estaPublicado = (s: EnElSitio) => s === "Publicado"
-
-/** Vendido solo si está en venta; Arrendado solo si está en arriendo. */
-export const disponibilidadesDe = (
-  i: Pick<Inmueble, "precioVenta" | "precioArriendo">
-) =>
-  DISPONIBILIDADES.filter(
-    (d) =>
-      (d !== "Vendido" || i.precioVenta !== undefined) &&
-      (d !== "Arrendado" || i.precioArriendo !== undefined)
-  )
 
 /** Lo que debe cumplir para verse en el sitio. */
 export function requisitos(i: Inmueble) {
@@ -546,7 +633,7 @@ export function requisitos(i: Inmueble) {
       nombre: "Datos del inmueble",
       listo: !!(i.titulo && i.direccion && i.areaTotal),
     },
-    { nombre: "Precio", listo: !!(i.precioVenta || i.precioArriendo) },
+    { nombre: "Precio", listo: !!i.precioVenta },
     {
       nombre: "Ubicación en el mapa",
       listo: !!i.punto || (i.latitud !== undefined && i.longitud !== undefined),

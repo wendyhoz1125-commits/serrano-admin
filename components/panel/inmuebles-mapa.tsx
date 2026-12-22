@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 
 /** «$ 980 M» o «$ 2,8 M / mes». */
 const corto = (i: Inmueble) => {
-  const n = i.precioVenta ?? i.precioArriendo ?? 0
+  const n = i.precioVenta ?? 0
   const millones = (n / 1_000_000).toLocaleString("es-CO", {
     maximumFractionDigits: 1,
   })

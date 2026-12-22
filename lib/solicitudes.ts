@@ -1,5 +1,11 @@
 /* El flujo de créditos y seguros: en qué va, a quién le toca y su historial. */
-import { reemplazar, solicitudes, type Solicitud } from "@/lib/casos"
+import {
+  ofertas,
+  reemplazar,
+  solicitudes,
+  type Oferta,
+  type Solicitud,
+} from "@/lib/casos"
 
 export const ESTADOS_SOLICITUD = {
   seguro: {
@@ -12,7 +18,9 @@ export const ESTADOS_SOLICITUD = {
   credito: {
     Revisión: "brand",
     Correcciones: "info",
+    Opciones: "info",
     Aprobada: "success",
+    Desembolsada: "success",
     Rechazada: "secondary",
     Cerrada: "secondary",
   },
@@ -29,11 +37,11 @@ export function estadoSolicitud(s: Solicitud) {
           : s.etapa === 2
             ? "Pendiente"
             : "Cotizando"
-      : s.falta
-        ? "Correcciones"
-        : s.etapa === 3
-          ? "Aprobada"
-          : "Revisión"
+      : s.desembolsada
+        ? "Desembolsada"
+        : s.falta
+          ? "Correcciones"
+          : (["Revisión", "Revisión", "Opciones", "Aprobada"] as const)[s.etapa]
   const variantes: Record<string, "brand" | "info" | "success" | "secondary"> =
     ESTADOS_SOLICITUD[s.clase]
   return { texto, variante: variantes[texto] }
@@ -42,7 +50,11 @@ export function estadoSolicitud(s: Solicitud) {
 export const nombreSolicitud = (s: Solicitud) =>
   s.clase === "seguro"
     ? `Seguro de ${s.producto.toLowerCase()}`
-    : `Crédito con ${s.producto}`
+    : `Crédito · ${s.producto}`
+
+/** Las entidades que aprobaron: son las opciones del cliente. */
+export const aprobadas = (s: Solicitud) =>
+  (s.entidades ?? []).filter((e) => e.estado === "Aprobó")
 
 /** Quién tiene el siguiente paso. */
 export function turnoSolicitud(s: Solicitud) {
@@ -68,14 +80,26 @@ export function turnoSolicitud(s: Solicitud) {
       ? equipo("Falta verificar el pago y cargar la póliza")
       : espera("El cliente debe pagar")
   }
-  if (s.etapa === 0) return equipo("Falta revisar los datos")
-  if (s.etapa === 1) return espera("El banco estudia la solicitud")
-  if (s.etapa === 2) return equipo("Falta revisar la respuesta del banco")
-  if (s.documentos === "enviados")
-    return espera("El banco tiene los documentos")
-  return s.documentos
-    ? equipo("Falta revisar los documentos")
-    : espera("El cliente debe subir los documentos")
+  if (s.rechazo) return equipo("Un documento fue rechazado 2 veces")
+  if (s.etapa === 0) return equipo("Falta empezar la gestión")
+  if (s.etapa === 1) {
+    if (!s.entidades?.length) return equipo("Falta consultar las entidades")
+    const faltan = s.entidades.filter((e) => e.estado === "Esperando").length
+    if (faltan)
+      return equipo(
+        `${faltan === 1 ? "Falta 1 respuesta" : `Faltan ${faltan} respuestas`} de ${s.entidades.length} entidades`
+      )
+    return equipo(
+      aprobadas(s).length
+        ? "Falta enviar las opciones al cliente"
+        : "Ninguna entidad aprobó"
+    )
+  }
+  if (s.etapa === 2) return espera("El cliente elige una opción")
+  if (s.desembolsada) return espera("Crédito desembolsado")
+  return s.aceptada
+    ? espera("El desembolso llega con el cierre de la compra")
+    : espera("El cliente debe aceptar las condiciones")
 }
 
 type Anotacion = {
@@ -100,4 +124,32 @@ export function guardarSolicitud(
       { fecha: new Date().toISOString(), quien, texto: accion, ...dato },
     ],
   })
+}
+
+/** La compra que se paga con este crédito. */
+export const compraDe = (s: Solicitud, lista: Oferta[] = ofertas.leer()) =>
+  lista.find(
+    (o) =>
+      o.comprador === s.cliente &&
+      o.inmueble === s.inmueble &&
+      (!o.cierre || o.cierre === "Vendida")
+  )
+
+/** Al confirmar el desembolso en el cierre, el crédito queda terminado. */
+export function confirmarDesembolso(o: Oferta, quien: string) {
+  const s = solicitudes
+    .leer()
+    .find(
+      (x) =>
+        x.clase === "credito" &&
+        !x.cierre &&
+        x.cliente === o.comprador &&
+        x.inmueble === o.inmueble
+    )
+  if (s)
+    guardarSolicitud(s, { desembolsada: true }, quien, {
+      accion: "Confirmó el desembolso del crédito",
+      campo: "Oferta",
+      despues: o.id,
+    })
 }

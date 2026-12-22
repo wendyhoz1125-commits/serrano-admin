@@ -36,7 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tip } from "@/components/ui/tooltip"
-import { alcanza, ETAPAS_OFERTA, ofertas, type Oferta } from "@/lib/casos"
+import { alcanza, ofertas, type Oferta } from "@/lib/casos"
 import { useResumen } from "@/lib/inicio"
 import { inmuebles, pesos } from "@/lib/inmuebles"
 import {
@@ -44,6 +44,7 @@ import {
   completa,
   diferencia,
   estadoDe,
+  etapasDe,
   ESTADOS_OFERTA,
   FORMAS_PAGO,
   turno,
@@ -147,7 +148,7 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
     <>
       <PageHead
         title="Ofertas y cierres"
-        subtitle="Los inmuebles que han recibido ofertas."
+        subtitle="Comprador y vendedor deciden desde su cuenta. Tú das soporte y validas el cierre."
       />
 
       <div className="flex flex-wrap items-center gap-3">
@@ -218,10 +219,10 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
                   </TableCell>
                   <TableCell>
                     {porRevisar ? (
-                      <Badge variant="info">{porRevisar} por revisar</Badge>
+                      <Badge variant="info">{porRevisar} por atender</Badge>
                     ) : (
                       <span className="text-muted-foreground">
-                        Nada pendiente
+                        Nada del equipo
                       </span>
                     )}
                   </TableCell>
@@ -338,7 +339,7 @@ function DelInmueble({ lista }: { lista: Oferta[] }) {
                     <b className="block">
                       {o.cierre
                         ? "—"
-                        : `${o.etapa + 1} · ${ETAPAS_OFERTA[o.etapa]}`}
+                        : `${o.etapa + 1} · ${etapasDe(o)[o.etapa]}`}
                     </b>
                     <span className="text-muted-foreground">
                       {turno(o).texto}
@@ -364,10 +365,10 @@ const opcion = "cursor-pointer gap-2 px-2 py-2"
 
 function Acciones({ o }: { o: Oferta }) {
   const { usuario, puede } = useSesion()
-  /* «Revisar» solo cuando hay un paso del equipo que esta persona puede dar. */
+  /* «Atender» solo cuando hay un paso del equipo que esta persona puede dar. */
   const revisa =
     turno(o).serrano &&
-    (o.etapa <= 2
+    (o.etapa < 2
       ? alcanza(usuario?.id, puede)(
           "responder-cualquier-oferta",
           "responder-solo-sus-ofertas"
@@ -398,7 +399,7 @@ function Acciones({ o }: { o: Oferta }) {
         {revisa && (
           <DropdownMenuItem className={opcion} render={<Link href={detalle} />}>
             <ClipboardCheck aria-hidden />
-            Revisar
+            Atender
           </DropdownMenuItem>
         )}
         <DropdownMenuItem

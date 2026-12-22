@@ -17,7 +17,6 @@ export const SIN_FILTROS = {
   ciudad: "",
   tipo: "",
   disponibilidad: "",
-  negocio: "",
   asesor: "",
   desde: "",
   hasta: "",
@@ -25,11 +24,7 @@ export const SIN_FILTROS = {
 }
 export type Filtros = typeof SIN_FILTROS
 
-/* La escala del precio cambia si se mira solo arriendo (canon mensual). */
-const escala = (negocio: string) =>
-  negocio === "En arriendo"
-    ? { min: 0, max: 10_000_000, step: 100_000 }
-    : { min: 0, max: 2_000_000_000, step: 10_000_000 }
+const LIMITES = { min: 0, max: 2_000_000_000, step: 10_000_000 }
 
 export const boton = buttonVariants({ variant: "outline", size: "lg" })
 
@@ -152,7 +147,6 @@ export function BarraFiltros({
   /* En el celular los filtros van guardados tras un botón para no ocupar la pantalla. */
   const [abierto, setAbierto] = useState(false)
   const puestos = [
-    filtros.negocio,
     filtros.ciudad,
     filtros.tipo,
     filtros.disponibilidad,
@@ -167,10 +161,9 @@ export function BarraFiltros({
     )
   }
   const cambia = (c: Partial<Filtros>) => setBorrador((b) => ({ ...b, ...c }))
-  const limites = escala(borrador.negocio)
   const rango = [
-    Number(borrador.desde) || limites.min,
-    Number(borrador.hasta) || limites.max,
+    Number(borrador.desde) || LIMITES.min,
+    Number(borrador.hasta) || LIMITES.max,
   ]
 
   return (
@@ -222,33 +215,6 @@ export function BarraFiltros({
           !abierto && "max-sm:hidden"
         )}
       >
-        <div
-          role="group"
-          aria-label="Negocio"
-          className="flex h-9 gap-0.5 rounded-lg border border-border p-0.5 max-sm:w-full"
-        >
-          {(
-            [
-              ["", "Todos"],
-              ["En venta", "Venta"],
-              ["En arriendo", "Arriendo"],
-            ] as const
-          ).map(([valor, nombre]) => (
-            <button
-              key={nombre}
-              type="button"
-              aria-pressed={filtros.negocio === valor}
-              /* El rango de precio de un negocio no sirve para el otro. */
-              onClick={() =>
-                onAplicar({ ...filtros, negocio: valor, desde: "", hasta: "" })
-              }
-              className="flex-1 cursor-pointer rounded-md px-3 text-sm font-semibold hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              {nombre}
-            </button>
-          ))}
-        </div>
-
         <Desplegable label="Ciudad" activos={!!borrador.ciudad}>
           <Opciones
             name="ciudad"
@@ -288,14 +254,14 @@ export function BarraFiltros({
             <span>Máximo: {pesos(rango[1])}</span>
           </p>
           <Slider
-            {...limites}
+            {...LIMITES}
             value={rango}
             aria-label="Precio"
             onValueChange={(v) => {
               const [a, b] = v as number[]
               cambia({
-                desde: a > limites.min ? String(a) : "",
-                hasta: b < limites.max ? String(b) : "",
+                desde: a > LIMITES.min ? String(a) : "",
+                hasta: b < LIMITES.max ? String(b) : "",
               })
             }}
           />

@@ -1,169 +1,220 @@
-/* El flujo de ofertas, con las mismas etapas que ve el cliente en su
-   plataforma, más lo que le toca a Serrano en cada una. */
-import { ETAPAS_OFERTA, ofertas, reemplazar, type Oferta } from "@/lib/casos"
+/* El flujo de ofertas, con las mismas etapas que ve el cliente. Comprador y
+   vendedor deciden desde su cuenta; Serrano acompaña y valida el cierre. */
+import {
+  ETAPAS_OFERTA,
+  ofertas,
+  reemplazar,
+  type Oferta,
+  type Parte,
+} from "@/lib/casos"
 import { guardarInmueble, inmuebles } from "@/lib/inmuebles"
 import { horaCorta } from "@/lib/sesiones"
 
 export const PARTES = [
   {
     comprador: "Envía su oferta: monto, forma de pago y plazo de escrituras.",
-    vendedor: "Todavía no la ve: le llega cuando el asesor la aprueba.",
-    serrano: "El asesor la revisa: la envía al vendedor o pide corregirla.",
+    vendedor: "La recibe al instante en su cuenta.",
+    serrano: "Das soporte. No tienes que aprobarla.",
   },
   {
-    comprador: "Espera la respuesta. Si hay contraoferta, la acepta o no.",
+    comprador: "Espera la respuesta. Puede aceptar o contraofertar.",
     vendedor: "Decide si acepta, contraoferta o rechaza.",
-    serrano: "Revisa cada respuesta antes de que le llegue a la otra parte.",
+    serrano:
+      "Le recuerdas y, si te respondió por fuera, lo registras en su nombre.",
   },
   {
-    comprador: "Paga el 1 % del valor acordado.",
+    comprador: "Paga el 1 % por la pasarela en 3 días hábiles.",
     vendedor: "Espera el apartado. Al llegar, el inmueble sale de la venta.",
-    serrano: "Verifica el pago y le avisa al vendedor.",
+    serrano: "Le recuerdas el pago. La pasarela lo confirma sola.",
   },
   {
-    comprador: "Firma la promesa de forma digital y paga el 10 %.",
-    vendedor: "Firma la promesa de compraventa de forma digital.",
-    serrano: "Prepara la promesa, la envía y verifica cada firma.",
+    comprador: "Firma la promesa y paga el 10 % en 5 días hábiles.",
+    vendedor: "Firma la promesa de forma digital en 5 días hábiles.",
+    serrano: "Acompañas las firmas. La promesa se genera sola.",
   },
   {
-    comprador: "Paga el saldo (89 %) y firma las escrituras en la notaría.",
-    vendedor: "Firma las escrituras, recibe el saldo y entrega el inmueble.",
-    serrano: "Coordina la cita en la notaría y la entrega.",
+    comprador: "Acepta los costos, paga su saldo y firma en la notaría.",
+    vendedor: "Acepta los costos, firma las escrituras y entrega.",
+    serrano:
+      "Validas la liquidación, coordinas la notaría y confirmas el registro.",
   },
 ]
 
-/** Lo que puede responder cada parte desde su plataforma. */
-export const RESPUESTAS = {
-  "vendedor-acepta": {
-    de: "vendedor",
-    accion: "Aceptó la oferta",
-    mensaje: "Acepto. Quedo atento a los siguientes pasos.",
-  },
-  "vendedor-rechaza": {
-    de: "vendedor",
-    accion: "Rechazó la oferta",
-    mensaje: "El valor está por debajo de lo que espero.",
-  },
-  "comprador-acepta": {
-    de: "comprador",
-    accion: "Aceptó la contraoferta",
-    mensaje: "De acuerdo con el nuevo valor.",
-  },
-  "comprador-retira": {
-    de: "comprador",
-    accion: "Pidió retirar la oferta",
-    mensaje: "Por ahora no voy a continuar.",
-  },
-  "comprador-firma": {
-    de: "comprador",
-    accion: "Firmó la promesa y pagó el 10 %",
-    mensaje: "",
-  },
-  "vendedor-firma": {
-    de: "vendedor",
-    accion: "Firmó la promesa",
-    mensaje: "",
-  },
-  apartado: { de: "comprador", accion: "Pagó el apartado (1 %)", mensaje: "" },
-  saldo: { de: "comprador", accion: "Pagó el saldo (89 %)", mensaje: "" },
-  "comprador-otra-fecha": {
-    de: "comprador",
-    accion: "Pidió otra fecha para la notaría",
-    mensaje: "Ese día no puedo asistir.",
-  },
-  "vendedor-otra-fecha": {
-    de: "vendedor",
-    accion: "Pidió otra fecha para la notaría",
-    mensaje: "Ese día estoy fuera de la ciudad.",
-  },
-} as const
-
-export const DOCUMENTOS_OFERTA = {
-  promesa: "Promesa de compraventa",
-  promesaFirmada: "Promesa firmada por las dos partes",
-  escritura: "Escritura firmada en la notaría",
-}
+const ETAPAS_PROYECTO = [
+  "Oferta enviada",
+  "Revisión",
+  "Separación",
+  "Contrato de la unidad",
+  "Cuotas y entrega",
+]
+export const etapasDe = (o: Oferta): readonly string[] =>
+  o.proyecto ? ETAPAS_PROYECTO : ETAPAS_OFERTA
 
 export const FORMAS_PAGO = {
   contado: "De contado",
   credito: "Con crédito",
-  mixto: "Mixto",
+  mixto: "Mixta: crédito y recursos propios",
 }
 
-/** Las ofertas guardadas antes no traen lo que envió el comprador. */
+/** Cada parte puede contraofertar hasta 3 veces. */
+export const MAX_CONTRAS = 3
+export const otraParte = (p: Parte): Parte =>
+  p === "vendedor" ? "comprador" : "vendedor"
+export const sobreLaMesa = (o: Oferta) => o.contras?.at(-1)
+export const rondas = (o: Oferta, de: Parte) =>
+  (o.contras ?? []).filter((c) => c.de === de).length
+/** Con la tercera de una parte, la otra solo acepta o rechaza. */
+export const puedeContraofertar = (o: Oferta, de: Parte) =>
+  rondas(o, de) < MAX_CONTRAS && rondas(o, otraParte(de)) < MAX_CONTRAS
+
+/** Quién decide: siempre quien no propuso lo último. */
+export const decide = (o: Oferta): Parte =>
+  otraParte(sobreLaMesa(o)?.de ?? "comprador")
+
+/** Precio acordado: el de la última propuesta. */
+export const acordado = (o: Oferta) => sobreLaMesa(o)?.valor ?? o.valor
+
+/** Las condiciones de la última propuesta, sin datos por llenar. */
 export function completa(o: Oferta) {
-  const pago = o.pago ?? (o.valor > 400e6 ? "credito" : "contado")
+  const c = sobreLaMesa(o)
+  const pago = c?.pago ?? o.pago ?? "contado"
   return {
     ...o,
     pago,
-    financia: o.financia ?? (pago === "contado" ? undefined : o.valor * 0.7),
-    escrituras: o.escrituras ?? "En 60 días",
+    financia:
+      pago === "contado"
+        ? undefined
+        : (o.financia ?? Math.round(acordado(o) * 0.7)),
+    escrituras: c?.escrituras ?? o.escrituras ?? "En 60 días",
   }
 }
 
-/** Precio acordado: la contraoferta, si la hubo. */
-export const acordado = (o: Oferta) =>
-  o.contra?.revisada ? o.contra.valor : o.valor
+/** Los tres pagos de la compra. */
+export function pagosDe(o: Oferta) {
+  const v = acordado(o)
+  const vendida = o.cierre === "Vendida"
+  if (o.proyecto) {
+    const separacion = 5_000_000
+    const inicial = Math.round(v * 0.3) - separacion
+    return [
+      { nombre: "Separación", valor: separacion, pagado: o.etapa > 2 },
+      { nombre: "Cuotas (30 %)", valor: inicial, pagado: !!o.liquidacion },
+      {
+        nombre: "Saldo (70 %)",
+        valor: v - separacion - inicial,
+        pagado: !!o.saldoPagado || vendida,
+      },
+    ]
+  }
+  const uno = Math.round(v * 0.01)
+  const diez = Math.round(v * 0.1)
+  return [
+    { nombre: "Apartado (1 %)", valor: uno, pagado: o.etapa > 2 },
+    {
+      nombre: "Promesa (10 %)",
+      valor: diez,
+      pagado: o.etapa > 3 || !!o.promesaPagada,
+    },
+    {
+      nombre: "Saldo (89 %)",
+      valor: v - uno - diez,
+      pagado: !!o.saldoPagado || vendida,
+    },
+  ]
+}
 
 /** Quién tiene el siguiente paso. */
 export function turno(o: Oferta) {
   const equipo = (texto: string) => ({ serrano: true, texto })
   const espera = (texto: string) => ({ serrano: false, texto })
   if (o.cierre) return espera("Oferta cerrada")
-  if (o.respuesta) {
-    const { de } = RESPUESTAS[o.respuesta.tipo]
-    return o.respuesta.correccion
-      ? espera(`El ${de} debe aclarar su respuesta`)
-      : equipo(`Falta revisar la respuesta del ${de}`)
+  if (o.desistimiento)
+    return equipo(
+      o.desistimiento.estado === "Área legal"
+        ? "Falta la decisión del área legal"
+        : "Desistimiento por revisar"
+    )
+  if (o.espera) return espera("Espera a que se pague el 1 % de otra oferta")
+  if (o.etapa < 2)
+    return espera(
+      sobreLaMesa(o)
+        ? `El ${decide(o)} decide la contraoferta`
+        : "El vendedor decide la oferta"
+    )
+  if (o.etapa === 2)
+    return espera(
+      o.proyecto
+        ? "Falta pagar la separación"
+        : "Falta que el comprador pague el 1 %"
+    )
+  if (o.etapa === 3) {
+    const { comprador, vendedor } = o.firmas ?? {}
+    if (!vendedor && comprador) return espera("Falta la firma del vendedor")
+    if (!comprador && vendedor) return espera("Falta la firma del comprador")
+    if (!comprador) return espera("Faltan las firmas")
+    return espera("Falta el pago del 10 %")
   }
-  if (o.etapa === 0)
-    return o.correccion
-      ? espera("El comprador debe corregir la oferta")
-      : equipo("Falta revisar la oferta")
-  if (o.etapa === 1) {
-    if (!o.contra) return espera("El vendedor decide la oferta")
-    if (o.contra.revisada) return espera("El comprador decide la contraoferta")
-    return o.contra.correccion
-      ? espera("El vendedor debe corregir la contraoferta")
-      : equipo("Falta revisar la contraoferta")
+  const l = o.liquidacion
+  if (!l) return espera("El comprador paga sus cuotas")
+  if (l.comentario) return equipo("Pidieron un ajuste en los costos")
+  if (l.estado === "Por validar") return equipo("Falta validar los costos")
+  if (l.estado === "Por aceptar") {
+    const falta = (["comprador", "vendedor"] as const).filter(
+      (p) => !l.acepta?.[p]
+    )
+    return espera(`Falta que acepte los costos el ${falta.join(" y el ")}`)
   }
-  if (o.etapa === 2) return espera("Pago pendiente: el comprador")
-  if (o.etapa === 3)
-    return o.promesaEnviada
-      ? espera("Firmas pendientes de la promesa")
-      : equipo("Falta enviar la promesa")
   if (!o.cita) return equipo("Falta programar la notaría")
-  return o.saldoPagado
-    ? equipo("Falta registrar las escrituras")
-    : espera("Falta el pago del saldo")
+  if (!o.saldoPagado) return espera("Falta que el comprador pague su saldo")
+  if (!o.escriturasFirmadas) return equipo("Falta confirmar las escrituras")
+  if (o.registro === "Devuelto")
+    return equipo("El registro devolvió el trámite")
+  if (o.registro !== "Registrada") return equipo("En registro")
+  if (completa(o).financia && !o.desembolsado)
+    return equipo("Falta confirmar el desembolso")
+  return equipo("Falta entregar el inmueble")
 }
 
-/** Los mismos estados, de una palabra, que ve el cliente en su plataforma. */
+/** Los mismos estados, cortos, que ve el cliente en su cuenta. */
 export const ESTADOS_OFERTA = {
   Enviada: "brand",
   Contraoferta: "info",
+  "En espera": "secondary",
   Aceptada: "success",
+  Apartado: "success",
+  Costos: "info",
+  Escrituras: "brand",
+  Registro: "brand",
+  Desistimiento: "info",
   Vendida: "success",
   Rechazada: "secondary",
   Retirada: "secondary",
   Vencida: "secondary",
+  Desistida: "secondary",
 } as const
 
 export function estadoDe(o: Oferta) {
   const texto: keyof typeof ESTADOS_OFERTA =
-    o.cierre === "Entregada"
-      ? "Vendida"
-      : (o.cierre ??
-        (o.etapa >= 2
-          ? "Aceptada"
-          : o.contra?.revisada
+    o.cierre ??
+    (o.desistimiento
+      ? "Desistimiento"
+      : o.espera
+        ? "En espera"
+        : o.etapa < 2
+          ? sobreLaMesa(o)
             ? "Contraoferta"
-            : "Enviada"))
+            : "Enviada"
+          : o.etapa === 2
+            ? "Aceptada"
+            : o.etapa === 3 || !o.liquidacion
+              ? "Apartado"
+              : o.escriturasFirmadas
+                ? "Registro"
+                : o.liquidacion.estado === "Aceptada"
+                  ? "Escrituras"
+                  : "Costos")
   return { texto, variante: ESTADOS_OFERTA[texto] }
 }
-
-export const textoEtapa = (etapa: number) =>
-  `Etapa ${etapa + 1} de 5 · ${ETAPAS_OFERTA[etapa]}`
 
 export function diferencia(valor: number, precio: number) {
   const pct = Math.round((valor / precio - 1) * 1000) / 10
@@ -175,7 +226,7 @@ export function diferencia(valor: number, precio: number) {
 export const textoCita = (c: NonNullable<Oferta["cita"]>) =>
   `${new Date(`${c.fecha}T00:00`).toLocaleDateString("es-CO", { dateStyle: "long" })}, ${horaCorta(c.hora)}, ${c.notaria}`
 
-type Anotacion = {
+export type Anotacion = {
   accion: string
   campo?: string
   antes?: string
@@ -203,13 +254,43 @@ export function guardarOferta(
   return guardado
 }
 
-/** Al aceptar una, las demás del mismo inmueble se cierran. */
-export function cerrarLasDemas(o: Oferta, quien: string) {
-  for (const otra of ofertas.leer())
-    if (otra.id !== o.id && otra.inmueble === o.inmueble && !otra.cierre)
-      guardarOferta(otra, { cierre: "Rechazada" }, quien, {
-        accion: "Cerró la oferta",
-        campo: "Motivo del cierre",
-        despues: `Se aceptó la oferta de ${o.comprador}`,
+const PLATAFORMA = "Plataforma"
+const lasDemas = (o: Oferta) =>
+  ofertas
+    .leer()
+    .filter((x) => x.id !== o.id && x.inmueble === o.inmueble && !x.cierre)
+
+/** Solo hay una aceptada a la vez: las demás esperan a que se pague el 1 %. */
+export function aceptar(o: Oferta, quien: string, dato: Anotacion) {
+  if (!guardarOferta(o, { etapa: 2 }, quien, dato)) return false
+  for (const x of lasDemas(o))
+    guardarOferta(x, { espera: true }, PLATAFORMA, {
+      accion: "Quedó en espera",
+      campo: "Motivo",
+      despues: `Se aceptó la oferta de ${o.comprador}`,
+    })
+  return true
+}
+
+/** Pagado el apartado, el inmueble sale de la venta y las demás se cierran. */
+export function rechazarEnEspera(o: Oferta) {
+  for (const x of lasDemas(o))
+    guardarOferta(x, { cierre: "Rechazada", espera: undefined }, PLATAFORMA, {
+      accion: "Cerró la oferta",
+      campo: "Motivo",
+      despues: "Otra persona apartó el inmueble",
+    })
+}
+
+/** Se cayó la aceptación: las que esperaban vuelven a estar activas. */
+export function reactivarEnEspera(o: Oferta) {
+  for (const x of lasDemas(o))
+    if (x.espera)
+      guardarOferta(x, { espera: undefined }, PLATAFORMA, {
+        accion: "Volvió a estar activa",
+        campo: "Motivo",
+        despues: `La oferta de ${o.comprador} no siguió`,
       })
 }
+
+export const enEspera = (o: Oferta) => lasDemas(o).length

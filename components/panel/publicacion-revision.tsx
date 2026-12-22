@@ -1,50 +1,42 @@
 "use client"
 
-import { FileText } from "lucide-react"
+/* Una publicación: todo lo que envió el propietario, en solo consulta. Si la
+   validación no pudo decidir, aquí se resuelve la excepción. */
+import { FileText, History } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
-import { MensajeError } from "@/components/panel/campo"
+import { CampoMotivo } from "@/components/panel/campo-motivo"
 import { EmptyState } from "@/components/panel/empty-state"
 import { PageHead } from "@/components/panel/page-head"
 import { ContratoPublicacion } from "@/components/panel/publicacion-contrato"
 import { DocumentosPublicacion } from "@/components/panel/publicacion-documentos"
-import { insigniaPublicacion } from "@/components/panel/publicaciones-view"
+import {
+  DetalleExcepcion,
+  ResolverExcepcion,
+} from "@/components/panel/publicacion-excepcion"
 import { FotografiasPublicacion } from "@/components/panel/publicacion-fotografias"
 import { InformacionPublicacion } from "@/components/panel/publicacion-informacion"
-import { CampoMotivo } from "@/components/panel/campo-motivo"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Volver } from "@/components/panel/volver"
+import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-} from "@/components/ui/dialog"
 import { Field, Label, Select } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { dejarAviso } from "@/lib/aviso"
-import {
-  alcanza,
-  documentosDe,
-  reemplazar,
-  type EstadoPublicacion,
-  type Publicacion,
-  visitas,
-} from "@/lib/casos"
-import { contratoGeneral, llenarContrato } from "@/lib/contrato"
-import { asesoresDe, pesos } from "@/lib/inmuebles"
+import { Tip } from "@/components/ui/tooltip"
+import { alcanza, reemplazar, visitas, type Publicacion } from "@/lib/casos"
 import { useResumen } from "@/lib/inicio"
-import { horaCorta } from "@/lib/sesiones"
+import { asesoresDe, pesos } from "@/lib/inmuebles"
+import { firmarYPublicar } from "@/lib/publicar"
+import { insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
-import { nombreCompleto, usuarios } from "@/lib/usuarios"
 import { guardarPublicacion } from "@/lib/trazabilidad"
+import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
-type Accion = "aprobar" | "cambios" | "rechazar"
+const LLENO = "No pudimos guardar: el navegador no tiene espacio."
 
 export function PublicacionRevision() {
   const id = useSearchParams().get("id")
@@ -66,28 +58,88 @@ export function PublicacionRevision() {
         Puede que la lleve otra persona o que ya no exista.
       </EmptyState>
     )
-  return <Revision key={p.id} p={p} />
+  return <Detalle key={p.id} p={p} />
 }
 
-function Revision({ p }: { p: Publicacion }) {
-  const router = useRouter()
+/** Qué pasa ahora y quién lo hace. */
+function Siguiente({ p }: { p: Publicacion }) {
+  const publicado = p.estado === "Publicado"
+  const frenada = p.estado === "Ajustes" || p.estado === "Rechazado"
+  const validada = publicado || p.estado === "Contrato"
+  const pasos: [string, string, boolean][] = [
+    ["Enviada", `${p.cliente} · ${p.cuando}`, true],
+    [
+      "Validación",
+      validada
+        ? "Automática"
+        : p.excepcion
+          ? "No pudo decidir"
+          : frenada
+            ? (p.mensaje ?? "Con observaciones")
+            : "En curso",
+      validada,
+    ],
+    [
+      "Contrato",
+      publicado
+        ? "Firmado"
+        : p.bloqueada
+          ? "No puede firmar: identidad sin confirmar"
+          : p.estado === "Contrato"
+            ? "Falta la firma del propietario"
+            : "Se envía solo al validar",
+      publicado,
+    ],
+    [
+      "Publicada",
+      publicado
+        ? `Al firmar${p.inmueble ? ` · ${p.inmueble}` : ""}`
+        : "Sale sola al firmar",
+      publicado,
+    ],
+  ]
+  return (
+    <Card className="gap-4 p-5">
+      <h2 className="text-[22px]">
+        {publicado ? "Cómo se publicó" : "Qué sigue"}
+      </h2>
+      <ol className="flex flex-col gap-3.5">
+        {pasos.map(([paso, detalle, hecho], n) => (
+          <li key={paso} className="flex gap-3">
+            <span
+              className={
+                hecho
+                  ? "grid size-7 shrink-0 place-items-center rounded-full bg-success text-sm font-semibold text-background"
+                  : "grid size-7 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold text-muted-foreground"
+              }
+            >
+              {hecho ? "✓" : n + 1}
+            </span>
+            <span className="min-w-0">
+              <b className="block">{paso}</b>
+              <span className="text-muted-foreground">{detalle}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  )
+}
+
+function Detalle({ p }: { p: Publicacion }) {
   const { usuario, puede } = useSesion()
   const equipo = usuarios.useValor()
   const quien = usuario ? nombreCompleto(usuario) : "Equipo Serrano"
   const [asesor, setAsesor] = useState(p.asesor)
-  const [mensaje, setMensaje] = useState(p.mensaje ?? "")
   const [nota, setNota] = useState(p.nota ?? "")
-  const [accion, setAccion] = useState<Accion | null>(null)
-  const [error, setError] = useState("")
+  const [motivo, setMotivo] = useState("")
+  const [aviso, setAviso] = useState("")
+  const [estadoEquipo, setEstadoEquipo] = useState("")
 
-  /* «Ver» abre la publicación sin las acciones del proceso. */
-  const soloVer = useSearchParams().get("modo") === "ver"
   const permitido = alcanza(usuario?.id, puede)(
     "aprobar-o-devolver-cualquier-publicacion",
     "aprobar-o-devolver-solo-sus-publicaciones"
   )(p)
-  const resuelve = permitido && !soloVer
-  const decide = p.estado === "En revisión" && resuelve
   const asigna =
     puede("asignar-cualquier-publicacion-a-otro-usuario") ||
     puede("asignar-sus-publicaciones-a-otro-usuario")
@@ -98,11 +150,8 @@ function Revision({ p }: { p: Publicacion }) {
       "modificar-solo-sus-publicaciones"
     )(p)
   const cambiado = asesor !== p.asesor || nota.trim() !== (p.nota ?? "")
-  const [guardadoAviso, setGuardadoAviso] = useState("")
-  const [motivo, setMotivo] = useState("")
   /* Poner la primera nota no es corregir nada. */
   const pideMotivo = asesor !== p.asesor || (!!p.nota && nota.trim() !== p.nota)
-  const faltaMotivo = pideMotivo && !motivo.trim()
   /* Quien ya la lleva sigue en la lista aunque no sea asesor. */
   const elegibles = asesoresDe(equipo)
   const asesores = [
@@ -110,97 +159,57 @@ function Revision({ p }: { p: Publicacion }) {
     ...equipo.filter((u) => u.id === p.asesor && !elegibles.includes(u)),
   ]
 
-  /* Fuera de la revisión, asesor y nota se guardan aparte. */
-  function guardarDatos() {
-    if (faltaMotivo) return setGuardadoAviso("Escribe por qué haces el cambio.")
+  function guardarEquipo() {
+    if (pideMotivo && !motivo.trim())
+      return setEstadoEquipo("Escribe por qué haces el cambio.")
     const guardado = guardarPublicacion(
-      {
-        ...p,
-        asesor,
-        nota: nota.trim() || undefined,
-      },
+      { ...p, asesor, nota: nota.trim() || undefined },
       quien,
       { motivo }
     )
-    if (guardado) setMotivo("")
     /* La sesión de fotos queda a cargo del mismo asesor. */
     const cita = visitas.leer().find((v) => v.id === `FT-${p.id}`)
     if (cita) reemplazar(visitas, { ...cita, asesor })
-    setGuardadoAviso(
-      guardado
-        ? "Guardamos los cambios."
-        : "No pudimos guardar: el navegador no tiene espacio."
-    )
-  }
-  const conContrato = p.estado !== "Rechazada"
-  const general = contratoGeneral.useValor()
-  const porAprobar = documentosDe(p).filter((d) => !p.documentos?.[d]?.aprobado)
-  const rechazados = documentosDe(p).flatMap((d) => {
-    const r = p.documentos?.[d]
-    return r && !r.aprobado ? [`- ${d}: ${r.motivo}`] : []
-  })
-
-  function resolver(estado: EstadoPublicacion, aviso: string) {
-    const guardado = guardarPublicacion(
-      {
-        ...p,
-        asesor,
-        estado,
-        contrato:
-          estado === "Firma de contrato"
-            ? (p.contrato ?? llenarContrato(general, p))
-            : p.contrato,
-        mensaje: mensaje.trim() || undefined,
-        nota: nota.trim() || undefined,
-      },
-      quien,
-      { motivo }
-    )
-    if (!guardado)
-      return setError("No pudimos guardar: el navegador no tiene espacio.")
-    dejarAviso(`${aviso} (Modo de prueba: no se envían correos.)`)
-    router.push("/publicaciones")
+    if (guardado) setMotivo("")
+    setEstadoEquipo(guardado ? "Guardamos los cambios." : LLENO)
   }
 
-  /* Sin motivo no se abre la confirmación. */
-  function pedir(accion: Accion) {
-    if (faltaMotivo) return setGuardadoAviso("Escribe por qué haces el cambio.")
-    setAccion(accion)
-  }
-
-  function confirmar() {
-    if (accion === "aprobar")
-      return resolver(
-        "Firma de contrato",
-        `Aprobaste ${p.titulo}: pasa a firma de contrato.`
-      )
-    if (!mensaje.trim())
-      return setError("Escríbele al propietario qué pasa con su publicación.")
-    if (accion === "cambios")
-      return resolver(
-        "Cambios solicitados",
-        `Solicitaste correcciones a ${p.cliente} sobre ${p.titulo}.`
-      )
-    resolver("Rechazada", `Rechazaste ${p.titulo}.`)
-  }
-
-  const textos = {
-    aprobar: {
-      titulo: "Aprobar y pasar a firma de contrato",
-      detalle: `${p.cliente} recibe el contrato para firmar. Después de la firma, pasas el inmueble al inventario.`,
-      boton: "Aprobar y enviar contrato",
-    },
-    cambios: {
-      titulo: "Solicitar correcciones al propietario",
-      detalle: `La publicación queda en «Cambios solicitados» hasta que ${p.cliente} los envíe.`,
-      boton: "Enviar correcciones",
-    },
-    rechazar: {
-      titulo: "Rechazar publicación",
-      detalle: `${p.cliente} verá el motivo. Esta acción no se puede deshacer.`,
-      boton: "Rechazar publicación",
-    },
-  }
+  /* Sin servidor, lo que hacen la plataforma y el propietario se simula. */
+  const pruebas: Partial<Record<Publicacion["estado"], [string, () => void]>> =
+    {
+      Validación: [
+        "la validación termina",
+        () => {
+          guardarPublicacion(
+            { ...p, estado: "Contrato" },
+            "Validación automática"
+          )
+          setAviso(`Documentos validados: ${p.cliente} ya puede firmar.`)
+        },
+      ],
+      Ajustes: [
+        "llega la corrección",
+        () => {
+          guardarPublicacion(
+            { ...p, estado: "Contrato", mensaje: undefined },
+            "Validación automática"
+          )
+          setAviso(`La corrección pasó: ${p.cliente} ya puede firmar.`)
+        },
+      ],
+      Contrato: [
+        "el propietario firma",
+        () => {
+          const listo = firmarYPublicar(p)
+          setAviso(
+            listo
+              ? `${p.cliente} firmó y se publicó sola${listo.inmueble ? `, con el código ${listo.inmueble}` : ""}.`
+              : LLENO
+          )
+        },
+      ],
+    }
+  const prueba = !p.excepcion && !p.bloqueada && pruebas[p.estado]
 
   return (
     <>
@@ -209,172 +218,117 @@ function Revision({ p }: { p: Publicacion }) {
         title={p.titulo}
         subtitle={`${p.ciudad} · ${pesos(p.precio)} · enviada ${p.cuando} por ${p.cliente}`}
         actions={
-          <Badge variant={insigniaPublicacion[p.estado]}>{p.estado}</Badge>
+          <>
+            {p.excepcion && <Badge variant="info">Excepción</Badge>}
+            <Badge variant={insigniaPublicacion[p.estado]}>{p.estado}</Badge>
+            <Tip label="Trazabilidad">
+              <Link
+                href={`/publicaciones/trazabilidad?id=${p.id}`}
+                aria-label="Trazabilidad"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon-sm",
+                })}
+              >
+                <History aria-hidden />
+              </Link>
+            </Tip>
+          </>
         }
       />
+      {aviso && <Alert variant="success">{aviso}</Alert>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex flex-col gap-5">
-          {resuelve &&
-            ((p.estado === "Firma de contrato" && p.firma) ||
-              p.estado === "Agenda fotos") && <FotografiasPublicacion p={p} />}
+        <div className="flex min-w-0 flex-col gap-5">
+          {p.excepcion && <DetalleExcepcion p={p} />}
+          {(p.pideFotos || p.sesion) && (
+            <FotografiasPublicacion p={p} puede={anota} />
+          )}
           <InformacionPublicacion p={p} />
-          <DocumentosPublicacion p={p} puede={resuelve} />
-          {conContrato && <ContratoPublicacion p={p} puede={resuelve} />}
+          <DocumentosPublicacion p={p} />
+          <ContratoPublicacion p={p} />
         </div>
 
-        <Card className="gap-4 p-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto">
-          <h2 className="text-[22px]">Tu decisión</h2>
-          <Field>
-            <Label htmlFor="asesor">Asesor responsable</Label>
-            <Select
-              id="asesor"
-              value={asesor}
-              disabled={!asigna}
-              onChange={(e) => {
-                setAsesor(e.target.value)
-                setGuardadoAviso("")
-              }}
-            >
-              {asesores.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {nombreCompleto(u)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field>
-            <Label htmlFor="nota">Nota interna (opcional)</Label>
-            <Textarea
-              id="nota"
-              rows={3}
-              placeholder="Solo la ve el equipo de Serrano"
-              value={nota}
-              disabled={!anota}
-              onChange={(e) => {
-                setNota(e.target.value)
-                setGuardadoAviso("")
-              }}
-            />
-          </Field>
-          {pideMotivo && (
-            <CampoMotivo
-              id="motivo-cambio"
-              value={motivo}
-              onChange={(v) => {
-                setMotivo(v)
-                setGuardadoAviso("")
-              }}
-            />
+        <aside className="flex min-w-0 flex-col gap-5">
+          {p.excepcion && (
+            <Card className="gap-4 p-5">
+              <h2 className="text-[22px]">Qué hacer</h2>
+              {permitido ? (
+                <ResolverExcepcion p={p} quien={quien} onListo={setAviso} />
+              ) : (
+                <p className="text-muted-foreground">
+                  Tu tipo de usuario no puede resolver esta excepción.
+                </p>
+              )}
+            </Card>
           )}
-          {decide ? (
-            <>
-              <p role="status" className="text-sm font-semibold empty:hidden">
-                {guardadoAviso}
-              </p>
-              <Button
-                disabled={porAprobar.length > 0}
-                onClick={() => pedir("aprobar")}
-              >
-                Aprobar y pasar a firma
-              </Button>
-              {rechazados.length > 0 ? (
-                <p role="status" className="text-sm font-semibold">
-                  {rechazados.length === 1
-                    ? "Hay 1 documento rechazado"
-                    : `Hay ${rechazados.length} documentos rechazados`}
-                  : solicita las correcciones al cliente.
-                </p>
-              ) : porAprobar.length > 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Para aprobar, primero aprueba los documentos.
-                </p>
-              ) : null}
-              <Button
-                variant={rechazados.length ? "default" : "outline"}
-                onClick={() => {
-                  if (!mensaje && rechazados.length)
-                    setMensaje(
-                      `Revisa estos documentos:\n${rechazados.join("\n")}`
-                    )
-                  pedir("cambios")
+          <Siguiente p={p} />
+          {prueba && permitido && (
+            <Button variant="ghost" onClick={prueba[1]}>
+              Modo de prueba: {prueba[0]}
+            </Button>
+          )}
+          <Card className="gap-4 p-5">
+            <h2 className="text-[22px]">Equipo</h2>
+            <Field>
+              <Label htmlFor="asesor">Asesor responsable</Label>
+              <Select
+                id="asesor"
+                value={asesor}
+                disabled={!asigna}
+                onChange={(e) => {
+                  setAsesor(e.target.value)
+                  setEstadoEquipo("")
                 }}
               >
-                Solicitar correcciones
-              </Button>
-              <Button variant="destructive" onClick={() => pedir("rechazar")}>
-                Rechazar publicación
-              </Button>
-            </>
-          ) : (
-            <>
-              <p className="text-muted-foreground">
-                {p.estado === "En revisión" && !soloVer
-                  ? "Tu tipo de usuario no puede aprobar ni devolver esta publicación."
-                  : `Ya está en «${p.estado}».`}
-                {p.mensaje && ` Mensaje enviado: ${p.mensaje}`}
-                {soloVer &&
-                  p.estado === "Agenda fotos" &&
-                  p.sesion &&
-                  ` Cita de fotos: ${p.sesion.fecha}, ${horaCorta(p.sesion.hora)}.`}
-              </p>
-              {(asigna || anota) && (
-                <Button disabled={!cambiado} onClick={guardarDatos}>
-                  Guardar cambios
-                </Button>
-              )}
-              <p role="status" className="text-sm text-muted-foreground">
-                {guardadoAviso}
-              </p>
-            </>
-          )}
-        </Card>
-      </div>
-
-      <Dialog
-        open={accion !== null}
-        onOpenChange={(abierto) => {
-          if (!abierto) {
-            setAccion(null)
-            setError("")
-          }
-        }}
-      >
-        {accion && (
-          <DialogContent
-            title={textos[accion].titulo}
-            description={textos[accion].detalle}
-          >
-            {accion !== "aprobar" && (
-              <Field>
-                <Label htmlFor="mensaje">Mensaje para el propietario</Label>
-                <Textarea
-                  id="mensaje"
-                  rows={4}
-                  aria-invalid={!!error}
-                  placeholder="Ej. La foto de la fachada sale oscura. ¿Puedes subir otra?"
-                  value={mensaje}
-                  onChange={(e) => {
-                    setMensaje(e.target.value)
-                    setError("")
-                  }}
-                />
-              </Field>
+                {asesores.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {nombreCompleto(u)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field>
+              <Label htmlFor="nota">Nota interna (opcional)</Label>
+              <Textarea
+                id="nota"
+                rows={3}
+                placeholder="Solo la ve el equipo de Serrano"
+                value={nota}
+                disabled={!anota}
+                onChange={(e) => {
+                  setNota(e.target.value)
+                  setEstadoEquipo("")
+                }}
+              />
+            </Field>
+            {pideMotivo && (
+              <CampoMotivo
+                id="motivo-cambio"
+                value={motivo}
+                onChange={(v) => {
+                  setMotivo(v)
+                  setEstadoEquipo("")
+                }}
+              />
             )}
-            <MensajeError id="decision-error">{error}</MensajeError>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" />}>
-                Cancelar
-              </DialogClose>
+            {(asigna || anota) && (
               <Button
-                variant={accion === "rechazar" ? "destructive" : "default"}
-                onClick={confirmar}
+                variant="outline"
+                disabled={!cambiado}
+                onClick={guardarEquipo}
               >
-                {textos[accion].boton}
+                Guardar cambios
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        )}
-      </Dialog>
+            )}
+            <p
+              role="status"
+              className="text-sm text-muted-foreground empty:hidden"
+            >
+              {estadoEquipo}
+            </p>
+          </Card>
+        </aside>
+      </div>
     </>
   )
 }

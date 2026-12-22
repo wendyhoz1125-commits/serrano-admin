@@ -45,8 +45,7 @@ function Nav({ pathname }: { pathname: string }) {
   const una = (it: Item) => {
     const n =
       it.pendientes === "publicaciones"
-        ? resumen.publicaciones?.filter((p) => p.estado === "En revisión")
-            .length
+        ? resumen.publicaciones?.filter((p) => p.excepcion).length
         : it.pendientes && resumen[it.pendientes]?.length
     const ruta = pathname.replace(/\/$/, "") || "/"
     const actual =

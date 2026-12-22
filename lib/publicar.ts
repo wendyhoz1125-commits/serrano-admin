@@ -1,5 +1,6 @@
-/* Deja publicada una solicitud firmada: el inmueble pasa al inventario. */
+/* Al firmar, la publicación sale sola y el inmueble entra al inventario. */
 import { type Publicacion } from "@/lib/casos"
+import { contratoGeneral, llenarContrato } from "@/lib/contrato"
 import {
   guardarInmueble,
   inmuebles,
@@ -10,30 +11,54 @@ import { detalleDe } from "@/lib/publicacion-detalle"
 import { guardarPublicacion } from "@/lib/trazabilidad"
 
 /** `null` si el navegador no dejó guardar. */
-export function publicar(p: Publicacion, quien: string, fotos?: Foto[]) {
+export function firmarYPublicar(p: Publicacion) {
   let inmueble: string | undefined
-  let visible = true
   if (p.tipo !== "Proyecto") {
     const id = siguienteCodigo(inmuebles.leer())
-    const detalle = detalleDe(p)
     const guardado = guardarInmueble({
-      ...detalle,
+      ...detalleDe(p),
       id,
-      fotos: fotos ?? detalle.fotos,
       nota: p.nota,
+      publicadoPor: p.cliente,
       orden: Number(id.slice(3)),
     })
     if (!guardado) return null
     inmueble = id
-    visible = inmuebles.leer().find((i) => i.id === id)?.sitio === "Publicado"
   }
-  const detalle = [
-    fotos
-      ? `Publicó con ${fotos.length} fotos de la sesión`
-      : "Publicó sin fotografías profesionales",
-    ...(inmueble ? [`Creó el inmueble ${inmueble} en el inventario`] : []),
-  ]
-  const publicada = { ...p, estado: "Publicada" as const, inmueble }
-  if (!guardarPublicacion(publicada, quien, { detalle })) return null
-  return { inmueble, visible }
+  const guardada = guardarPublicacion(
+    {
+      ...p,
+      estado: "Publicado",
+      inmueble,
+      mensaje: undefined,
+      /* Lo firmado ya no cambia. */
+      contrato: p.contrato ?? llenarContrato(contratoGeneral.leer(), p),
+      firma: {
+        nombre: `Firmado por ${p.cliente} en la plataforma`,
+        fecha: new Date().toLocaleDateString("es-CO"),
+      },
+    },
+    p.cliente,
+    {
+      detalle: inmueble
+        ? [`Entró al inventario con el código ${inmueble}`]
+        : [],
+    }
+  )
+  return guardada ? { inmueble } : null
+}
+
+/** Pone en la publicación las fotos de la sesión. */
+export function usarFotos(p: Publicacion, quien: string, fotos: Foto[]) {
+  const ficha = inmuebles.leer().find((i) => i.id === p.inmueble)
+  if (
+    ficha &&
+    !guardarInmueble({ ...ficha, fotos }, "Fotos de la sesión profesional.")
+  )
+    return false
+  return guardarPublicacion(
+    { ...p, sesion: { ...p.sesion!, fotos, lista: true } },
+    quien,
+    { detalle: [`Puso ${fotos.length} fotos de la sesión en la publicación`] }
+  )
 }

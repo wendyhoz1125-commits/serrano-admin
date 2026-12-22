@@ -1,7 +1,13 @@
 "use client"
 
 /* Las acciones de cada publicación y su historial. */
-import { ClipboardCheck, EllipsisVertical, Eye, History } from "lucide-react"
+import {
+  Camera,
+  ClipboardCheck,
+  EllipsisVertical,
+  Eye,
+  History,
+} from "lucide-react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -20,7 +26,7 @@ const opcion = "cursor-pointer gap-2 px-2 py-2"
 export function AccionesPublicacion({ p }: { p: Publicacion }) {
   const { usuario, puede } = useSesion()
   const revisa =
-    p.estado === "En revisión" &&
+    !!p.excepcion &&
     alcanza(usuario?.id, puede)(
       "aprobar-o-devolver-cualquier-publicacion",
       "aprobar-o-devolver-solo-sus-publicaciones"
@@ -44,13 +50,7 @@ export function AccionesPublicacion({ p }: { p: Publicacion }) {
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem
           className={opcion}
-          render={
-            <Link
-              /* Solo «En revisión» tiene una vista aparte para decidir; en los
-                   demás estados «Ver» conserva el contrato y las fotos. */
-              href={`/publicaciones/revisar?id=${p.id}${p.estado === "En revisión" ? "&modo=ver" : ""}`}
-            />
-          }
+          render={<Link href={`/publicaciones/revisar?id=${p.id}`} />}
         >
           <Eye aria-hidden />
           Ver
@@ -61,7 +61,16 @@ export function AccionesPublicacion({ p }: { p: Publicacion }) {
             render={<Link href={`/publicaciones/revisar?id=${p.id}`} />}
           >
             <ClipboardCheck aria-hidden />
-            Revisar
+            Resolver
+          </DropdownMenuItem>
+        )}
+        {(p.pideFotos || p.sesion) && (
+          <DropdownMenuItem
+            className={opcion}
+            render={<Link href={`/publicaciones/revisar?id=${p.id}`} />}
+          >
+            <Camera aria-hidden />
+            Sesión de fotos
           </DropdownMenuItem>
         )}
         <DropdownMenuItem

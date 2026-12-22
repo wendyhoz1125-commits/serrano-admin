@@ -7,7 +7,7 @@ import { nombreDeSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
 export const historialFichas = crearAlmacen<Record<string, Evento[]>>(
-  "serrano-admin:historial-fichas",
+  "serrano-admin:historial-fichas-2",
   {}
 )
 
@@ -25,7 +25,6 @@ const CAMPOS_INMUEBLE: Partial<Record<keyof Inmueble, string>> = {
   direccion: "Dirección",
   numero: "Número",
   precioVenta: "Precio de venta",
-  precioArriendo: "Canon de arriendo",
   administracion: "Administración",
   areaTotal: "Área total",
   areaConstruida: "Área construida",
@@ -89,8 +88,7 @@ const CAMPOS_PROYECTO: Partial<Record<keyof Proyecto, string>> = {
   leasing: "Leasing",
   subsidios: "Subsidios",
   ahorro: "Ahorro programado",
-  contacto: "Contacto",
-  representante: "Representante legal",
+  contacto: "Representante legal",
   asesor: "Asesor",
   documentos: "Documentos",
   fotos: "Fotos",

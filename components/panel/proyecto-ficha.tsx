@@ -201,17 +201,11 @@ export function ProyectoFicha() {
               ],
             },
             {
-              titulo: "Contacto y representante",
+              titulo: "Representante legal",
               filas: [
-                ["Contacto", `${p.contacto.nombre} ${p.contacto.apellido}`],
+                ["Nombre", `${p.contacto.nombre} ${p.contacto.apellido}`],
                 ["Teléfono", p.contacto.telefono],
                 ["Correo", p.contacto.correo || "—"],
-                [
-                  "Representante legal",
-                  p.representante
-                    ? `${p.representante.nombre} ${p.representante.apellido}`
-                    : "El contacto",
-                ],
               ],
             },
           ].map(({ titulo, filas }) => (

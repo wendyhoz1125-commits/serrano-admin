@@ -33,21 +33,15 @@ import { useAviso } from "@/lib/aviso"
 import { publicaciones, type EstadoPublicacion } from "@/lib/casos"
 import { pesos } from "@/lib/inmuebles"
 import { useResumen } from "@/lib/inicio"
-
-export const insigniaPublicacion: Record<
-  EstadoPublicacion,
-  "secondary" | "info" | "brand" | "success" | "destructive"
-> = {
-  "En revisión": "secondary",
-  "Cambios solicitados": "info",
-  "Firma de contrato": "brand",
-  "Agenda fotos": "info",
-  Publicada: "success",
-  Rechazada: "destructive",
-}
+import {
+  conExcepcion,
+  EXCEPCIONES,
+  insigniaPublicacion,
+} from "@/lib/publicaciones"
 
 /* Un valor vacío no lo admite el selector. */
 const TODOS = "todos"
+const EXCEPCION = "Con excepción"
 const ESTADOS = Object.keys(insigniaPublicacion) as EstadoPublicacion[]
 
 export function PublicacionesView() {
@@ -58,7 +52,7 @@ export function PublicacionesView() {
   const parametros = useSearchParams()
   const pedido = parametros.get("estado")
   const [estado, setEstado] = useState<string>(
-    ESTADOS.find((e) => e === pedido) ?? TODOS
+    [EXCEPCION, ...ESTADOS].find((e) => e === pedido) ?? TODOS
   )
   const [texto, setTexto] = useState(parametros.get("buscar") ?? "")
 
@@ -74,17 +68,22 @@ export function PublicacionesView() {
   if (!lista) return <SinPermiso seccion="Publicaciones" />
 
   const buscado = texto.trim().toLowerCase()
-  const visibles = lista.filter(
-    (p) =>
-      (estado === TODOS || p.estado === estado) &&
+  const enEstado = (e: string) =>
+    lista.filter(
+      (p) => e === TODOS || (e === EXCEPCION ? p.excepcion : p.estado === e)
+    )
+  /* Primero las que esperan al equipo. */
+  const visibles = enEstado(estado)
+    .filter((p) =>
       `${p.titulo} ${p.cliente} ${p.ciudad}`.toLowerCase().includes(buscado)
-  )
+    )
+    .sort((a, b) => Number(conExcepcion(b)) - Number(conExcepcion(a)))
 
   return (
     <>
       <PageHead
         title="Publicaciones"
-        subtitle="Revisa lo que envían los clientes antes de que salga publicado."
+        subtitle="Se validan y se publican solas. Atiendes solo las que tienen una excepción."
         actions={
           <DropdownMenu>
             <Tip label="Configuración">
@@ -138,10 +137,9 @@ export function PublicacionesView() {
           value={estado}
           onChange={(e) => recordar(e.target.value, texto)}
         >
-          {[TODOS, ...ESTADOS].map((o) => (
+          {[TODOS, EXCEPCION, ...ESTADOS].map((o) => (
             <option key={o} value={o}>
-              {o === TODOS ? "Todos los estados" : o} (
-              {lista.filter((p) => o === TODOS || p.estado === o).length})
+              {o === TODOS ? "Todos los estados" : o} ({enEstado(o).length})
             </option>
           ))}
         </Select>
@@ -174,7 +172,12 @@ export function PublicacionesView() {
                       className="h-12 w-16 shrink-0 rounded-md object-cover"
                     />
                     <div>
-                      <b className="block">{p.titulo}</b>
+                      <Link
+                        href={`/publicaciones/revisar?id=${p.id}`}
+                        className="block font-bold underline-offset-4 hover:underline"
+                      >
+                        {p.titulo}
+                      </Link>
                       <span className="text-muted-foreground">
                         {p.ciudad} · {pesos(p.precio)}
                       </span>
@@ -190,6 +193,14 @@ export function PublicacionesView() {
                   <Badge variant={insigniaPublicacion[p.estado]}>
                     {p.estado}
                   </Badge>
+                  {p.excepcion && (
+                    <span className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <Badge variant="info">Excepción</Badge>
+                      <span className="text-muted-foreground">
+                        {EXCEPCIONES[p.excepcion.tipo].titulo}
+                      </span>
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   <AccionesPublicacion p={p} />

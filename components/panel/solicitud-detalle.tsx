@@ -1,7 +1,7 @@
 "use client"
 
 /* Una solicitud: lo que envió el cliente y el paso que le toca a Serrano.
-   Nada pasa al banco, a la aseguradora o al cliente sin que el asesor lo revise. */
+   En los créditos el asesor consulta varias entidades y el cliente elige. */
 import { History } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
@@ -22,10 +22,20 @@ import {
 } from "@/components/ui/dialog"
 import { Field, Input, Label, Select } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { alcanza, ETAPAS_SOLICITUD, type Solicitud } from "@/lib/casos"
+import { Tip } from "@/components/ui/tooltip"
+import {
+  abierta,
+  alcanza,
+  ETAPAS_SOLICITUD,
+  ofertas,
+  type Entidad,
+  type Solicitud,
+} from "@/lib/casos"
 import { pesos } from "@/lib/inmuebles"
 import { useSesion } from "@/lib/session"
 import {
+  aprobadas,
+  compraDe,
   estadoSolicitud,
   guardarSolicitud,
   nombreSolicitud,
@@ -34,13 +44,20 @@ import {
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 import { cn } from "@/lib/utils"
 
-type Ventana = "falta" | "opcion" | "poliza" | "banco"
+type Ventana =
+  "falta" | "opcion" | "poliza" | "consultar" | "entidad" | "enviar" | "ninguna"
+
+/** La cuota no debe pasar de esta parte de los ingresos. */
+const LIMITE_CUOTA = 0.3
 
 const TITULOS: Record<Ventana, string> = {
   falta: "Pedir al cliente",
   opcion: "Agregar una opción",
   poliza: "Cargar la póliza",
-  banco: "Respuesta del banco",
+  consultar: "Consultar una entidad",
+  entidad: "Respuesta de la entidad",
+  enviar: "Enviar las opciones",
+  ninguna: "Ninguna entidad aprobó",
 }
 
 function Filas({ filas }: { filas: (readonly [string, string])[] }) {
@@ -56,6 +73,56 @@ function Filas({ filas }: { filas: (readonly [string, string])[] }) {
   )
 }
 
+function RespuestaEntidad({ x, plazo }: { x: Entidad; plazo?: string }) {
+  const [aprobo, setAprobo] = useState(x.estado !== "No aprobó")
+  return (
+    <>
+      <Field>
+        <Label htmlFor="decision">Respuesta de {x.nombre}</Label>
+        <Select
+          id="decision"
+          name="decision"
+          value={aprobo ? "Aprobó" : "No aprobó"}
+          onChange={(e) => setAprobo(e.target.value === "Aprobó")}
+        >
+          <option value="Aprobó">Aprobó</option>
+          <option value="No aprobó">No aprobó</option>
+        </Select>
+      </Field>
+      {aprobo ? (
+        (
+          [
+            ["monto", "Monto aprobado (pesos)", x.monto],
+            ["tasa", "Tasa efectiva anual, en %", x.tasa],
+            ["cuota", "Cuota mensual (pesos)", x.cuota],
+            ["plazo", "Plazo", x.plazo ?? plazo],
+          ] as const
+        ).map(([id, label, valor]) => (
+          <Field key={id}>
+            <Label htmlFor={id}>{label}</Label>
+            <Input
+              id={id}
+              name={id}
+              inputMode={id === "plazo" ? undefined : "decimal"}
+              defaultValue={valor?.toString().replace(".", ",")}
+            />
+          </Field>
+        ))
+      ) : (
+        <Field>
+          <Label htmlFor="motivo">Motivo</Label>
+          <Textarea
+            id="motivo"
+            name="motivo"
+            rows={3}
+            defaultValue={x.motivo}
+          />
+        </Field>
+      )}
+    </>
+  )
+}
+
 export function SolicitudDetalle({ s }: { s: Solicitud }) {
   const { usuario, puede } = useSesion()
   const quien = usuario ? nombreCompleto(usuario) : "Equipo Serrano"
@@ -63,6 +130,9 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
   const [aviso, setAviso] = useState("")
   const [ventana, setVentana] = useState<Ventana>()
   const [error, setError] = useState("")
+  /* La entidad que respondió, por su posición. */
+  const [cual, setCual] = useState(0)
+  const compra = compraDe(s, ofertas.useValor())
 
   const gestiona = alcanza(usuario?.id, puede)(
     "gestionar-cualquier-solicitud",
@@ -72,9 +142,12 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
   const estado = estadoSolicitud(s)
   const { serrano, texto } = turnoSolicitud(s)
   const seguro = s.clase === "seguro"
-  const entidad = seguro ? "la aseguradora" : "el banco"
+  const entidad = seguro ? "la aseguradora" : "las entidades"
+  const opcionesCredito = aprobadas(s)
+  const credito =
+    s.elegida === undefined ? undefined : opcionesCredito[s.elegida]
   const elegida = s.elegida === undefined ? undefined : s.opciones?.[s.elegida]
-  const terminada = !!s.cierre || !!s.poliza || s.documentos === "enviados"
+  const terminada = !abierta(s)
 
   function guardar(
     cambio: Partial<Solicitud>,
@@ -135,24 +208,70 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
         { campo: "Póliza", despues: poliza.numero }
       )
     }
-    const aprobado = valor("decision") === "Aprobado"
+    if (ventana === "consultar") {
+      const nombre = valor("nombre")
+      if (!nombre) return setError("Escribe la entidad.")
+      if (s.entidades?.some((x) => x.nombre === nombre))
+        return setError("Ya la consultaste.")
+      return guardar(
+        {
+          entidades: [...(s.entidades ?? []), { nombre, estado: "Esperando" }],
+        },
+        "Consultó una entidad",
+        `Consulta enviada a ${nombre}.`,
+        { campo: "Entidad", despues: nombre }
+      )
+    }
+    if (ventana === "enviar") {
+      const vence = valor("vence")
+      if (!vence) return setError("Escribe hasta cuándo valen.")
+      return guardar(
+        { etapa: 2, vence },
+        "Envió las opciones al cliente",
+        `${s.cliente} ya puede elegir.`,
+        pasa(2)
+      )
+    }
     const motivo = valor("motivo")
+    if (ventana === "ninguna") {
+      if (!motivo) return setError("Escribe por qué no lo aprobaron.")
+      return guardar(
+        {
+          cierre: { estado: "Rechazada", motivo },
+          puedes: numero("puedes") || undefined,
+        },
+        "Avisó que ninguna entidad aprobó",
+        `Le avisamos a ${s.cliente}.`,
+        { campo: "Motivo", despues: motivo }
+      )
+    }
+    /* La respuesta de una entidad. */
+    const aprobado = valor("decision") === "Aprobó"
+    const { nombre } = s.entidades![cual]
+    const monto = numero("monto")
+    const cuota = numero("cuota")
+    const tasa = Number(valor("tasa").replace(",", "."))
+    if (aprobado && !(monto && cuota && tasa > 0))
+      return setError("Escribe el monto, la tasa y la cuota.")
     if (!aprobado && !motivo)
       return setError("Escribe por qué no lo aprobaron.")
+    const respuesta: Entidad = aprobado
+      ? {
+          nombre,
+          estado: "Aprobó",
+          monto,
+          tasa,
+          cuota,
+          plazo: valor("plazo") || s.plazo,
+        }
+      : { nombre, estado: "No aprobó", motivo }
     guardar(
+      { entidades: s.entidades!.map((x, i) => (i === cual ? respuesta : x)) },
+      "Registró la respuesta de una entidad",
+      `Respuesta de ${nombre} registrada.`,
       {
-        etapa: 2,
-        respuesta: {
-          aprobado,
-          motivo: motivo || undefined,
-          puedes: aprobado ? undefined : numero("puedes") || undefined,
-        },
-      },
-      "Registró la respuesta del banco",
-      "Revísala antes de avisar al cliente.",
-      {
-        campo: "Decisión",
-        despues: aprobado ? "Aprobado" : "No aprobado",
+        campo: nombre,
+        despues: aprobado ? `Aprobó ${pesos(monto)}` : "No aprobó",
         motivo: motivo || undefined,
       }
     )
@@ -202,6 +321,18 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
   )
 
   function acciones() {
+    /* En los créditos la corrección la valida la IA. */
+    if (s.falta && !seguro)
+      return (
+        <>
+          {recordar}
+          {llega(
+            "la corrección pasa la validación",
+            { falta: undefined },
+            "Envió la corrección"
+          )}
+        </>
+      )
     if (s.falta)
       return s.falta.respondida ? (
         <>
@@ -284,71 +415,121 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
       return abrir("poliza", "Verificar pago y cargar póliza", false)
     }
 
+    if (s.rechazo)
+      return (
+        <>
+          {principal("El documento sirve", () =>
+            guardar(
+              { rechazo: undefined },
+              "Aceptó el documento",
+              "Documento aceptado: la solicitud sigue.",
+              { campo: "Documento", despues: s.rechazo!.documento }
+            )
+          )}
+          <Button
+            variant="outline"
+            onClick={() =>
+              guardar(
+                {
+                  rechazo: undefined,
+                  falta: {
+                    texto: `${s.rechazo!.documento}: envía uno completo y legible.`,
+                  },
+                },
+                "Pidió otro documento",
+                `Le pedimos otro documento a ${s.cliente}. (Modo de prueba.)`,
+                { campo: "Documento", despues: s.rechazo!.documento }
+              )
+            }
+          >
+            Pedir otro
+          </Button>
+        </>
+      )
     if (s.etapa === 0)
       return (
         <>
-          {principal("Aprobar y enviar al banco", () =>
+          {principal("Empezar la gestión", () =>
             guardar(
               { etapa: 1 },
-              "Aprobó y envió al banco",
-              `La solicitud ya está en ${s.producto}.`,
+              "Empezó la gestión",
+              "Consulta las entidades y registra lo que respondan.",
               pasa(1)
             )
           )}
           {pedir}
         </>
       )
-    if (s.etapa === 1)
+    if (s.etapa === 1) {
+      const lista = s.entidades ?? []
+      const respondieron = lista.every((x) => x.estado !== "Esperando")
       return (
         <>
-          {abrir("banco", "Registrar respuesta del banco", false)}
+          {opcionesCredito.length > 0 &&
+            abrir("enviar", "Enviar opciones al cliente", false)}
+          {lista.length > 0 &&
+            respondieron &&
+            !opcionesCredito.length &&
+            abrir("ninguna", "Ninguna entidad aprobó", false)}
+          {abrir("consultar", "Consultar una entidad", !!lista.length)}
           {pedir}
         </>
       )
-    if (s.etapa === 2 && s.respuesta) {
-      const r = s.respuesta
-      return (
-        <>
-          {principal("Aprobar y avisar al cliente", () =>
-            guardar(
-              r.aprobado
-                ? { etapa: 3 }
-                : {
-                    cierre: { estado: "Rechazada", motivo: r.motivo ?? "" },
-                  },
-              "Avisó la respuesta al cliente",
-              `Le avisamos a ${s.cliente}.`,
-              {
-                campo: "Decisión",
-                despues: r.aprobado ? "Aprobado" : "No aprobado",
-              }
-            )
-          )}
-          {abrir("banco", "Corregir la respuesta")}
-        </>
-      )
     }
-    if (!s.documentos)
+    if (s.etapa === 2)
       return (
         <>
           {recordar}
           {llega(
-            "el cliente sube los documentos",
-            { documentos: "recibidos" },
-            "Subió los documentos"
+            "el cliente elige una opción",
+            { elegida: 0, etapa: 3 },
+            "Eligió una opción"
           )}
         </>
       )
     return (
       <>
-        {principal("Revisar y enviar al banco", () =>
-          guardar(
-            { documentos: "enviados" },
-            "Revisó los documentos y los envió al banco",
-            "El banco ya tiene los documentos."
-          )
+        {!s.aceptada && (
+          <>
+            {recordar}
+            {llega(
+              "el cliente acepta las condiciones",
+              { aceptada: true },
+              "Aceptó las condiciones"
+            )}
+          </>
         )}
-        {pedir}
+        {s.aceptada &&
+          (compra ? (
+            <Link
+              href={`/ofertas?id=${compra.id}`}
+              className={buttonVariants()}
+            >
+              Ver el cierre de la compra
+            </Link>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Todavía no hay una oferta de {s.cliente} por este inmueble.
+            </p>
+          ))}
+        <Button
+          variant="outline"
+          onClick={() =>
+            guardar(
+              {
+                etapa: 1,
+                elegida: undefined,
+                aceptada: undefined,
+                vence: undefined,
+              },
+              "Volvió a buscar entidad",
+              "Consulta otra entidad o vuelve a enviar las opciones.",
+              pasa(1)
+            )
+          }
+        >
+          Intentar con otra entidad
+        </Button>
       </>
     )
   }
@@ -362,17 +543,18 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
         actions={
           <>
             <Badge variant={estado.variante}>{estado.texto}</Badge>
-            <Link
-              href={`/creditos-seguros/trazabilidad?id=${s.id}`}
-              aria-label="Trazabilidad"
-              title="Trazabilidad"
-              className={buttonVariants({
-                variant: "outline",
-                size: "icon-sm",
-              })}
-            >
-              <History aria-hidden />
-            </Link>
+            <Tip label="Trazabilidad">
+              <Link
+                href={`/creditos-seguros/trazabilidad?id=${s.id}`}
+                aria-label="Trazabilidad"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon-sm",
+                })}
+              >
+                <History aria-hidden />
+              </Link>
+            </Tip>
           </>
         }
       />
@@ -385,9 +567,16 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
             <Filas
               filas={[
                 ["Cliente", s.cliente],
-                [seguro ? "Seguro" : "Banco", s.producto],
+                [seguro ? "Seguro" : "Tipo", s.producto],
                 ["Inmueble", s.inmueble],
                 [seguro ? "Valor asegurado" : "Monto", pesos(s.valor)],
+                ...(s.ingresos
+                  ? ([["Ingresos mensuales", pesos(s.ingresos)]] as const)
+                  : []),
+                ...(s.plazo ? ([["Plazo", s.plazo]] as const) : []),
+                ...(seguro
+                  ? []
+                  : ([["Prefiere", s.prefiere ?? "Cualquiera"]] as const)),
               ]}
             />
           </Card>
@@ -402,6 +591,11 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
                     : "Pendiente del cliente"}
               </h2>
               <p>{s.cierre?.motivo ?? s.falta?.texto}</p>
+              {!!s.puedes && (
+                <p>
+                  Puede pedir hasta <b>{pesos(s.puedes)}</b>.
+                </p>
+              )}
             </Card>
           )}
 
@@ -425,21 +619,84 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
             </Card>
           )}
 
-          {s.respuesta && (
-            <Card className="gap-3 p-5">
-              <h2 className="text-[22px]">Respuesta del banco</h2>
+          {s.rechazo && (
+            <Card className="gap-3 border-l-[6px] border-primary p-5">
+              <h2 className="text-[22px]">Documento con 2 rechazos</h2>
+              <p>
+                La validación rechazó 2 veces el{" "}
+                {s.rechazo.documento.toLowerCase()}.
+              </p>
               <Filas
-                filas={[
-                  [
-                    "Decisión",
-                    s.respuesta.aprobado ? "Aprobado" : "No aprobado",
-                  ],
-                  ...(s.respuesta.puedes
-                    ? ([["Sí le prestan", pesos(s.respuesta.puedes)]] as const)
-                    : []),
-                ]}
+                filas={s.rechazo.intentos.map(
+                  (x, i) => [`Intento ${i + 1}`, x] as const
+                )}
               />
-              {s.respuesta.motivo && <p>{s.respuesta.motivo}</p>}
+            </Card>
+          )}
+
+          {!!s.entidades?.length && (
+            <Card className="gap-3 p-5">
+              <h2 className="text-[22px]">Entidades consultadas</h2>
+              <ul className="flex flex-col divide-y">
+                {s.entidades.map((x, i) => (
+                  <li
+                    key={x.nombre}
+                    className="flex flex-wrap items-center gap-3 py-3"
+                  >
+                    <div className="min-w-0 flex-1 basis-56">
+                      <b className="block">
+                        {x.nombre}
+                        {x === credito && " · elegida"}
+                      </b>
+                      <span className="text-muted-foreground">
+                        {x.estado === "Aprobó"
+                          ? `${pesos(x.monto!)} · ${x.tasa!.toLocaleString("es-CO")} % E. A. · ${x.plazo}`
+                          : (x.motivo ?? "Falta su respuesta")}
+                      </span>
+                      {x.estado === "Aprobó" && (
+                        <span className="block text-muted-foreground">
+                          Cuota de {pesos(x.cuota!)}
+                          {!!s.ingresos &&
+                            ` · ${Math.round((x.cuota! / s.ingresos) * 100)} % de sus ingresos${x.cuota! > s.ingresos * LIMITE_CUOTA ? ", pasa del 30 %" : ""}`}
+                        </span>
+                      )}
+                    </div>
+                    <Badge
+                      variant={
+                        x.estado === "Aprobó"
+                          ? "success"
+                          : x.estado === "Esperando"
+                            ? "info"
+                            : "secondary"
+                      }
+                    >
+                      {x.estado}
+                    </Badge>
+                    {gestiona && !terminada && s.etapa === 1 && !s.falta && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Registrar la respuesta de ${x.nombre}`}
+                        onClick={() => {
+                          setCual(i)
+                          setVentana("entidad")
+                        }}
+                      >
+                        {x.estado === "Esperando" ? "Registrar" : "Corregir"}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {s.vence && (
+                <p className="text-sm text-muted-foreground">
+                  Las opciones valen hasta el{" "}
+                  {new Date(`${s.vence}T00:00`).toLocaleDateString("es-CO", {
+                    dateStyle: "long",
+                  })}
+                  .
+                </p>
+              )}
             </Card>
           )}
 
@@ -567,44 +824,48 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
                   </Field>
                 </>
               )}
-              {ventana === "banco" && (
+              {ventana === "consultar" && (
+                <Field>
+                  <Label htmlFor="nombre">Entidad</Label>
+                  <Input id="nombre" name="nombre" />
+                </Field>
+              )}
+              {ventana === "entidad" && s.entidades?.[cual] && (
+                <RespuestaEntidad x={s.entidades[cual]} plazo={s.plazo} />
+              )}
+              {ventana === "enviar" && (
+                <>
+                  <Filas
+                    filas={opcionesCredito.map(
+                      (x) =>
+                        [
+                          x.nombre,
+                          `${pesos(x.monto!)} · cuota ${pesos(x.cuota!)}`,
+                        ] as const
+                    )}
+                  />
+                  <Field>
+                    <Label htmlFor="vence">Valen hasta</Label>
+                    <Input
+                      id="vence"
+                      name="vence"
+                      type="date"
+                      defaultValue={s.vence}
+                    />
+                  </Field>
+                </>
+              )}
+              {ventana === "ninguna" && (
                 <>
                   <Field>
-                    <Label htmlFor="decision">Decisión</Label>
-                    <Select
-                      id="decision"
-                      name="decision"
-                      defaultValue={
-                        s.respuesta?.aprobado === false
-                          ? "No aprobado"
-                          : "Aprobado"
-                      }
-                    >
-                      <option>Aprobado</option>
-                      <option>No aprobado</option>
-                    </Select>
-                  </Field>
-                  <Field>
-                    <Label htmlFor="motivo">
-                      Motivo (obligatorio si no se aprobó)
-                    </Label>
-                    <Textarea
-                      id="motivo"
-                      name="motivo"
-                      rows={3}
-                      defaultValue={s.respuesta?.motivo}
-                    />
+                    <Label htmlFor="motivo">Motivo que verá el cliente</Label>
+                    <Textarea id="motivo" name="motivo" rows={3} />
                   </Field>
                   <Field>
                     <Label htmlFor="puedes">
                       Monto que sí le prestan (opcional)
                     </Label>
-                    <Input
-                      id="puedes"
-                      name="puedes"
-                      inputMode="numeric"
-                      defaultValue={s.respuesta?.puedes}
-                    />
+                    <Input id="puedes" name="puedes" inputMode="numeric" />
                   </Field>
                 </>
               )}

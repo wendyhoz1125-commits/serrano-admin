@@ -47,7 +47,6 @@ import {
   OCUPACIONES,
   permisosInmuebles,
   pesos,
-  PODER,
   requisitos,
   segunProceso,
   siguienteCodigo,
@@ -111,10 +110,7 @@ function valores(i?: Inmueble) {
     descripcionEn: i?.descripcionEn ?? "",
     video: i?.video ?? "",
     recorrido: i?.recorrido ?? "",
-    enVenta: i ? i.precioVenta !== undefined : true,
-    enArriendo: i?.precioArriendo !== undefined,
     venta: i?.precioVenta ?? 0,
-    arriendo: i?.precioArriendo ?? 0,
     administracion: i?.administracion ?? 0,
     gravamen: i ? (i.gravamen ?? SIN) : GRAVAMENES[0],
     entidad: i?.entidad ?? "",
@@ -126,13 +122,8 @@ function valores(i?: Inmueble) {
     apellido: "",
     correo: "",
     telefono: "",
-    propio: "Sí" as "Sí" | "No",
-    nombreP: "",
-    apellidoP: "",
     tipoDoc: TIPOS_DOCUMENTO[0],
     documento: "",
-    telefonoP: "",
-    correoP: "",
     nota: i?.nota ?? "",
     observaciones: i?.observaciones ?? "",
     documentos: i?.documentos ?? [],
@@ -181,7 +172,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
   const pasos = [
     "Inmueble",
     "Precio y disponibilidad",
-    existente ? "Propietario y equipo" : "Contacto y propietario",
+    "Propietario y equipo",
     "Documentos y fotos",
     "Revisión",
   ]
@@ -191,7 +182,6 @@ function Formulario({ existente }: { existente?: Inmueble }) {
   const conPiso = apto || d.tipo === "Local comercial" || !!existente?.piso
   const libre = d.gravamen === GRAVAMENES[0] || d.gravamen === SIN
   const arrendado = d.ocupacion === "Arrendado"
-  const propio = d.propio === "Sí"
   const contacto = `${d.nombre} ${d.apellido}`.trim()
   const automatico = `${d.tipo} en ${d.barrio.trim() || "tu barrio"}`
   const titulo = d.titulo.trim() || automatico
@@ -221,13 +211,10 @@ function Formulario({ existente }: { existente?: Inmueble }) {
     const persona = existente
       ? {}
       : {
-          propietario: propio ? contacto : `${d.nombreP} ${d.apellidoP}`.trim(),
-          propietarioDocumento: propio
-            ? undefined
-            : `${d.tipoDoc} ${d.documento}`,
-          propietarioTelefono: propio ? d.telefono : d.telefonoP,
-          propietarioCorreo: (propio ? d.correo : d.correoP) || undefined,
-          contacto: propio ? undefined : `${contacto} · ${d.telefono}`,
+          propietario: contacto,
+          propietarioDocumento: `${d.tipoDoc} ${d.documento}`,
+          propietarioTelefono: d.telefono,
+          propietarioCorreo: d.correo || undefined,
           observaciones: d.observaciones.trim() || undefined,
         }
     return {
@@ -246,8 +233,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       ciudad: d.ciudad as Ciudad,
       zona: d.barrio.trim(),
       direccion: d.direccion.trim(),
-      precioVenta: d.enVenta ? d.venta : undefined,
-      precioArriendo: d.enArriendo ? d.arriendo : undefined,
+      precioVenta: d.venta,
       administracion: d.administracion || undefined,
       areaTotal: numero(d.areaLote) || numero(d.areaConstruida),
       areaConstruida: medida(d.areaConstruida),
@@ -314,30 +300,18 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       if (!existente && d.banos < 1) return "Indica cuántos baños tiene."
     }
     if (p === 1) {
-      if (!d.enVenta && !d.enArriendo)
-        return "Marca en venta, en arriendo o las dos."
-      if (d.enVenta && !d.venta) return "Escribe el precio de venta."
-      if (d.enArriendo && !d.arriendo) return "Escribe el canon mensual."
+      if (!d.venta) return "Escribe el precio de venta."
     }
     if (p === 2 && !existente) {
-      if (d.nombre.trim().length < 2) return "Escribe el nombre de contacto."
+      if (d.nombre.trim().length < 2)
+        return "Escribe el nombre del propietario."
       if (d.apellido.trim().length < 2)
-        return "Escribe el apellido de contacto."
+        return "Escribe el apellido del propietario."
+      if (digitos(d.documento).length < 5)
+        return "Escribe el número de documento."
       if (digitos(d.telefono).length < 7) return "Escribe el teléfono."
-      if (!propio) {
-        if (d.nombreP.trim().length < 2)
-          return "Escribe el nombre del propietario."
-        if (d.apellidoP.trim().length < 2)
-          return "Escribe el apellido del propietario."
-        if (digitos(d.documento).length < 5)
-          return "Escribe el número de documento del propietario."
-        if (digitos(d.telefonoP).length < 7)
-          return "Escribe el teléfono del propietario."
-      }
     }
     if (!existente) {
-      if (p === 3 && !propio && !d.documentos.includes(PODER))
-        return "Sube el poder firmado por el propietario."
       if (p === 4 && !declaro)
         return "Marca la confirmación para crear el inmueble."
     }
@@ -717,35 +691,13 @@ function Formulario({ existente }: { existente?: Inmueble }) {
 
       {paso === 1 && (
         <Bloque titulo="Información financiera y disponibilidad">
-          <div className="flex flex-wrap gap-6">
-            <Casilla
-              label="En venta"
-              checked={d.enVenta}
-              onChange={poner("enVenta")}
-            />
-            <Casilla
-              label="En arriendo"
-              checked={d.enArriendo}
-              onChange={poner("enArriendo")}
-            />
-          </div>
           <div className={rejilla}>
-            {d.enVenta && (
-              <Dinero
-                id="venta"
-                label="Precio de venta"
-                value={d.venta}
-                onChange={poner("venta")}
-              />
-            )}
-            {d.enArriendo && (
-              <Dinero
-                id="arriendo"
-                label="Canon mensual"
-                value={d.arriendo}
-                onChange={poner("arriendo")}
-              />
-            )}
+            <Dinero
+              id="venta"
+              label="Precio de venta"
+              value={d.venta}
+              onChange={poner("venta")}
+            />
             <Dinero
               id="administracion"
               label="Administración mensual"
@@ -760,20 +712,16 @@ function Formulario({ existente }: { existente?: Inmueble }) {
               opciones={conActual(GRAVAMENES, d.gravamen)}
               onChange={poner("gravamen")}
             />
-            {d.enVenta && (
-              <>
-                <Calculado
-                  label="Gastos notariales, 0,27 %"
-                  valor={d.venta ? pesos(Math.round(d.venta * 0.0027)) : "—"}
-                  ayuda="La mitad del total; la otra la paga el comprador."
-                />
-                <Calculado
-                  label="Retención en la fuente, 1 %"
-                  valor={d.venta ? pesos(Math.round(d.venta * 0.01)) : "—"}
-                  ayuda="La paga el vendedor."
-                />
-              </>
-            )}
+            <Calculado
+              label="Gastos notariales, 0,27 %"
+              valor={d.venta ? pesos(Math.round(d.venta * 0.0027)) : "—"}
+              ayuda="La mitad del total; la otra la paga el comprador."
+            />
+            <Calculado
+              label="Retención en la fuente, 1 %"
+              valor={d.venta ? pesos(Math.round(d.venta * 0.01)) : "—"}
+              ayuda="La paga el vendedor."
+            />
             {!libre && (
               <>
                 <Texto
@@ -835,8 +783,8 @@ function Formulario({ existente }: { existente?: Inmueble }) {
             </Bloque>
           ) : (
             <Bloque
-              titulo="Contacto y propietario"
-              nota="Con estos datos se contacta durante la revisión."
+              titulo="Propietario"
+              nota="Solo publica el dueño: es quien firma el contrato."
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Texto
@@ -850,6 +798,20 @@ function Formulario({ existente }: { existente?: Inmueble }) {
                   label="Apellido"
                   value={d.apellido}
                   onChange={poner("apellido")}
+                />
+                <Lista
+                  id="tipoDoc"
+                  label="Tipo de documento"
+                  value={d.tipoDoc}
+                  opciones={TIPOS_DOCUMENTO}
+                  onChange={poner("tipoDoc")}
+                />
+                <Texto
+                  id="documento"
+                  label="Número de documento"
+                  inputMode="numeric"
+                  value={d.documento}
+                  onChange={(v) => poner("documento")(digitos(v))}
                 />
                 <Texto
                   id="correo"
@@ -866,61 +828,6 @@ function Formulario({ existente }: { existente?: Inmueble }) {
                   onChange={poner("telefono")}
                 />
               </div>
-              <Segmentado
-                label="¿El inmueble está a nombre de esta persona?"
-                value={d.propio}
-                opciones={SI_NO}
-                onChange={poner("propio")}
-              />
-              {!propio && (
-                <>
-                  <Nota titulo="Se necesitan los datos del propietario y un poder">
-                    El poder se sube en el paso de documentos.
-                  </Nota>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Texto
-                      id="nombreP"
-                      label="Nombre del propietario"
-                      value={d.nombreP}
-                      onChange={poner("nombreP")}
-                    />
-                    <Texto
-                      id="apellidoP"
-                      label="Apellido del propietario"
-                      value={d.apellidoP}
-                      onChange={poner("apellidoP")}
-                    />
-                    <Lista
-                      id="tipoDoc"
-                      label="Tipo de documento"
-                      value={d.tipoDoc}
-                      opciones={TIPOS_DOCUMENTO}
-                      onChange={poner("tipoDoc")}
-                    />
-                    <Texto
-                      id="documento"
-                      label="Número de documento"
-                      inputMode="numeric"
-                      value={d.documento}
-                      onChange={(v) => poner("documento")(digitos(v))}
-                    />
-                    <Texto
-                      id="telefonoP"
-                      label="Teléfono del propietario"
-                      type="tel"
-                      value={d.telefonoP}
-                      onChange={poner("telefonoP")}
-                    />
-                    <Texto
-                      id="correoP"
-                      label="Correo del propietario (opcional)"
-                      type="email"
-                      value={d.correoP}
-                      onChange={poner("correoP")}
-                    />
-                  </div>
-                </>
-              )}
               <Parrafo
                 id="observaciones"
                 label="Observaciones (opcional)"
@@ -966,11 +873,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
           nota="Los documentos sirven para comprobar que se puede vender. Las fotografías son opcionales."
         >
           <Documentos
-            lista={
-              propio
-                ? documentos
-                : [...documentos, [PODER, "Obligatorio · PDF o foto"] as const]
-            }
+            lista={documentos}
             subidos={d.documentos}
             onSubir={(n) =>
               poner("documentos")([...new Set([...d.documentos, n])])
@@ -1017,8 +920,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
             paso={1}
             onEditar={ir}
             datos={[
-              ["Precio de venta", d.enVenta ? pesos(d.venta) : "—"],
-              ["Canon mensual", d.enArriendo ? pesos(d.arriendo) : "—"],
+              ["Precio de venta", pesos(d.venta)],
               ["Administración", pesos(d.administracion)],
               ["Situación", d.gravamen],
               ["Ocupación", d.ocupacion],

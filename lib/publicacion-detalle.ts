@@ -14,7 +14,7 @@ export function detalleDe(p: Publicacion): Inmueble {
   const n = Number(p.id.slice(3)) || 1
   const lote = p.tipo === "Lote"
   const apto = p.tipo === "Apartamento"
-  const vivienda = apto || p.tipo === "Casa" || p.tipo === "Finca"
+  const vivienda = apto || p.tipo === "Casa"
   const area = lote ? 150 + n * 20 : apto ? 50 + n * 9 : 110 + n * 14
   const barrio = BARRIOS[p.ciudad] ?? "Centro"
   const nombre = p.cliente.toLowerCase().normalize("NFD")

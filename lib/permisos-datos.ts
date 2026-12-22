@@ -41,11 +41,11 @@ export const GRUPOS: Grupo[] = [
       ["ver-solo-sus-publicaciones", "Puede ver solo sus publicaciones"],
       [
         "aprobar-o-devolver-cualquier-publicacion",
-        "Puede aprobar o devolver cualquier publicación",
+        "Puede resolver cualquier excepción",
       ],
       [
         "aprobar-o-devolver-solo-sus-publicaciones",
-        "Puede aprobar o devolver solo sus publicaciones",
+        "Puede resolver solo sus excepciones",
       ],
       [
         "modificar-cualquier-publicacion",

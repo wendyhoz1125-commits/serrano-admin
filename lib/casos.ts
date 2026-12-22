@@ -9,13 +9,29 @@ export type Caso = { id: string; asesor: string }
 
 /* ---------- Publicaciones ---------- */
 
+/* La plataforma valida, manda a firmar y publica sola. */
 export type EstadoPublicacion =
-  | "En revisión"
-  | "Cambios solicitados"
-  | "Firma de contrato"
-  | "Agenda fotos"
-  | "Publicada"
-  | "Rechazada"
+  "Validación" | "Ajustes" | "Contrato" | "Publicado" | "Rechazado"
+
+/** Lo que la validación no pudo resolver sola y atiende el equipo. */
+export type Excepcion = {
+  tipo: "documento" | "matricula" | "embargo" | "identidad"
+  /** Intentos o hallazgos: qué se revisó y qué pasó. */
+  detalle: [que: string, resultado: string][]
+  /** Documento con problema. */
+  documento?: string
+  /** Lo que escribió el propietario. */
+  mensaje?: string
+  /** Matrícula repetida: la publicación que ya está en línea. */
+  otra?: {
+    codigo: string
+    titulo: string
+    cliente: string
+    precio: number
+    desde: string
+  }
+  matricula?: string
+}
 
 export type Publicacion = Caso & {
   titulo: string
@@ -27,20 +43,29 @@ export type Publicacion = Caso & {
   horas: number
   foto: number
   estado: EstadoPublicacion
-  /** Lo que se le escribió al propietario. */
+  excepcion?: Excepcion
+  /** La identidad no se pudo comprobar: no puede firmar. */
+  bloqueada?: boolean
+  /** Lo que ve el propietario. */
   mensaje?: string
   /** Solo la ve el equipo. */
   nota?: string
-  /** Contrato firmado; `datos` es el PDF guardado en el navegador. */
-  firma?: { nombre: string; fecha: string; datos?: string }
-  /** Cita de fotografía profesional y lo que se tomó en ella. */
-  sesion?: { fecha: string; hora: string; fotografo: string; fotos?: Foto[] }
+  firma?: { nombre: string; fecha: string }
+  /** Pidió fotografía profesional; no detiene la publicación. */
+  pideFotos?: boolean
+  /** Cita de fotografía y lo que se tomó en ella. */
+  sesion?: {
+    fecha: string
+    hora: string
+    fotografo: string
+    fotos?: Foto[]
+    /** Las fotos ya están en la publicación. */
+    lista?: boolean
+  }
   historial?: Evento[]
-  /** Código del inmueble creado al pasarla al inventario. */
+  /** Código del inmueble creado al publicarse. */
   inmueble?: string
-  /** Revisión de cada documento; sin entrada, está por revisar. */
-  documentos?: Record<string, RevisionDocumento>
-  /** Texto propio de esta publicación; sin él se usa el general. */
+  /** El contrato que se envió a firmar. */
   contrato?: string
 }
 
@@ -50,186 +75,96 @@ const pub = (
   titulo: string,
   tipo: string,
   ciudad: string,
-  precio: number,
+  millones: number,
   cliente: string,
   cuando: string,
   horas: number,
   foto: number,
-  estado: EstadoPublicacion = "En revisión"
+  estado: EstadoPublicacion,
+  extra: Partial<Publicacion> = {}
 ): Publicacion => ({
   id,
   asesor,
   titulo,
   tipo,
   ciudad,
-  precio,
+  precio: millones * 1e6,
   cliente,
   cuando,
   horas,
   foto,
   estado,
+  ...extra,
 })
 
 const enDosDias = () =>
   new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("sv-SE")
 
-const ejemploFotos: Publicacion = {
-  ...pub(
-    "PB-12",
-    "dr",
-    "Apartamento Altos de Cañaveral",
-    "Apartamento",
-    "Floridablanca",
-    390_000_000,
-    "Julián Pardo",
-    "hace 5 días",
-    120,
-    2,
-    "Agenda fotos"
-  ),
-  sesion: { fecha: enDosDias(), hora: "10:00", fotografo: "ic" },
-}
-
+const DIA = 24
+// prettier-ignore
 export const publicaciones = crearAlmacen<Publicacion[]>(
-  "serrano-admin:publicaciones",
+  "serrano-admin:publicaciones-2",
   [
-    pub(
-      "PB-01",
-      "pr",
-      "Casa Lagos del Cacique",
-      "Casa",
-      "Bucaramanga",
-      980_000_000,
-      "Camila Rodríguez",
-      "hace 2 días",
-      48,
-      1
-    ),
-    pub(
-      "PB-02",
-      "dr",
-      "Apto Cabecera",
-      "Apartamento",
-      "Bucaramanga",
-      420_000_000,
-      "Julián Pardo",
-      "hace 1 día",
-      24,
-      2
-    ),
-    pub(
-      "PB-03",
-      "pr",
-      "Lote Piedecuesta",
-      "Lote",
-      "Piedecuesta",
-      310_000_000,
-      "Marta Gómez",
-      "hace 5 horas",
-      5,
-      3
-    ),
-    pub(
-      "PB-04",
-      "dr",
-      "Apartaestudio Sotomayor",
-      "Apartamento",
-      "Bucaramanga",
-      185_000_000,
-      "Ana Torres",
-      "hace 4 horas",
-      4,
-      5
-    ),
-    pub(
-      "PB-05",
-      "pr",
-      "Local Cañaveral",
-      "Local comercial",
-      "Floridablanca",
-      360_000_000,
-      "Luis Prada",
-      "hace 3 horas",
-      3,
-      2
-    ),
-    pub(
-      "PB-06",
-      "dr",
-      "Bodega Girón",
-      "Bodega",
-      "Girón",
-      540_000_000,
-      "Sofía Ardila",
-      "hace 1 hora",
-      1,
-      3
-    ),
-    pub(
-      "PB-07",
-      "dr",
-      "Finca Mesa de los Santos",
-      "Finca",
-      "Piedecuesta",
-      690_000_000,
-      "Elena Cruz",
-      "hace 2 días",
-      30,
-      4
-    ),
-    pub(
-      "PB-08",
-      "dr",
-      "Reserva de Piedecuesta",
-      "Proyecto",
-      "Piedecuesta",
-      385_000_000,
-      "Constructora Altos",
-      "hace 3 días",
-      72,
-      5,
-      "Cambios solicitados"
-    ),
-    pub(
-      "PB-09",
-      "pr",
-      "Oficina Sotomayor",
-      "Oficina",
-      "Bucaramanga",
-      260_000_000,
-      "Marta Gómez",
-      "hace 6 días",
-      144,
-      1,
-      "Cambios solicitados"
-    ),
-    pub(
-      "PB-10",
-      "dr",
-      "Casa pie de cuesta",
-      "Casa",
-      "Piedecuesta",
-      760_000_000,
-      "Andrés Vargas",
-      "hace 4 días",
-      96,
-      4,
-      "Firma de contrato"
-    ),
-    pub(
-      "PB-11",
-      "dr",
-      "Casa Terrazas de Ruitoque",
-      "Casa",
-      "Floridablanca",
-      1_250_000_000,
-      "Camila Rodríguez",
-      "hace 18 días",
-      432,
-      4,
-      "Publicada"
-    ),
-    ejemploFotos,
+    pub("PB-01", "pr", "Casa Pan de Azúcar", "Casa", "Bucaramanga", 980, "Camila Rodríguez", "hace 2 días", 2 * DIA, 1, "Rechazado", {
+      mensaje: "El certificado tiene un embargo vigente.",
+      excepcion: {
+        tipo: "embargo",
+        documento: "Certificado de tradición y libertad",
+        detalle: [["Certificado de tradición y libertad", "Anotación 14: embargo ejecutivo"]],
+        mensaje: "El embargo se canceló la semana pasada. ¿Qué debo enviar?",
+      },
+    }),
+    pub("PB-02", "dr", "Apto Real de Minas", "Apartamento", "Bucaramanga", 420, "Jorge Pardo", "hace 1 día", DIA, 2, "Ajustes", {
+      mensaje: "Cédula del propietario: la foto está cortada por un lado.",
+      excepcion: {
+        tipo: "documento",
+        documento: "Cédula del propietario",
+        detalle: [
+          ["Intento 1", "No se lee el número"],
+          ["Intento 2", "La foto está cortada por un lado"],
+        ],
+      },
+    }),
+    pub("PB-03", "dr", "Lote Ruitoque Bajo", "Lote", "Piedecuesta", 325, "Julián Pardo", "hace 5 horas", 5, 3, "Validación", {
+      excepcion: {
+        tipo: "matricula",
+        matricula: "300-218455",
+        detalle: [],
+        otra: {
+          codigo: "SR-0127",
+          titulo: "Lote Piedecuesta",
+          cliente: "Marta Gómez",
+          precio: 310e6,
+          desde: "12 de octubre",
+        },
+      },
+    }),
+    pub("PB-04", "dr", "Casa en Lagos II", "Casa", "Bucaramanga", 560, "Andrés Vargas", "hace 1 día", DIA, 5, "Contrato", {
+      excepcion: {
+        tipo: "identidad",
+        detalle: [
+          ["Intento 1", "El rostro no coincide"],
+          ["Intento 2", "Documento con reflejo"],
+          ["Intento 3", "Documento con reflejo"],
+        ],
+      },
+    }),
+    pub("PB-05", "pr", "Local Cañaveral", "Local comercial", "Floridablanca", 360, "Luis Prada", "hace 1 hora", 1, 2, "Validación"),
+    pub("PB-06", "dr", "Casa San Juan de Girón", "Casa", "Girón", 735, "Camila Rodríguez", "hace 3 días", 3 * DIA, 4, "Ajustes", {
+      mensaje: "Recibo de impuesto predial: es del año pasado. Sube el de este año.",
+    }),
+    pub("PB-07", "dr", "Casa en Pie de Cuesta", "Casa", "Piedecuesta", 640, "Camila Rodríguez", "hace 4 días", 4 * DIA, 4, "Contrato"),
+    pub("PB-08", "dr", "Reserva de Piedecuesta", "Proyecto", "Piedecuesta", 345, "Constructora Prisma", "hace 2 meses", 60 * DIA, 5, "Publicado"),
+    pub("PB-09", "pr", "Oficina Sotomayor", "Oficina", "Bucaramanga", 260, "Jorge Pardo", "hace 3 meses", 90 * DIA, 1, "Publicado", { inmueble: "SR-0119" }),
+    pub("PB-10", "pr", "Casa Lagos del Cacique", "Casa", "Bucaramanga", 980, "Rodrigo Mantilla", "hace 2 meses", 60 * DIA, 1, "Publicado", { inmueble: "SR-0142" }),
+    pub("PB-11", "dr", "Casa Terrazas de Ruitoque", "Casa", "Floridablanca", 1250, "Camila Rodríguez", "hace 6 meses", 180 * DIA, 4, "Publicado", { inmueble: "SR-0131" }),
+    pub("PB-12", "dr", "Apartamento Altos de Cañaveral", "Apartamento", "Floridablanca", 390, "Jorge Pardo", "hace 5 días", 5 * DIA, 2, "Publicado", {
+      inmueble: "SR-0144",
+      pideFotos: true,
+      sesion: { fecha: enDosDias(), hora: "10:00", fotografo: "ic" },
+    }),
+    pub("PB-13", "dr", "Casa Altos del Jardín", "Casa", "Floridablanca", 620, "Camila Rodríguez", "hace 2 meses", 60 * DIA, 3, "Publicado", { inmueble: "SR-0145" }),
+    pub("PB-14", "dr", "Apto Cabecera", "Apartamento", "Bucaramanga", 420, "Jorge Pardo", "hace 2 meses", 60 * DIA, 2, "Publicado", { inmueble: "SR-0138" }),
   ]
 )
 
@@ -246,8 +181,6 @@ export type Evento = {
   ejemplo?: boolean
 }
 
-export type RevisionDocumento = { aprobado: boolean; motivo?: string }
-
 export const documentosDe = (p: Publicacion): string[] =>
   p.tipo === "Proyecto"
     ? [...DOCS_PROYECTO, ...DOCS_CONSTRUCTORA].map(([nombre]) => nombre)
@@ -263,61 +196,83 @@ export const ETAPAS_OFERTA = [
   "Entrega de escrituras",
 ] as const
 
-export type DocumentoOferta = "promesa" | "promesaFirmada" | "escritura"
+export type Parte = "comprador" | "vendedor"
+export type Pago = "contado" | "credito" | "mixto"
+export type DocumentoOferta = "promesa" | "escritura" | "soporte"
 
-export type TipoRespuesta =
-  | "vendedor-acepta"
-  | "vendedor-rechaza"
-  | "comprador-acepta"
-  | "comprador-retira"
-  | "apartado"
-  | "comprador-firma"
-  | "vendedor-firma"
-  | "saldo"
-  | "comprador-otra-fecha"
-  | "vendedor-otra-fecha"
+export type Contraoferta = {
+  de: Parte
+  valor: number
+  pago?: Pago
+  escrituras: string
+  mensaje?: string
+}
+
+/** Quién paga qué. Obligatoria: sin ella no avanza el cierre. */
+export type Liquidacion = {
+  version: number
+  estado: "Por validar" | "Por aceptar" | "Aceptada"
+  /** Fracción del valor; sin dato, la mínima de Serrano. */
+  comision?: number
+  hipoteca?: number
+  nota?: string
+  acepta?: { comprador?: boolean; vendedor?: boolean }
+  /** Ajuste que pidió una de las partes. */
+  comentario?: { de: Parte; texto: string }
+}
+
+export type Desistimiento = {
+  de: Parte
+  motivo: string
+  /** Crédito negado, problema legal o documento falso. */
+  ajena?: boolean
+  estado: "En revisión" | "Área legal"
+}
 
 export type Oferta = Caso & {
-  /** Firmas de la promesa que el asesor ya verificó. */
-  firmas?: { comprador?: boolean; vendedor?: boolean }
-  /** Lo que respondió una parte y el asesor aún no le pasa a la otra. */
-  respuesta?: { tipo: TipoRespuesta; mensaje?: string; correccion?: string }
-  documentos?: Partial<
-    Record<
-      DocumentoOferta,
-      /* `datos`: PDF adjunto. `texto`: escrito en la plataforma. */
-      { nombre: string; fecha: string; datos?: string; texto?: string }
-    >
-  >
   inmueble: string
   ciudad: string
   precio: number
   comprador: string
   vendedor: string
   valor: number
+  /** Unidad de un proyecto: separación, contrato y cuotas. */
+  proyecto?: boolean
   /** Posición en ETAPAS_OFERTA. */
   etapa: number
-  cierre?: "Rechazada" | "Retirada" | "Vencida" | "Entregada"
-  /* Lo que envió el comprador desde la plataforma de clientes. */
-  pago?: "contado" | "credito" | "mixto"
+  cuando?: string
+  /** Días que vale la oferta. */
+  vigencia?: number
+  /** Otra oferta fue aceptada y todavía no paga el 1 %. */
+  espera?: boolean
+  cierre?: "Rechazada" | "Retirada" | "Vencida" | "Desistida" | "Vendida"
+  pago?: Pago
   financia?: number
   escrituras?: string
   mensaje?: string
-  /* Le llega al comprador solo cuando el asesor la revisa. */
-  contra?: {
-    valor: number
-    escrituras: string
-    mensaje?: string
-    revisada?: boolean
-    /** Lo que el asesor pidió corregir antes de enviarla. */
-    correccion?: string
-  }
-  /** Lo que el asesor le pidió corregir al comprador. */
-  correccion?: string
-  /* Pasos que coordina el asesor. */
-  promesaEnviada?: boolean
+  nota?: string
+  /** La última es la que está sobre la mesa. */
+  contras?: Contraoferta[]
+  firmas?: { comprador?: boolean; vendedor?: boolean }
+  /** La pasarela aprobó el 10 %. */
+  promesaPagada?: boolean
+  liquidacion?: Liquidacion
   cita?: { notaria: string; fecha: string; hora: string }
+  /** Solo se reprograma una vez. */
+  reprogramada?: boolean
   saldoPagado?: boolean
+  escriturasFirmadas?: boolean
+  registro?: "Devuelto" | "Registrada"
+  /** El banco le giró al vendedor. */
+  desembolsado?: boolean
+  desistimiento?: Desistimiento
+  documentos?: Partial<
+    Record<
+      DocumentoOferta,
+      /* `datos`: PDF adjunto. `texto`: generado por la plataforma. */
+      { nombre: string; fecha: string; datos?: string; texto?: string }
+    >
+  >
   historial?: Evento[]
 }
 
@@ -330,7 +285,8 @@ const oferta = (
   comprador: string,
   vendedor: string,
   valor: number,
-  etapa: number
+  etapa: number,
+  extra: Partial<Oferta> = {}
 ): Oferta => ({
   id: `OF-${String(n).padStart(2, "0")}`,
   asesor,
@@ -341,283 +297,106 @@ const oferta = (
   vendedor,
   valor: valor * 1e6,
   etapa,
+  ...extra,
 })
 
-export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas", [
-  oferta(
-    1,
-    "dr",
-    "Casa Terrazas de Ruitoque",
-    "Floridablanca",
-    1250,
-    "Sofía Ardila",
-    "Camila Rodríguez",
-    1180,
-    2
-  ),
-  oferta(
-    2,
-    "pr",
-    "Reserva de Piedecuesta · Apto 801",
-    "Piedecuesta",
-    390,
-    "Luis Prada",
-    "Constructora Altos",
-    385,
-    3
-  ),
-  oferta(
-    3,
-    "dr",
-    "Apto Cabecera",
-    "Bucaramanga",
-    420,
-    "Ana Torres",
-    "Julián Pardo",
-    410,
-    1
-  ),
-  oferta(
-    4,
-    "pr",
-    "Casa Lagos del Cacique",
-    "Bucaramanga",
-    980,
-    "Mateo Ríos",
-    "Camila Rodríguez",
-    980,
-    4
-  ),
-  oferta(
-    5,
-    "dr",
-    "Lote Piedecuesta",
-    "Piedecuesta",
-    310,
-    "Elena Cruz",
-    "Marta Gómez",
-    295,
-    0
-  ),
-  oferta(
-    6,
-    "dr",
-    "Local Cañaveral",
-    "Floridablanca",
-    360,
-    "Iván Rojas",
-    "Luis Prada",
-    340,
-    0
-  ),
-  oferta(
-    7,
-    "pr",
-    "Apartaestudio Sotomayor",
-    "Bucaramanga",
-    185,
-    "Nora Díaz",
-    "Ana Torres",
-    180,
-    0
-  ),
-  oferta(
-    8,
-    "pr",
-    "Oficina Sotomayor",
-    "Bucaramanga",
-    260,
-    "Pedro Gil",
-    "Marta Gómez",
-    250,
-    1
-  ),
-  oferta(
-    9,
-    "dr",
-    "Bodega Girón",
-    "Girón",
-    540,
-    "Comercial Andes",
-    "Sofía Ardila",
-    525,
-    2
-  ),
-  oferta(
-    10,
-    "pr",
-    "Finca Mesa de los Santos",
-    "Piedecuesta",
-    690,
-    "Rosa León",
-    "Elena Cruz",
-    660,
-    2
-  ),
-  oferta(
-    11,
-    "pr",
-    "Casa pie de cuesta",
-    "Piedecuesta",
-    760,
-    "Jorge Ruiz",
-    "Andrés Vargas",
-    745,
-    3
-  ),
-  oferta(
-    12,
-    "dr",
-    "Apto Ruitoque Alto",
-    "Floridablanca",
-    480,
-    "Lucía Mora",
-    "Julián Pardo",
-    470,
-    4
-  ),
-  {
-    ...oferta(
-      13,
-      "dr",
-      "Apto Cabecera",
-      "Bucaramanga",
-      420,
-      "Carlos Peña",
-      "Julián Pardo",
-      400,
-      0
-    ),
+const AMBAS = { comprador: true, vendedor: true }
+
+// prettier-ignore
+export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas-2", [
+  oferta(1, "dr", "Casa Terrazas de Ruitoque", "Floridablanca", 1250, "Mariana Torres", "Camila Rodríguez", 1200, 2, {
+    cuando: "aceptada hace 2 días",
+    pago: "mixto",
+    financia: 700e6,
+  }),
+  oferta(2, "dr", "Casa Terrazas de Ruitoque", "Floridablanca", 1250, "Andrés Martínez", "Camila Rodríguez", 1180, 1, {
+    espera: true,
+    pago: "contado",
+    mensaje: "Me interesa mucho. ¿Podemos cerrar este mes?",
+  }),
+  oferta(3, "dr", "Casa Terrazas de Ruitoque", "Floridablanca", 1250, "Natalia Ortiz", "Camila Rodríguez", 1120, 1, { cierre: "Rechazada" }),
+  oferta(4, "dr", "Casa Altos del Jardín", "Floridablanca", 620, "Ricardo Salas", "Camila Rodríguez", 605, 3, {
+    pago: "contado",
+    firmas: { comprador: true },
+  }),
+  oferta(5, "dr", "Reserva de Piedecuesta · Torre 1, apto 903", "Piedecuesta", 472, "Felipe Ortiz", "Constructora Prisma", 468, 3, {
+    proyecto: true,
+    pago: "mixto",
+    financia: 327e6,
+    firmas: { comprador: true },
+  }),
+  oferta(6, "dr", "Apto Cabecera", "Bucaramanga", 420, "Ana Torres", "Jorge Pardo", 410, 1, {
+    cuando: "hace 2 días",
+    vigencia: 5,
+    pago: "mixto",
+    financia: 260e6,
+    escrituras: "En 45 días",
+    mensaje:
+      "Me interesa mucho el apartamento. Ya tengo preaprobado el crédito y puedo firmar la promesa esta misma semana.",
+  }),
+  oferta(7, "dr", "Apto Cabecera", "Bucaramanga", 420, "Carlos Peña", "Jorge Pardo", 400, 0, {
+    cuando: "hace 1 día",
+    vigencia: 7,
     pago: "contado",
     escrituras: "En 30 días",
     mensaje: "Puedo pagar de contado y firmar pronto.",
-  },
-  {
-    ...oferta(
-      14,
-      "dr",
-      "Apto Cabecera",
-      "Bucaramanga",
-      420,
-      "Laura Vega",
-      "Julián Pardo",
-      415,
-      0
-    ),
-    pago: "credito",
-    escrituras: "En 90 días",
-  },
-  {
-    ...oferta(
-      15,
-      "dr",
-      "Casa Terrazas de Ruitoque",
-      "Floridablanca",
-      1250,
-      "Andrés Martínez",
-      "Camila Rodríguez",
-      1120,
-      1
-    ),
-    cierre: "Rechazada",
-  },
-  {
-    ...oferta(
-      16,
-      "dr",
-      "Lote Piedecuesta",
-      "Piedecuesta",
-      310,
-      "Felipe Duarte",
-      "Marta Gómez",
-      300,
-      1
-    ),
+  }),
+  oferta(8, "dr", "Casa Los Cámbulos", "Floridablanca", 890, "Camila Rodríguez", "Gloria Ortega", 850, 4, {
     pago: "mixto",
-  },
-  {
-    ...oferta(
-      17,
-      "dr",
-      "Casa Terrazas de Ruitoque",
-      "Floridablanca",
-      1250,
-      "Sofía Herrera",
-      "Camila Rodríguez",
-      1180,
-      0
-    ),
-    mensaje: "Me interesa mucho. ¿Podemos cerrar este mes?",
-  },
-  {
-    ...oferta(
-      18,
-      "dr",
-      "Casa Terrazas de Ruitoque",
-      "Floridablanca",
-      1250,
-      "Ricardo Silva",
-      "Camila Rodríguez",
-      1150,
-      1
-    ),
-    contra: {
-      valor: 1210e6,
-      escrituras: "En 60 días",
-      mensaje: "Puedo bajar hasta este valor.",
-    },
-  },
-  {
-    ...oferta(
-      19,
-      "dr",
-      "Casa Terrazas de Ruitoque",
-      "Floridablanca",
-      1250,
-      "Paula Contreras",
-      "Camila Rodríguez",
-      1200,
-      2
-    ),
-    respuesta: { tipo: "apartado" },
-  },
-  {
-    ...oferta(
-      20,
-      "dr",
-      "Casa Terrazas de Ruitoque",
-      "Floridablanca",
-      1250,
-      "Diego Ramírez",
-      "Camila Rodríguez",
-      1220,
-      3
-    ),
+    financia: 600e6,
+    contras: [{ de: "vendedor", valor: 875e6, escrituras: "En 60 días" }],
+    firmas: AMBAS,
+    promesaPagada: true,
+    liquidacion: { version: 1, estado: "Por validar" },
+    cita: { notaria: "Notaría Segunda de Floridablanca", fecha: "2026-12-29", hora: "10:00" },
+  }),
+  oferta(9, "pr", "Lote Piedecuesta", "Piedecuesta", 310, "Elena Cruz", "Marta Gómez", 295, 0, {
+    cuando: "hace 2 días",
+    vigencia: 5,
     pago: "mixto",
-  },
-  {
-    ...oferta(
-      21,
-      "dr",
-      "Casa Terrazas de Ruitoque",
-      "Floridablanca",
-      1250,
-      "Natalia Ortiz",
-      "Camila Rodríguez",
-      1240,
-      4
-    ),
+    financia: 180e6,
+  }),
+  oferta(10, "dr", "Apartamento Altos de Cañaveral", "Floridablanca", 390, "Natalia Cruz", "Jorge Pardo", 380, 3, {
     pago: "contado",
-    promesaEnviada: true,
-    documentos: {
-      promesaFirmada: {
-        nombre: "promesa-firmada-ejemplo.pdf",
-        fecha: "1/12/2026",
-        datos:
-          "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA1OTUgODQyXS9Db250ZW50cyA0IDAgUi9SZXNvdXJjZXM8PC9Gb250PDwvRiA1IDAgUj4+Pj4+PgplbmRvYmoKNCAwIG9iago8PC9MZW5ndGggODM+PnN0cmVhbQpCVCAvRiAxNiBUZiA2MCA3NzAgVGQgKFByb21lc2EgZGUgY29tcHJhdmVudGEgZmlybWFkYSAtIGRvY3VtZW50byBkZSBlamVtcGxvKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwvVHlwZS9Gb250L1N1YnR5cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKMDAwMDAwMDIxNiAwMDAwMCBuIAowMDAwMDAwMzQ2IDAwMDAwIG4gCnRyYWlsZXIKPDwvU2l6ZSA2L1Jvb3QgMSAwIFI+PgpzdGFydHhyZWYKNDA5CiUlRU9G",
-      },
-    },
-  },
+    desistimiento: { de: "comprador", motivo: "Encontré otro inmueble.", estado: "En revisión" },
+  }),
+  oferta(11, "pr", "Casa Lagos del Cacique", "Bucaramanga", 980, "Camila Rodríguez", "Rodrigo Mantilla", 950, 2, { cierre: "Vencida" }),
+  oferta(12, "pr", "Casa Lagos del Cacique", "Bucaramanga", 980, "Sofía Ardila", "Rodrigo Mantilla", 940, 1, {
+    cuando: "hace 3 días",
+    vigencia: 7,
+    pago: "credito",
+    contras: [{ de: "vendedor", valor: 965e6, escrituras: "En 60 días", mensaje: "Puedo bajar hasta este valor." }],
+  }),
+  oferta(13, "pr", "Oficina Sotomayor", "Bucaramanga", 260, "Pedro Gil", "Jorge Pardo", 240, 1, {
+    cuando: "hace 4 días",
+    vigencia: 10,
+    pago: "contado",
+    contras: [
+      { de: "vendedor", valor: 255e6, escrituras: "En 30 días" },
+      { de: "comprador", valor: 250e6, escrituras: "En 30 días", mensaje: "Es lo máximo que puedo ofrecer." },
+    ],
+  }),
+  oferta(14, "dr", "Apto Ruitoque Alto", "Floridablanca", 480, "Lucía Mora", "Marta Gómez", 470, 4, {
+    pago: "mixto",
+    financia: 300e6,
+    firmas: AMBAS,
+    promesaPagada: true,
+    liquidacion: { version: 2, estado: "Aceptada", acepta: AMBAS, nota: "Se sumó el pago de la hipoteca.", hipoteca: 40e6 },
+    cita: { notaria: "Notaría Quinta de Bucaramanga", fecha: "2026-12-15", hora: "09:00" },
+    saldoPagado: true,
+    escriturasFirmadas: true,
+  }),
+  oferta(15, "dr", "Casa El Poblado", "Girón", 760, "Rosa León", "Marta Gómez", 745, 4, {
+    cierre: "Vendida",
+    pago: "contado",
+    firmas: AMBAS,
+    promesaPagada: true,
+    liquidacion: { version: 1, estado: "Aceptada", acepta: AMBAS },
+    cita: { notaria: "Notaría Primera de Girón", fecha: "2026-11-10", hora: "11:00" },
+    saldoPagado: true,
+    escriturasFirmadas: true,
+    registro: "Registrada",
+  }),
 ])
 
 /* ---------- Créditos y seguros ---------- */
@@ -625,13 +404,25 @@ export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas", [
 /* Las mismas etapas que ve el cliente en su plataforma. */
 export const ETAPAS_SOLICITUD = {
   seguro: ["Enviada", "Cotizando", "Opciones", "Contratada"],
-  credito: ["Enviada", "Revisión", "Respuesta", "Documentos"],
+  credito: ["Enviada", "Revisión", "Respuesta", "Aceptación"],
+}
+
+/** Lo que respondió cada entidad consultada para un crédito. */
+export type Entidad = {
+  nombre: string
+  estado: "Esperando" | "Aprobó" | "No aprobó"
+  motivo?: string
+  monto?: number
+  /** Efectiva anual, en %. */
+  tasa?: number
+  cuota?: number
+  plazo?: string
 }
 
 export type Solicitud = Caso & {
   clase: "seguro" | "credito"
   cliente: string
-  /** Hogar, Vida… o el banco del crédito. */
+  /** Hogar, Vida… o vivienda usada, nueva… */
   producto: string
   inmueble: string
   valor: number
@@ -641,15 +432,26 @@ export type Solicitud = Caso & {
   cierre?: { estado: "Cerrada" | "Rechazada"; motivo: string }
   /** Lo que se le pidió al cliente; `respondida` cuando ya lo envió. */
   falta?: { texto: string; respondida?: boolean }
+  /** Opción elegida, en `opciones` o en las entidades que aprobaron. */
+  elegida?: number
   /* Seguro */
   opciones?: { aseguradora: string; mensual: number }[]
-  elegida?: number
   confirmada?: boolean
   pagado?: boolean
   poliza?: { numero: string; vigencia: string }
-  /* Crédito: la respuesta del banco, antes de que la vea el cliente. */
-  respuesta?: { aprobado: boolean; motivo?: string; puedes?: number }
-  documentos?: "recibidos" | "enviados"
+  /* Crédito */
+  prefiere?: string
+  ingresos?: number
+  plazo?: string
+  /** Un documento que la IA rechazó 2 veces. */
+  rechazo?: { documento: string; intentos: string[] }
+  entidades?: Entidad[]
+  /** Hasta cuándo valen las opciones, AAAA-MM-DD. */
+  vence?: string
+  aceptada?: boolean
+  desembolsada?: boolean
+  /** Monto al que podría aspirar si nadie aprobó. */
+  puedes?: number
   historial?: Evento[]
 }
 
@@ -681,106 +483,101 @@ const OPCIONES = [
   { aseguradora: "Aseguradora C", mensual: 104000 },
 ]
 
+const aprobo = (
+  nombre: string,
+  monto: number,
+  tasa: number,
+  cuota: number,
+  plazo: string
+): Entidad => ({
+  nombre,
+  estado: "Aprobó",
+  monto: monto * 1e6,
+  tasa,
+  cuota,
+  plazo,
+})
+
+const USADA = "Vivienda usada"
+
+// prettier-ignore
 export const solicitudes = crearAlmacen<Solicitud[]>(
-  "serrano-admin:solicitudes-2",
+  "serrano-admin:solicitudes-3",
   [
-    sol(
-      "SG-1042",
-      "pr",
-      "Camila Rodríguez",
-      "Hogar",
-      "Casa Lagos del Cacique",
-      980,
-      0
-    ),
-    sol("SG-1039", "pr", "Julián Pardo", "Vida", "Apto Cabecera", 420, 1, {
-      falta: { texto: "Dos fotos: fachada y cocina.", respondida: true },
-    }),
-    sol("SG-1036", "dr", "Marta Gómez", "Incendio", "Lote Piedecuesta", 310, 1),
-    sol(
-      "SG-1034",
-      "dr",
-      "Ana Torres",
-      "Hogar",
-      "Apartaestudio Sotomayor",
-      185,
-      2,
-      {
-        opciones: OPCIONES,
-        elegida: 1,
-      }
-    ),
-    sol("SG-1033", "dr", "Luis Prada", "Vida", "Local Cañaveral", 360, 2, {
+    sol("SG-1042", "pr", "Camila Rodríguez", "Hogar", "Casa en Cabecera del Llano", 350, 1),
+    sol("SG-1039", "pr", "Jorge Pardo", "Vida", "Apto Cabecera", 420, 1, { falta: { texto: "Dos fotos: fachada y cocina." } }),
+    sol("SG-1036", "dr", "Marta Gómez", "Incendio", "Lote Piedecuesta", 310, 2, { opciones: OPCIONES }),
+    sol("SG-1034", "dr", "Ana Torres", "Hogar", "Apto Cabecera", 420, 2, { opciones: OPCIONES, elegida: 1 }),
+    sol("SG-1033", "dr", "Luis Prada", "Vida", "Local Cañaveral", 360, 2, { opciones: OPCIONES, elegida: 0, confirmada: true, pagado: true }),
+    sol("SG-1030", "pr", "Andrés Vargas", "Hogar", "Casa en Lagos II", 560, 3, {
       opciones: OPCIONES,
       elegida: 0,
       confirmada: true,
       pagado: true,
+      poliza: { numero: "HG-5582-1930", vigencia: "12 may. 2026 – 12 may. 2027" },
     }),
-    sol(
-      "SG-1030",
-      "pr",
-      "Andrés Vargas",
-      "Hogar",
-      "Casa pie de cuesta",
-      760,
-      3,
-      {
-        opciones: OPCIONES,
-        elegida: 0,
-        confirmada: true,
-        pagado: true,
-        poliza: {
-          numero: "HG-5582-1930",
-          vigencia: "20 nov. 2026 – 20 nov. 2027",
-        },
-      }
-    ),
-    sol(
-      "CR-2051",
-      "pr",
-      "Luis Prada",
-      "Bancolombia",
-      "Reserva de Piedecuesta · Apto 801",
-      270,
-      0
-    ),
-    sol(
-      "CR-2048",
-      "dr",
-      "Sofía Ardila",
-      "Davivienda",
-      "Casa Terrazas de Ruitoque",
-      750,
-      1,
-      {
-        falta: { texto: "Certificado laboral de este mes." },
-      }
-    ),
-    sol("CR-2046", "pr", "Ana Torres", "BBVA", "Apto Cabecera", 260, 2, {
-      respuesta: {
-        aprobado: false,
-        motivo: "Los ingresos no alcanzan para la cuota de este monto.",
-        puedes: 190e6,
-      },
+    sol("CR-2051", "dr", "Felipe Ortiz", "Vivienda nueva", "Reserva de Piedecuesta · Torre 1, apto 903", 327, 0, {
+      cuando: "hace 1 día",
+      prefiere: "Bancolombia",
+      ingresos: 12.5e6,
+      plazo: "20 años",
     }),
-    sol(
-      "CR-2043",
-      "dr",
-      "Elena Cruz",
-      "Fondo Nacional del Ahorro",
-      "Lote Piedecuesta",
-      180,
-      3,
-      {
-        documentos: "recibidos",
-      }
-    ),
+    sol("CR-2050", "pr", "Sofía Ardila", USADA, "Casa en Cabecera del Llano", 280, 1, {
+      prefiere: "Davivienda",
+      ingresos: 9.8e6,
+      plazo: "25 años",
+      entidades: [
+        aprobo("Bancolombia", 280, 11.8, 2_790_000, "25 años"),
+        { nombre: "Davivienda", estado: "No aprobó", motivo: "La cuota supera el 30 % de los ingresos." },
+        { nombre: "Banco de Bogotá", estado: "Esperando" },
+      ],
+    }),
+    sol("CR-2048", "dr", "Ana Torres", USADA, "Apto Cabecera", 260, 1, {
+      ingresos: 8.6e6,
+      plazo: "20 años",
+      falta: { texto: "Ingresos mensuales: el valor no coincide con los extractos." },
+    }),
+    sol("CR-2046", "dr", "Mariana Torres", USADA, "Casa Terrazas de Ruitoque", 700, 2, {
+      ingresos: 26e6,
+      plazo: "20 años",
+      entidades: [
+        aprobo("Davivienda", 700, 11.6, 7_310_000, "20 años"),
+        aprobo("Bancolombia", 650, 11.4, 6_720_000, "20 años"),
+      ],
+      vence: "2027-01-15",
+    }),
+    sol("CR-2043", "pr", "Elena Cruz", "Lote", "Lote Piedecuesta", 180, 0, {
+      ingresos: 7.2e6,
+      plazo: "15 años",
+      rechazo: { documento: "Certificado laboral", intentos: ["No tiene la fecha", "Está cortado por abajo"] },
+    }),
+    sol("CR-2040", "dr", "Camila Rodríguez", USADA, "Casa Los Cámbulos", 600, 3, {
+      cuando: "hace 2 meses",
+      ingresos: 22e6,
+      plazo: "20 años",
+      entidades: [
+        aprobo("Bancolombia", 600, 11.5, 6_230_000, "20 años"),
+        aprobo("BBVA", 560, 11.9, 5_960_000, "20 años"),
+      ],
+      elegida: 0,
+      aceptada: true,
+      vence: "2027-01-15",
+    }),
+    sol("CR-2035", "dr", "Lucía Mora", USADA, "Apto Ruitoque Alto", 300, 3, {
+      cuando: "hace 3 meses",
+      ingresos: 11e6,
+      plazo: "20 años",
+      entidades: [aprobo("Davivienda", 300, 11.6, 3_130_000, "20 años")],
+      elegida: 0,
+      aceptada: true,
+      vence: "2027-01-10",
+    }),
   ]
 )
 
-/** Terminó: se cerró, ya hay póliza o el banco ya tiene todos los documentos. */
+/** Terminó: se cerró, ya hay póliza o el banco ya desembolsó. */
 export const abierta = (s: Solicitud) =>
-  !s.cierre && !s.poliza && s.documentos !== "enviados"
+  !s.cierre && !s.poliza && !s.desembolsada
 
 export const faltanDocumentos = (s: Solicitud) =>
   abierta(s) && !!s.falta && !s.falta.respondida
@@ -810,75 +607,36 @@ const visita = (
   estado: Visita["estado"] = "Confirmada"
 ): Visita => ({ id: `VS-${n}`, asesor, dia, hora, inmueble, cliente, estado })
 
-export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas", [
+// prettier-ignore
+export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-2", [
   {
     id: "FT-PB-12",
     asesor: "dr",
     dia: 2,
     fecha: enDosDias(),
     hora: "10:00 a. m.",
-    inmueble: ejemploFotos.titulo,
-    cliente: ejemploFotos.cliente,
+    inmueble: "Apartamento Altos de Cañaveral",
+    cliente: "Jorge Pardo",
     estado: "Confirmada",
     tipo: "Fotografías",
   },
   visita(1, "dr", 0, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Sofía Ardila"),
-  visita(
-    2,
-    "dr",
-    0,
-    "11:30 a. m.",
-    "Apto Cabecera",
-    "Luis Prada",
-    "Por confirmar"
-  ),
+  visita(2, "dr", 0, "11:30 a. m.", "Apto Cabecera", "Luis Prada", "Por confirmar"),
   visita(3, "pr", 0, "3:00 p. m.", "Reserva de Piedecuesta", "Ana Torres"),
   visita(4, "pr", 0, "4:00 p. m.", "Casa Lagos del Cacique", "Luis Prada"),
-  visita(
-    5,
-    "dr",
-    0,
-    "5:15 p. m.",
-    "Lote Piedecuesta",
-    "Camila Rodríguez",
-    "Por confirmar"
-  ),
+  visita(5, "pr", 0, "5:15 p. m.", "Lote Piedecuesta", "Camila Rodríguez", "Por confirmar"),
   visita(6, "dr", 1, "10:00 a. m.", "Apto Cabecera", "Nora Díaz"),
   visita(7, "pr", 1, "3:00 p. m.", "Lote Piedecuesta", "Elena Cruz"),
-  visita(8, "dr", 1, "4:30 p. m.", "Bodega Girón", "Iván Rojas"),
-  visita(
-    9,
-    "dr",
-    2,
-    "10:30 a. m.",
-    "Casa Lagos del Cacique",
-    "Mateo Ríos",
-    "Por confirmar"
-  ),
+  visita(8, "pr", 1, "4:30 p. m.", "Oficina Sotomayor", "Iván Rojas"),
+  visita(9, "pr", 2, "10:30 a. m.", "Casa Lagos del Cacique", "Mateo Ríos", "Por confirmar"),
   visita(10, "pr", 2, "2:00 p. m.", "Oficina Sotomayor", "Pedro Gil"),
-  visita(11, "dr", 3, "9:00 a. m.", "Local Cañaveral", "Rosa León"),
-  visita(12, "pr", 3, "11:00 a. m.", "Apartaestudio Sotomayor", "Jorge Ruiz"),
-  visita(13, "dr", 3, "4:00 p. m.", "Casa pie de cuesta", "Lucía Mora"),
+  visita(11, "dr", 3, "9:00 a. m.", "Apto Cabecera", "Rosa León"),
+  visita(12, "pr", 3, "11:00 a. m.", "Oficina Sotomayor", "Jorge Ruiz"),
+  visita(13, "dr", 3, "4:00 p. m.", "Casa Terrazas de Ruitoque", "Lucía Mora"),
   visita(14, "pr", 4, "9:00 a. m.", "Reserva de Piedecuesta", "Sofía Ardila"),
-  visita(15, "dr", 4, "3:00 p. m.", "Finca Mesa de los Santos", "Julián Pardo"),
-  visita(
-    16,
-    "pr",
-    5,
-    "10:00 a. m.",
-    "Lote Piedecuesta",
-    "Marta Gómez",
-    "Por confirmar"
-  ),
-  visita(17, "dr", 5, "11:00 a. m.", "Apto Cabecera", "Comercial Andes"),
-  visita(
-    18,
-    "pr",
-    6,
-    "9:00 a. m.",
-    "Casa Terrazas de Ruitoque",
-    "Andrés Vargas"
-  ),
+  visita(15, "pr", 5, "10:00 a. m.", "Lote Piedecuesta", "Andrés Vargas", "Por confirmar"),
+  visita(16, "dr", 5, "11:00 a. m.", "Apto Cabecera", "Marta Gómez"),
+  visita(17, "dr", 6, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Andrés Vargas"),
 ])
 
 /* ---------- Comunes ---------- */

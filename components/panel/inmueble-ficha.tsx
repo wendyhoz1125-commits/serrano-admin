@@ -28,7 +28,6 @@ import {
   insigniaDisponibilidad,
   insigniaSitio,
   inmuebles,
-  negocioDe,
   noSeVe,
   permisosInmuebles,
   pesos,
@@ -197,7 +196,6 @@ function Ficha({ i }: { i: Inmueble }) {
               <Badge variant={insigniaDisponibilidad[i.disponibilidad]}>
                 {i.disponibilidad}
               </Badge>
-              {!nuevo && <Badge variant="secondary">{negocioDe(i)}</Badge>}
               <Badge variant={insigniaSitio[i.sitio]}>{i.sitio}</Badge>
             </p>
           </div>
@@ -279,20 +277,11 @@ function Ficha({ i }: { i: Inmueble }) {
                 <p className="font-heading text-[28px] leading-tight font-semibold">
                   {precioDe(i)}
                 </p>
-                <p className="text-sm text-muted-foreground">
-                  {[
-                    i.precioVenta !== undefined ? "En venta" : "En arriendo",
-                    i.precioVenta !== undefined &&
-                    i.precioArriendo !== undefined
-                      ? `en arriendo ${pesos(i.precioArriendo)} al mes`
-                      : "",
-                    i.administracion
-                      ? `administración ${pesos(i.administracion)} al mes`
-                      : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
+                {i.administracion && (
+                  <p className="text-sm text-muted-foreground">
+                    Administración {pesos(i.administracion)} al mes
+                  </p>
+                )}
               </Seccion>
 
               <Seccion titulo="Publicación">
@@ -392,10 +381,9 @@ function Ficha({ i }: { i: Inmueble }) {
               )}
               {i.publicadoPor && (
                 <p className="text-sm text-muted-foreground">
-                  Entró al inventario desde la publicación que envió{" "}
-                  {i.publicadoPor}.{" "}
+                  Entró solo al inventario al firmar {i.publicadoPor}.{" "}
                   <Link href="/publicaciones" className={enlace}>
-                    Ver la revisión
+                    Ver la publicación
                   </Link>
                 </p>
               )}

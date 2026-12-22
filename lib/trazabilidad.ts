@@ -4,9 +4,7 @@ import {
   reemplazar,
   type Evento,
   type Publicacion,
-  type RevisionDocumento,
 } from "@/lib/casos"
-import { comoHtml, contratoGeneral, llenarContrato } from "@/lib/contrato"
 import { historialDe } from "@/lib/historial-ejemplo"
 import { horaCorta } from "@/lib/sesiones"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
@@ -23,9 +21,6 @@ export const sinEtiquetas = (html: string) =>
     .replace(/&amp;/g, "&")
     .trim()
 
-const revision = (r: RevisionDocumento) =>
-  r.aprobado ? "Aprobado" : `Rechazado (${r.motivo})`
-
 const dia = (fecha: string) =>
   new Date(`${fecha}T00:00`).toLocaleDateString("es-CO", { dateStyle: "long" })
 
@@ -36,37 +31,11 @@ function cambios(a: Publicacion, b: Publicacion) {
     return u ? nombreCompleto(u) : "Sin asignar"
   }
 
-  for (const [documento, r] of Object.entries(b.documentos ?? {})) {
-    const antes = a.documentos?.[documento]
-    if (antes?.aprobado === r.aprobado && antes?.motivo === r.motivo) continue
+  if (b.firma && !a.firma)
     notas.push({
-      texto: `${r.aprobado ? "Aprobó" : "Rechazó"} un documento`,
-      campo: documento,
-      antes: antes && revision(antes),
-      despues: revision(r),
-      edicion: !!antes,
-    })
-  }
-
-  const contrato = (p: Publicacion) =>
-    comoHtml(p.contrato ?? llenarContrato(contratoGeneral.leer(), p))
-  if (b.firma && b.firma.datos !== a.firma?.datos)
-    notas.push({
-      texto: a.firma
-        ? "Reemplazó el contrato firmado"
-        : "Registró el contrato firmado",
+      texto: "Firmó el contrato",
       campo: "Contrato firmado",
-      antes: a.firma?.nombre,
       despues: b.firma.nombre,
-      edicion: !!a.firma,
-    })
-  else if (b.estado === a.estado && contrato(b) !== contrato(a))
-    notas.push({
-      texto: "Modificó el contrato",
-      campo: "Contrato",
-      antes: sinEtiquetas(contrato(a)),
-      despues: sinEtiquetas(contrato(b)),
-      edicion: true,
     })
 
   const s = b.sesion
@@ -113,7 +82,7 @@ function cambios(a: Publicacion, b: Publicacion) {
       antes: a.estado,
       despues: b.estado,
       motivo:
-        b.estado === "Cambios solicitados" || b.estado === "Rechazada"
+        b.estado === "Ajustes" || b.estado === "Rechazado"
           ? b.mensaje
           : undefined,
     })

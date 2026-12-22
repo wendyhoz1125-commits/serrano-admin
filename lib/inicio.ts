@@ -9,6 +9,8 @@ import {
   visitas,
   type Caso,
 } from "@/lib/casos"
+import { EXCEPCIONES } from "@/lib/publicaciones"
+import { turno } from "@/lib/ofertas"
 import { useSesion } from "@/lib/session"
 
 export type Atencion = {
@@ -64,27 +66,23 @@ export function useResumen() {
   const sols = filtrar("solicitudes", listas.solicitudes)
 
   const atencion: Atencion[] = []
-  const demorada = pubs?.find(
-    (p) => p.estado === "En revisión" && p.horas >= 48
-  )
-  if (demorada)
+  const atascada = pubs?.find((p) => p.excepcion)
+  if (atascada)
     atencion.push({
       area: "publicaciones",
-      titulo: `${demorada.titulo} lleva 2 días en revisión`,
-      detalle: `Enviada por ${demorada.cliente} · ${demorada.ciudad}`,
-      accion: "Revisar",
-      href: `/publicaciones/revisar?id=${demorada.id}`,
+      titulo: `${EXCEPCIONES[atascada.excepcion!.tipo].titulo}: ${atascada.titulo}`,
+      detalle: `Enviada por ${atascada.cliente} · ${atascada.ciudad}`,
+      accion: "Resolver",
+      href: `/publicaciones/revisar?id=${atascada.id}`,
     })
-  const apartado = ofs?.find(
-    (o) => o.id === "OF-01" && o.etapa === 2 && !o.cierre
-  )
-  if (apartado)
+  const cierre = ofs?.find((o) => turno(o).serrano)
+  if (cierre)
     atencion.push({
       area: "ofertas",
-      titulo: `Apartado sin pagar en ${apartado.inmueble}`,
-      detalle: "Oferta de $ 1.180.000.000 · aceptada hace 2 días",
-      accion: "Ver el pago",
-      href: `/ofertas?id=${apartado.id}`,
+      titulo: `${turno(cierre).texto}: ${cierre.inmueble}`,
+      detalle: `Oferta de ${cierre.comprador}`,
+      accion: "Atender",
+      href: `/ofertas?id=${cierre.id}`,
     })
   const sinCotizar = sols?.find(
     (s) => s.clase === "seguro" && s.etapa === 1 && !s.opciones && !s.falta

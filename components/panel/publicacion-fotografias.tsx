@@ -1,8 +1,7 @@
 "use client"
 
-/* Con el contrato firmado, el cliente decide: agendar fotografía profesional
-   o publicar de una vez. */
-import { useRouter } from "next/navigation"
+/* La fotografía profesional es opcional y no detiene la publicación: cuando se
+   toma, sus fotos reemplazan las que envió el propietario. */
 import { useState } from "react"
 
 import { SubirFotos } from "@/components/panel/asistente"
@@ -11,10 +10,9 @@ import { MensajeError } from "@/components/panel/campo"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field, Input, Label, Select } from "@/components/ui/input"
-import { dejarAviso } from "@/lib/aviso"
 import { publicaciones, visitas, type Publicacion } from "@/lib/casos"
-import { MIN_FOTOS, permisosInmuebles, type Foto } from "@/lib/inmuebles"
-import { publicar } from "@/lib/publicar"
+import { MIN_FOTOS, type Foto } from "@/lib/inmuebles"
+import { usarFotos } from "@/lib/publicar"
 import { atiende, configSesiones, horaCorta, nombresDias } from "@/lib/sesiones"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
@@ -32,9 +30,14 @@ const fechaLarga = (fecha: string) =>
     month: "long",
   })
 
-export function FotografiasPublicacion({ p }: { p: Publicacion }) {
-  const router = useRouter()
-  const { usuario, puede } = useSesion()
+export function FotografiasPublicacion({
+  p,
+  puede,
+}: {
+  p: Publicacion
+  puede: boolean
+}) {
+  const { usuario } = useSesion()
   const equipo = usuarios.useValor()
   const fotografos = equipo.filter((u) => u.tipos.includes("Fotógrafo"))
   const lista = fotografos.length ? fotografos : equipo
@@ -60,8 +63,8 @@ export function FotografiasPublicacion({ p }: { p: Publicacion }) {
     .filter(
       (x) =>
         x.id !== p.id &&
-        x.estado === "Agenda fotos" &&
         x.sesion?.fecha === fecha &&
+        !x.sesion.lista &&
         x.sesion.fotografo === elegido
     )
     .map((x) => x.sesion!.hora)
@@ -80,10 +83,7 @@ export function FotografiasPublicacion({ p }: { p: Publicacion }) {
     (fecha !== sesion.fecha ||
       hora !== sesion.hora ||
       elegido !== sesion.fotografo)
-  const agendada = p.estado === "Agenda fotos" && !!sesion
   const fotos = sesion?.fotos ?? []
-  const proyecto = p.tipo === "Proyecto"
-  const crea = proyecto || permisosInmuebles(usuario, puede).crear
   const nombreDe = (id: string) => {
     const u = equipo.find((x) => x.id === id)
     return u ? nombreCompleto(u) : "Sin asignar"
@@ -128,7 +128,6 @@ export function FotografiasPublicacion({ p }: { p: Publicacion }) {
       guardarPublicacion(
         {
           ...p,
-          estado: "Agenda fotos",
           sesion: { ...sesion, fecha, hora, fotografo: elegido },
         },
         quien,
@@ -151,19 +150,8 @@ export function FotografiasPublicacion({ p }: { p: Publicacion }) {
     setError(guardado ? "" : LLENO)
   }
 
-  function terminar(conFotos: boolean) {
-    if (conFotos && fotos.length < MIN_FOTOS)
-      return setError(`Sube al menos ${MIN_FOTOS} fotos para publicar.`)
-    const resultado = publicar(p, quien, conFotos ? fotos : undefined)
-    if (!resultado) return setError(LLENO)
-    if (!conFotos) anotar()
-    const { inmueble, visible } = resultado
-    dejarAviso(
-      !inmueble || visible
-        ? `${p.titulo} quedó publicado.`
-        : `${p.titulo} pasó al inventario como Borrador. Completa sus datos para que salga publicado.`
-    )
-    router.push(inmueble ? `/inmuebles/ficha?id=${inmueble}` : "/publicaciones")
+  function ponerFotos() {
+    setError(usarFotos(p, quien, fotos) ? "" : LLENO)
   }
 
   const formulario = (
@@ -232,64 +220,56 @@ export function FotografiasPublicacion({ p }: { p: Publicacion }) {
   return (
     <Card className="gap-4 p-5">
       <h2 className="text-[22px]">Fotografías</h2>
-      {agendada && !agendando ? (
+      {sesion?.lista ? (
+        <p className="text-muted-foreground">
+          La publicación ya tiene las {fotos.length} fotos de la sesión.
+        </p>
+      ) : sesion && !agendando ? (
         <>
           <p>
             Cita el <b>{fechaLarga(sesion.fecha)}</b> a las{" "}
             <b>{horaCorta(sesion.hora)}</b> con {nombreDe(sesion.fotografo)}.
           </p>
-          <SubirFotos
-            fotos={fotos}
-            onChange={guardarFotos}
-            titulo="Fotos de la sesión"
-            vacio="Sube las fotos cuando se haga la sesión."
-          />
-          <p className="text-sm text-muted-foreground">
-            {fotos.length} de {MIN_FOTOS} fotos mínimas para publicar.
-          </p>
-          <div className="flex flex-wrap gap-2.5">
-            {crea && (
-              <Button
-                disabled={fotos.length < MIN_FOTOS}
-                onClick={() => terminar(true)}
-              >
-                Publicar con estas fotos
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => setAgendando(true)}>
-              Reagendar
-            </Button>
-            {crea && (
-              <Button variant="ghost" onClick={() => terminar(false)}>
-                Publicar sin fotografías
-              </Button>
-            )}
-          </div>
+          {puede && (
+            <>
+              <SubirFotos
+                fotos={fotos}
+                onChange={guardarFotos}
+                titulo="Fotos de la sesión"
+                vacio="Sube las fotos cuando se haga la sesión."
+              />
+              <p className="text-sm text-muted-foreground">
+                {fotos.length} de {MIN_FOTOS} fotos mínimas.
+              </p>
+              <div className="flex flex-wrap gap-2.5">
+                <Button
+                  disabled={
+                    fotos.length < MIN_FOTOS || p.estado !== "Publicado"
+                  }
+                  onClick={ponerFotos}
+                >
+                  Usar estas fotos
+                </Button>
+                <Button variant="outline" onClick={() => setAgendando(true)}>
+                  Reagendar
+                </Button>
+              </div>
+            </>
+          )}
         </>
       ) : agendando ? (
         formulario
       ) : (
         <>
           <p className="text-muted-foreground">
-            ¿{p.cliente} quiere fotografía profesional? Si no, se publica de una
-            vez con las fotos que envió.
+            {p.cliente} pidió fotografía profesional, sin costo.
           </p>
-          <div className="flex flex-wrap gap-2.5">
-            <Button onClick={() => setAgendando(true)}>
+          {puede && (
+            <Button className="self-start" onClick={() => setAgendando(true)}>
               Agendar fotografías
             </Button>
-            {crea && (
-              <Button variant="outline" onClick={() => terminar(false)}>
-                Publicar sin fotografías
-              </Button>
-            )}
-          </div>
+          )}
         </>
-      )}
-      {!crea && (
-        <p className="text-muted-foreground">
-          Tu tipo de usuario no puede crear inmuebles.
-        </p>
       )}
       <MensajeError id="fotos-error">{error}</MensajeError>
     </Card>

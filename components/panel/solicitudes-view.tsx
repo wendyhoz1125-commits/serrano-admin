@@ -137,7 +137,7 @@ export function SolicitudesView() {
         <TableHeader>
           <TableRow>
             <TableHead>Solicitud</TableHead>
-            <TableHead>{clase === "seguro" ? "Seguro" : "Banco"}</TableHead>
+            <TableHead>{clase === "seguro" ? "Seguro" : "Crédito"}</TableHead>
             <TableHead>Valor</TableHead>
             <TableHead>Etapa</TableHead>
             <TableHead>Estado</TableHead>
