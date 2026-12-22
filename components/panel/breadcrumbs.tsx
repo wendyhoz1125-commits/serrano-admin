@@ -6,8 +6,10 @@ import { Suspense } from "react"
 
 import { PESTANAS } from "@/components/panel/configuracion-pestanas"
 import { porProgramar } from "@/components/panel/nav"
+import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
 import { inmuebles } from "@/lib/inmuebles"
 import { proyectos } from "@/lib/proyectos"
+import { useSesion } from "@/lib/session"
 
 type Tramo = { label: string; href?: string }
 
@@ -45,6 +47,10 @@ function tramos(pathname: string): Tramo[] {
           },
         ]
       : [inicio, { label: "Configuración" }]
+  if (a === "clientes")
+    return b
+      ? [inicio, { label: "Clientes", href: "/clientes" }, { label: "Embudo" }]
+      : [inicio, { label: "Clientes" }]
   if (a === "publicaciones" && b)
     return [
       inicio,
@@ -92,6 +98,32 @@ function MigasProyecto() {
   )
 }
 
+function MigasCliente({ vista }: { vista: string }) {
+  const id = useSearchParams().get("id") ?? ""
+  const { usuario, puede } = useSesion()
+  /* El nombre de un cliente ajeno no se muestra. */
+  const { ver } = permisosClientes(usuario, puede)
+  const c = clientes.useValor().find((x) => x.id === id && ver(x))
+  const nombre = c ? nombreCliente(c) : "Cliente"
+  const base: Tramo[] = [
+    { label: "Escritorio", href: "/" },
+    { label: "Clientes", href: "/clientes" },
+  ]
+  return (
+    <Migas
+      lista={
+        vista === "trazabilidad"
+          ? [
+              ...base,
+              { label: nombre, href: `/clientes/ficha?id=${id}` },
+              { label: "Trazabilidad" },
+            ]
+          : [...base, { label: nombre }]
+      }
+    />
+  )
+}
+
 /** El nombre del inmueble sale del código que va en la dirección. */
 function MigasInmueble({ vista }: { vista: string }) {
   const id = useSearchParams().get("id") ?? ""
@@ -129,6 +161,12 @@ export function Breadcrumbs() {
     return (
       <Suspense>
         <MigasInmueble vista={b} />
+      </Suspense>
+    )
+  if (a === "clientes" && b && b !== "embudo")
+    return (
+      <Suspense>
+        <MigasCliente vista={b} />
       </Suspense>
     )
   if (a === "proyectos" && b === "nuevo")

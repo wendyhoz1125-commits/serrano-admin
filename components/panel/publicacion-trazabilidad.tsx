@@ -22,7 +22,7 @@ const momento = (iso: string) =>
   })
 
 /* Para buscar sin importar tildes ni mayúsculas. */
-const llano = (texto: string) =>
+export const llano = (texto: string) =>
   texto
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

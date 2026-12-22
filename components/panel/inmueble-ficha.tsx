@@ -22,6 +22,7 @@ import { Dialog } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tip } from "@/components/ui/tooltip"
 import { useAviso } from "@/lib/aviso"
+import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
 import {
   estaPublicado,
   guardarInmueble,
@@ -116,6 +117,30 @@ function Ficha({ i }: { i: Inmueble }) {
   const { usuario: yo, puede } = useSesion()
   const permisos = permisosInmuebles(yo, puede)
   const asesor = usuarios.useValor().find((u) => u.id === i.asesor)
+  const personas = clientes.useValor().filter(permisosClientes(yo, puede).ver)
+  const dueno = personas.find((c) => c.clave === i.propietario)
+  /* Los que llegaron por la plataforma y los que vinculó el equipo. */
+  const deLaPlataforma = i.interesados ?? []
+  const interesados = [
+    ...deLaPlataforma.map((c) => ({
+      ...c,
+      texto: ACCIONES[c.accion][0] as string,
+      href: ACCIONES[c.accion][1] as string,
+    })),
+    ...personas.flatMap((c) => {
+      const v = c.vinculos.find((x) => x.inmueble === i.id)
+      return v && !deLaPlataforma.some((x) => x.nombre === c.clave)
+        ? [
+            {
+              nombre: nombreCliente(c),
+              detalle: v.relacion,
+              texto: "Ver",
+              href: `/clientes/ficha?id=${c.id}`,
+            },
+          ]
+        : []
+    }),
+  ]
   const [aviso, setAviso] = useAviso()
   const [dialogo, setDialogo] = useState<"reasignar" | null>(null)
 
@@ -324,9 +349,14 @@ function Ficha({ i }: { i: Inmueble }) {
                     nombre={i.propietario}
                     detalle="Propietaria o propietario"
                     accion={
-                      <Link href="/clientes" className={`${enlace} text-sm`}>
-                        Ver
-                      </Link>
+                      dueno && (
+                        <Link
+                          href={`/clientes/ficha?id=${dueno.id}`}
+                          className={`${enlace} text-sm`}
+                        >
+                          Ver
+                        </Link>
+                      )
                     }
                   />
                   <Persona
@@ -347,22 +377,19 @@ function Ficha({ i }: { i: Inmueble }) {
                 </ul>
               </Seccion>
 
-              {!!i.interesados?.length && (
+              {interesados.length > 0 && (
                 <Seccion
-                  titulo={`Clientes interesados · ${i.interesados.length}`}
+                  titulo={`Clientes interesados · ${interesados.length}`}
                 >
                   <ul className="flex flex-col">
-                    {i.interesados.map((c) => (
+                    {interesados.map((c) => (
                       <Persona
                         key={c.nombre}
                         nombre={c.nombre}
                         detalle={c.detalle}
                         accion={
-                          <Link
-                            href={ACCIONES[c.accion][1]}
-                            className={`${enlace} text-sm`}
-                          >
-                            {ACCIONES[c.accion][0]}
+                          <Link href={c.href} className={`${enlace} text-sm`}>
+                            {c.texto}
                           </Link>
                         }
                       />
