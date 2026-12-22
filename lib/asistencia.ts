@@ -1,4 +1,5 @@
 /* Marcaciones de entrada (datos de ejemplo de las láminas). */
+import { aCsv } from "@/lib/csv"
 import { crearAlmacen } from "@/lib/almacen"
 import {
   CUADRO_INICIAL,
@@ -256,12 +257,8 @@ export function registros({
   return salida
 }
 
-/** Texto CSV para hojas de cálculo en español (separado por «;»). */
-export function aCsv(filas: Registro[]) {
-  /* Lo que empiece como fórmula se escribe como texto. */
-  const celda = (v: string) =>
-    `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`
-  return [
+export const csvAsistencia = (filas: Registro[]) =>
+  aCsv([
     ["Persona", "Sede", "Fecha", "Turno desde", "Entrada", "Estado", "Lugar"],
     ...filas.map((r) => [
       nombreCompleto(r.persona),
@@ -272,7 +269,4 @@ export function aCsv(filas: Registro[]) {
       estadoDe(r).texto,
       r.marca?.lugar ?? "",
     ]),
-  ]
-    .map((linea) => linea.map(celda).join(";"))
-    .join("\r\n")
-}
+  ])

@@ -51,6 +51,14 @@ function tramos(pathname: string): Tramo[] {
     return b
       ? [inicio, { label: "Clientes", href: "/clientes" }, { label: "Embudo" }]
       : [inicio, { label: "Clientes" }]
+  if (a === "informes")
+    return b
+      ? [
+          inicio,
+          { label: "Informes", href: "/informes" },
+          { label: "Inventario" },
+        ]
+      : [inicio, { label: "Informes" }]
   if (a === "conversaciones")
     return b
       ? [

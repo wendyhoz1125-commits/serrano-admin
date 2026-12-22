@@ -202,7 +202,7 @@ export function cuandoEs({ fecha, hora }: { fecha: string; hora: string }) {
 }
 
 /** «hace 2 días» de los casos de ejemplo a una fecha. */
-function aFecha(cuando = "") {
+export function haceTexto(cuando = "") {
   const m = cuando.match(/hace (\d+) (hora|día|semana|mes)/)
   if (!m) return undefined
   const dias = { hora: 1 / 24, día: 1, semana: 7, mes: 30 }[m[2]] ?? 0
@@ -538,7 +538,7 @@ export function movimientosDe(c: Cliente, de: Casos): Movimiento[] {
           "Envió una oferta",
           `${pesos(o.valor)} por ${o.inmueble}`
         ),
-        fecha: aFecha(o.cuando),
+        fecha: haceTexto(o.cuando),
       })),
     ...de.solicitudes.map((s) => ({
       ...plataforma(
@@ -546,7 +546,7 @@ export function movimientosDe(c: Cliente, de: Casos): Movimiento[] {
         s.clase === "credito" ? "Pidió un crédito" : "Pidió un seguro",
         `${s.producto} · ${s.inmueble}`
       ),
-      fecha: aFecha(s.cuando),
+      fecha: haceTexto(s.cuando),
     })),
     ...de.publicaciones.map((p) => ({
       ...plataforma(
@@ -554,7 +554,7 @@ export function movimientosDe(c: Cliente, de: Casos): Movimiento[] {
         p.tipo === "Proyecto" ? "Publicó un proyecto" : "Publicó un inmueble",
         p.titulo
       ),
-      fecha: aFecha(p.cuando),
+      fecha: haceTexto(p.cuando),
     })),
     {
       ...plataforma(

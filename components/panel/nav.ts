@@ -78,6 +78,7 @@ export const porProgramar: { slug: string; label: string }[] = [
         "/clientes",
         "/agenda",
         "/conversaciones",
+        "/informes",
         "/usuarios",
         "/permisos",
         "/configuracion",

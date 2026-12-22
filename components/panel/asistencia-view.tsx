@@ -29,8 +29,8 @@ import {
 } from "@/components/ui/table"
 import { useAhora } from "@/lib/ahora"
 import {
-  aCsv,
   conEjemplos,
+  csvAsistencia,
   diaCorto,
   diaSemana,
   entradaDeTurno,
@@ -43,6 +43,7 @@ import {
   sumarDias,
   type Registro,
 } from "@/lib/asistencia"
+import { descargarCsv } from "@/lib/csv"
 import { sedes } from "@/lib/sedes"
 import { useSesion } from "@/lib/session"
 import {
@@ -107,16 +108,8 @@ export function AsistenciaView() {
     setPagina(0)
   }
 
-  function descargar() {
-    const enlace = document.createElement("a")
-    enlace.href = URL.createObjectURL(
-      /* La marca inicial hace que Excel lea bien las tildes. */
-      new Blob(["\uFEFF", aCsv(filas)], { type: "text/csv;charset=utf-8" })
-    )
-    enlace.download = `asistencia-${desde}-a-${hasta}.csv`
-    enlace.click()
-    setTimeout(() => URL.revokeObjectURL(enlace.href), 1000)
-  }
+  const descargar = () =>
+    descargarCsv(`asistencia-${desde}-a-${hasta}`, csvAsistencia(filas))
 
   const dia = (fecha: string) =>
     fecha === hoy
