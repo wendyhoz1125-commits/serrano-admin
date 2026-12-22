@@ -2,7 +2,7 @@
 import { crearAlmacen } from "@/lib/almacen"
 import type { Evento } from "@/lib/casos"
 
-export type Ajuste = "sesiones" | "contrato" | "configuracion"
+export type Ajuste = "sesiones" | "contrato" | "configuracion" | "asistente"
 
 /* Movimientos de muestra, de lo más antiguo a lo más reciente. */
 const muestra = (
@@ -27,7 +27,9 @@ const muestra = (
 const SESIONES = "Cambió la configuración de las sesiones"
 const CONTRATO = "Modificó el contrato general"
 
-export const historialAjustes = crearAlmacen<Record<Ajuste, Evento[]>>(
+type Historial = Partial<Record<Ajuste, Evento[]>>
+
+export const historialAjustes = crearAlmacen<Historial>(
   "serrano-admin:historial-ajustes",
   {
     sesiones: [
@@ -101,10 +103,8 @@ export const historialAjustes = crearAlmacen<Record<Ajuste, Evento[]>>(
 )
 
 /** Lo guardado antes de que existiera un ajuste no lo trae. */
-export const ajustesDe = (
-  todo: Record<Ajuste, Evento[]>,
-  ajuste: Ajuste
-): Evento[] => todo[ajuste] ?? []
+export const ajustesDe = (todo: Historial, ajuste: Ajuste): Evento[] =>
+  todo[ajuste] ?? []
 
 /** Cada entrada es un campo que cambió: `[campo, ahora, antes]`. */
 export function anotarAjuste(

@@ -9,6 +9,7 @@ import {
   visitas,
   type Caso,
 } from "@/lib/casos"
+import { conversaciones, sinResponder } from "@/lib/conversaciones"
 import { EXCEPCIONES } from "@/lib/publicaciones"
 import { turno } from "@/lib/ofertas"
 import { useSesion } from "@/lib/session"
@@ -20,13 +21,6 @@ export type Atencion = {
   accion: string
   href: string
 }
-
-/* Las conversaciones siguen siendo de ejemplo hasta programar el módulo. */
-const conversaciones: Caso[] = [
-  { id: "1", asesor: "pr" },
-  { id: "2", asesor: "dr" },
-  { id: "3", asesor: "pr" },
-]
 
 const AREAS = {
   publicaciones: ["ver-cualquier-publicacion", "ver-solo-sus-publicaciones"],
@@ -50,6 +44,7 @@ export function useResumen() {
     ofertas: ofertas.useValor(),
     solicitudes: solicitudes.useValor(),
     visitas: visitas.useValor(),
+    conversaciones: conversaciones.useValor(),
   }
 
   const filtrar = <T extends Caso>(
@@ -104,7 +99,10 @@ export function useResumen() {
       filtrar("visitas", listas.visitas)?.map((v) =>
         v.fecha ? { ...v, dia: diasHasta(v.fecha) } : v
       ) ?? null,
-    conversaciones: filtrar("conversaciones", conversaciones),
+    /** Solo las que esperan respuesta. */
+    conversaciones:
+      filtrar("conversaciones", listas.conversaciones)?.filter(sinResponder) ??
+      null,
     atencion,
     /** Ve lo de todo el equipo, no solo lo propio. */
     delEquipo: Object.values(AREAS).some(([todo]) => puede(todo)),

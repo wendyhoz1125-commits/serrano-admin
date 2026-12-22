@@ -12,6 +12,12 @@ import {
   type Solicitud,
   type Visita,
 } from "@/lib/casos"
+import {
+  asignarConversacion,
+  cierreDe,
+  ultimaRespuesta,
+  type Conversacion,
+} from "@/lib/conversaciones"
 import { pesos, type Inmueble } from "@/lib/inmuebles"
 import { estadoDe, guardarOferta } from "@/lib/ofertas"
 import type { Sede } from "@/lib/sedes"
@@ -343,9 +349,13 @@ export const conMovil = (lista: Cliente[], movil: string, salvo?: string) =>
 
 /** Cuándo se habló de verdad por última vez. */
 export const ultimoContacto = (c: Cliente) =>
-  c.gestiones
-    .filter((g) => g.tipo !== "Nota interna" && g.resultado !== "No contestó")
-    .map((g) => g.fecha)
+  [
+    ...c.gestiones
+      .filter((g) => g.tipo !== "Nota interna" && g.resultado !== "No contestó")
+      .map((g) => g.fecha),
+    ultimaRespuesta(c.clave) ?? "",
+  ]
+    .filter(Boolean)
     .sort()
     .at(-1)
 
@@ -411,6 +421,7 @@ export type Casos = {
   visitas: Visita[]
   publicaciones: Publicacion[]
   inmuebles: Inmueble[]
+  conversaciones: Conversacion[]
 }
 
 /** Solo lo que es de este cliente. */
@@ -422,6 +433,7 @@ export function casosDe(c: Cliente, todo: Casos): Casos {
     visitas: todo.visitas.filter((v) => !v.tipo && suyo(v.cliente)),
     publicaciones: todo.publicaciones.filter((p) => suyo(p.cliente)),
     inmuebles: todo.inmuebles.filter((i) => suyo(i.propietario)),
+    conversaciones: todo.conversaciones.filter((v) => suyo(v.cliente)),
   }
 }
 
@@ -430,6 +442,7 @@ export const enMarcha = (de: Casos) =>
   de.ofertas.filter((o) => !o.cierre).length +
   de.solicitudes.filter(abierta).length +
   de.visitas.length +
+  de.conversaciones.filter((v) => !cierreDe(v)).length +
   de.inmuebles.length +
   de.publicaciones.filter(
     (p) => p.estado !== "Publicado" && p.estado !== "Rechazado"
@@ -653,6 +666,9 @@ export const paraPasar = (c: Cliente, de: Casos) => ({
   solicitudes: de.solicitudes.filter(
     (s) => abierta(s) && s.asesor === c.asesor
   ),
+  conversaciones: de.conversaciones.filter(
+    (v) => !cierreDe(v) && v.asesor === c.asesor
+  ),
 })
 
 export function cambiarAsesor(
@@ -687,6 +703,8 @@ export function cambiarAsesor(
       reemplazar(visitas, { ...v, asesor: nuevo.id })
   if (pasar.casos) {
     const quien = nombreDeSesion()
+    for (const v of suyo.conversaciones)
+      asignarConversacion(v.id, quien, nuevo, motivo)
     for (const o of suyo.ofertas)
       guardarOferta(o, { asesor: nuevo.id }, quien, {
         accion: "Cambió el asesor",

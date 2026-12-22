@@ -46,6 +46,7 @@ import {
   type Interes,
   type TipoGestion,
 } from "@/lib/clientes"
+import { conversaciones } from "@/lib/conversaciones"
 import {
   asesoresDe,
   inmuebles,
@@ -71,6 +72,7 @@ export function useCasos(): Casos {
     visitas: visitas.useValor(),
     publicaciones: publicaciones.useValor(),
     inmuebles: inmuebles.useValor(),
+    conversaciones: conversaciones.useValor(),
   }
 }
 
@@ -758,7 +760,8 @@ export function CambiarAsesor({
   const [casos, setCasos] = useState(true)
   const suyo = paraPasar(c, de)
   const enAgenda = suyo.visitas.length + (c.siguiente ? 1 : 0)
-  const abiertos = suyo.ofertas.length + suyo.solicitudes.length
+  const abiertos =
+    suyo.ofertas.length + suyo.solicitudes.length + suyo.conversaciones.length
 
   return (
     <VentanaConfig
@@ -794,7 +797,7 @@ export function CambiarAsesor({
       )}
       {abiertos > 0 && (
         <Casilla
-          label={`Pasar las ofertas y solicitudes abiertas (${abiertos})`}
+          label={`Pasar las ofertas, solicitudes y conversaciones abiertas (${abiertos})`}
           checked={casos}
           onChange={setCasos}
         />
@@ -941,7 +944,7 @@ export function BorrarCliente({
       titulo={`Borrar a ${nombreCliente(c)}`}
       descripcion={
         activos
-          ? "Todavía tiene inmuebles, ofertas, solicitudes o visitas en marcha. Ciérralos antes de borrar, o muévelo a Perdido."
+          ? "Todavía tiene inmuebles, ofertas, solicitudes, visitas o conversaciones en marcha. Ciérralos antes de borrar, o muévelo a Perdido."
           : "Se borran sus datos y su historial. No se puede deshacer."
       }
       boton="Borrar"

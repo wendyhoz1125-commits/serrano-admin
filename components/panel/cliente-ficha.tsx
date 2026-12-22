@@ -49,6 +49,7 @@ import {
   vinculadosDe,
   type Cliente,
 } from "@/lib/clientes"
+import { cierreDe } from "@/lib/conversaciones"
 import { permisosInmuebles, pesos } from "@/lib/inmuebles"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
@@ -162,6 +163,11 @@ function Ficha({ c }: { c: Cliente }) {
     "ver-solo-sus-solicitudes"
   )
   const veVisita = veCaso("ver-cualquier-evento", "ver-solo-sus-eventos")
+  const veChat = veCaso(
+    "ver-cualquier-conversacion",
+    "ver-solo-sus-conversaciones"
+  )
+  const charlas = de.conversaciones.filter((v) => !cierreDe(v))
   const ofertas = de.ofertas.filter((o) => !o.cierre)
   const creditos = de.solicitudes.filter(
     (s) => s.clase === "credito" && abierta(s)
@@ -445,6 +451,12 @@ function Ficha({ c }: { c: Cliente }) {
                     "agendada",
                     de.visitas.filter(veVisita),
                   ],
+                  [
+                    "Conversaciones",
+                    charlas,
+                    "abierta",
+                    charlas.filter(veChat),
+                  ],
                 ] as const
               ).map(([titulo, todos, palabra, visibles]) => (
                 <Fila
@@ -529,6 +541,7 @@ function destino(titulo: string, casos: readonly { id: string }[]) {
   const id = casos.length === 1 ? `id=${casos[0].id}` : ""
   if (titulo === "Ofertas") return `/ofertas${id && `?${id}`}`
   if (titulo === "Visitas") return "/agenda"
+  if (titulo === "Conversaciones") return `/conversaciones?id=${casos[0].id}`
   const tipo = titulo === "Créditos" ? "credito" : "seguro"
   return `/creditos-seguros?tipo=${tipo}${id && `&${id}`}`
 }

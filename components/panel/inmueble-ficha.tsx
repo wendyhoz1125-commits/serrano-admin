@@ -22,7 +22,9 @@ import { Dialog } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tip } from "@/components/ui/tooltip"
 import { useAviso } from "@/lib/aviso"
+import { chats } from "@/lib/asistente-ia"
 import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
+import { conversaciones, permisosConversaciones } from "@/lib/conversaciones"
 import {
   estaPublicado,
   guardarInmueble,
@@ -119,13 +121,25 @@ function Ficha({ i }: { i: Inmueble }) {
   const asesor = usuarios.useValor().find((u) => u.id === i.asesor)
   const personas = clientes.useValor().filter(permisosClientes(yo, puede).ver)
   const dueno = personas.find((c) => c.clave === i.propietario)
+  const charlas = conversaciones.useValor()
+  const losChats = chats.useValor()
+  const veChats = permisosConversaciones(yo, puede)
+  function chatDe(nombre: string) {
+    const charla = charlas.find((c) => c.cliente === nombre && veChats.ver(c))
+    if (charla) return `/conversaciones?id=${charla.id}`
+    const chat = veChats.asistente && losChats.find((c) => c.cliente === nombre)
+    return chat ? `/conversaciones/asistente?id=${chat.id}` : ""
+  }
   /* Los que llegaron por la plataforma y los que vinculó el equipo. */
   const deLaPlataforma = i.interesados ?? []
   const interesados = [
     ...deLaPlataforma.map((c) => ({
       ...c,
       texto: ACCIONES[c.accion][0] as string,
-      href: ACCIONES[c.accion][1] as string,
+      href:
+        c.accion === "chat"
+          ? chatDe(c.nombre)
+          : (ACCIONES[c.accion][1] as string),
     })),
     ...personas.flatMap((c) => {
       const v = c.vinculos.find((x) => x.inmueble === i.id)
@@ -388,9 +402,11 @@ function Ficha({ i }: { i: Inmueble }) {
                         nombre={c.nombre}
                         detalle={c.detalle}
                         accion={
-                          <Link href={c.href} className={`${enlace} text-sm`}>
-                            {c.texto}
-                          </Link>
+                          c.href && (
+                            <Link href={c.href} className={`${enlace} text-sm`}>
+                              {c.texto}
+                            </Link>
+                          )
                         }
                       />
                     ))}
