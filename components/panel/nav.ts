@@ -66,30 +66,3 @@ export const fijos: Item[] = [
   },
   { label: "Ayuda", href: "/ayuda", icon: CircleHelp },
 ]
-
-/** Secciones del menú que aún no están programadas. */
-export const porProgramar: { slug: string; label: string }[] = [
-  ...principales,
-  ...fijos,
-]
-  .filter(
-    (i) =>
-      ![
-        "/",
-        "/inmuebles",
-        "/proyectos",
-        "/publicaciones",
-        "/ofertas",
-        "/creditos-seguros",
-        "/clientes",
-        "/agenda",
-        "/conversaciones",
-        "/informes",
-        "/sitio-web",
-        "/usuarios",
-        "/permisos",
-        "/configuracion",
-        "/notificaciones",
-      ].includes(i.href)
-  )
-  .map((i) => ({ slug: i.href.slice(1), label: i.label }))

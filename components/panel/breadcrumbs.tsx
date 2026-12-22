@@ -5,7 +5,6 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 
 import { PESTANAS } from "@/components/panel/configuracion-pestanas"
-import { porProgramar } from "@/components/panel/nav"
 import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
 import { inmuebles } from "@/lib/inmuebles"
 import { proyectos } from "@/lib/proyectos"
@@ -102,6 +101,7 @@ function tramos(pathname: string): Tramo[] {
     "creditos-seguros": "Créditos y seguros",
     agenda: "Agenda",
     notificaciones: "Notificaciones",
+    ayuda: "Ayuda",
   }[a]
   if (vista) return [inicio, { label: vista }]
   if (a === "mi-cuenta")
@@ -112,8 +112,7 @@ function tramos(pathname: string): Tramo[] {
           { label: "Mi asistencia" },
         ]
       : [inicio, { label: "Mi cuenta" }]
-  const seccion = porProgramar.find((s) => s.slug === a)
-  return [inicio, { label: seccion?.label ?? "Página no encontrada" }]
+  return [inicio, { label: "Página no encontrada" }]
 }
 
 function MigasProyecto() {
