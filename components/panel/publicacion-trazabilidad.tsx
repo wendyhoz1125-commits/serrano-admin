@@ -12,7 +12,7 @@ import { Volver } from "@/components/panel/volver"
 import { Input } from "@/components/ui/input"
 import type { Evento } from "@/lib/casos"
 import { historialDe } from "@/lib/historial-ejemplo"
-import { historialAjustes } from "@/lib/historial-ajustes"
+import { ajustesDe, historialAjustes } from "@/lib/historial-ajustes"
 import { useResumen } from "@/lib/inicio"
 
 const momento = (iso: string) =>
@@ -133,8 +133,8 @@ export function TrazabilidadPublicacion() {
         key={ajuste}
         volver={`/publicaciones/${ajuste}`}
         subtitulo={AJUSTES[ajuste]}
-        deEjemplo={ajustes[ajuste].some((e) => e.ejemplo)}
-        eventos={ajustes[ajuste].map(aRegistro).reverse()}
+        deEjemplo={ajustesDe(ajustes, ajuste).some((e) => e.ejemplo)}
+        eventos={ajustesDe(ajustes, ajuste).map(aRegistro).reverse()}
       />
     )
 

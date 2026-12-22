@@ -3,7 +3,7 @@ import { crearAlmacen } from "@/lib/almacen"
 import type { Punto } from "@/lib/asistencia"
 import { anotarFicha } from "@/lib/historial-fichas"
 import { permisosInmuebles, type Foto } from "@/lib/inmuebles"
-import type { CIUDADES } from "@/lib/sedes"
+import { comisionMinima } from "@/lib/configuracion"
 import type { Usuario } from "@/lib/usuarios"
 
 export const ETAPAS_PROYECTO = [
@@ -66,7 +66,7 @@ export type Proyecto = {
   id: string
   nombre: string
   constructora: string
-  ciudad: (typeof CIUDADES)[number]
+  ciudad: string
   direccion: string
   etapa: (typeof ETAPAS_PROYECTO)[number]
   entrega: string
@@ -88,6 +88,8 @@ export type Proyecto = {
   contacto: Persona
   observaciones?: string
   documentos: string[]
+  /** La del contrato: no cambia aunque cambie la configuración. */
+  comision?: number
   fotos?: Foto[]
   tipologias: Tipologia[]
   foto?: Foto
@@ -112,22 +114,12 @@ export const AMENIDADES = [
   "Ascensores",
 ]
 
-/* [título, ayuda] */
-export const DOCS_PROYECTO = [
-  ["Licencia de construcción", "Vigente · PDF"],
-  ["Certificado de tradición del lote", "Máximo 30 días de expedido · PDF"],
-  [
-    "Certificado de la fiduciaria",
-    "Que confirme la fiducia del proyecto · PDF",
-  ],
-  ["Radicado de documentos para la venta", "Ante la autoridad municipal · PDF"],
-  ["Reglamento de propiedad horizontal", "Si ya está aprobado · PDF"],
-] as const
-export const DOCS_CONSTRUCTORA = [
-  ["Certificado de existencia y representación", "Máximo 30 días · PDF"],
-  ["RUT", "Actualizado · PDF"],
-  ["Cédula del representante legal", "Por ambos lados · PDF o foto"],
-] as const
+/* Los de los proyectos de ejemplo; los que se piden salen de Configuración. */
+const DOCUMENTOS = [
+  "Certificado de existencia y representación",
+  "RUT",
+  "Cédula del representante legal",
+]
 
 const PISOS = 12
 const millon = (n: number) => Math.round(n / 1_000_000) * 1_000_000
@@ -207,7 +199,7 @@ const proyecto = (
       correo: "",
       telefono: "300 000 0000",
     },
-    documentos: DOCS_CONSTRUCTORA.map(([t]) => t),
+    documentos: DOCUMENTOS,
     foto: {
       id: `${id}-1`,
       src: n === 1 ? "/fotos/hero-torres.jpg" : `/fotos/muestra-${n - 1}.jpg`,
@@ -345,9 +337,15 @@ export const insigniaEtapa = {
   "Entrega inmediata": "success",
 } as const
 
-export function guardarProyecto(p: Proyecto, motivo?: string) {
+export function guardarProyecto(nuevo: Proyecto, motivo?: string) {
   const lista = proyectos.leer()
-  const antes = lista.find((x) => x.id === p.id)
+  const antes = lista.find((x) => x.id === nuevo.id)
+  const p = {
+    ...nuevo,
+    comision: antes
+      ? antes.comision
+      : comisionMinima("constructora", { ...nuevo, zona: nuevo.barrio }),
+  }
   const guardado = proyectos.guardar(
     antes ? lista.map((x) => (x.id === p.id ? p : x)) : [...lista, p]
   )

@@ -1,6 +1,7 @@
 /* La minuta de las publicaciones y las variables que la llenan. */
 import { crearAlmacen } from "@/lib/almacen"
 import type { Publicacion } from "@/lib/casos"
+import { configuracion } from "@/lib/configuracion"
 import { pesos } from "@/lib/inmuebles"
 import { proyectos } from "@/lib/proyectos"
 import { detalleDe } from "@/lib/publicacion-detalle"
@@ -169,6 +170,7 @@ export function datosContrato(p: Publicacion): Record<string, string> {
   const si = (v: unknown, texto = String(v)) =>
     inmueble && v !== undefined ? texto : "No aplica"
 
+  const { gastos } = configuracion.leer()
   const datos: Record<string, string> = {
     propietario: p.cliente,
     documento: i.propietarioDocumento ?? "",
@@ -190,8 +192,8 @@ export function datosContrato(p: Publicacion): Record<string, string> {
     valor: pesos(p.precio),
     valor_letras: enPesos(p.precio),
     administracion: si(i.administracion, pesos(i.administracion ?? 0)),
-    gastos_notariales: pesos(Math.round(p.precio * 0.0027)),
-    retencion: pesos(Math.round(p.precio * 0.01)),
+    gastos_notariales: pesos(Math.round(p.precio * gastos.notaria)),
+    retencion: pesos(Math.round(p.precio * gastos.retencion)),
     asesor: asesor ? nombreCompleto(asesor) : "Sin asignar",
     fecha: new Date().toLocaleDateString("es-CO", { dateStyle: "long" }),
   }

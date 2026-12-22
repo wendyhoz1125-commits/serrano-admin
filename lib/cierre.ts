@@ -1,38 +1,37 @@
 /* Las cuentas del cierre: quién paga qué y qué se devuelve si alguien desiste.
-   Notaría, impuesto y registro son valores de ejemplo hasta que los confirme el
-   abogado; en el servidor saldrán de Configuración. */
+   Los porcentajes salen de Configuración. */
 import type { Desistimiento, Oferta } from "@/lib/casos"
-import { pesos } from "@/lib/inmuebles"
-import { acordado, completa, pagosDe } from "@/lib/ofertas"
+import { COMISIONES_INICIALES } from "@/lib/configuracion"
+import { inmuebles, pesos } from "@/lib/inmuebles"
+import { acordado, completa, condicionesDe, pagosDe } from "@/lib/ofertas"
+import { proyectos } from "@/lib/proyectos"
 
-export const COMISION = { propietario: 0.05, constructora: 0.0333 }
-export const IVA = 0.19
-/** De cada parte. */
-export const NOTARIA = 0.0027
-export const IMPUESTO_REGISTRO = 0.0217
-export const RETENCION = 0.01
-
-/** 0.0027 → «0,27 %». */
-export const pct = (n: number) =>
-  `${(n * 100).toLocaleString("es-CO", { maximumFractionDigits: 2 })} %`
+/** La comisión del contrato con el que se publicó. */
+const comisionDe = (o: Oferta) =>
+  o.proyecto
+    ? (proyectos.leer().find((p) => o.inmueble.startsWith(p.nombre))
+        ?.comision ?? COMISIONES_INICIALES.constructora.urbano)
+    : (inmuebles.leer().find((i) => i.titulo === o.inmueble)?.comision ??
+      COMISIONES_INICIALES.propietario.urbano)
 
 export function cuentas(base: Oferta) {
   const o = completa(base)
   const v = acordado(o)
   const parte = (n: number) => Math.round(v * n)
-  const tasa =
-    o.liquidacion?.comision ??
-    (o.proyecto ? COMISION.constructora : COMISION.propietario)
+  const { gastos, iva: tasaIva } = condicionesDe(o)
+  const tasa = o.liquidacion?.comision ?? comisionDe(o)
   const saldo = pagosDe(o)[2].valor
   const credito = Math.min(o.financia ?? 0, saldo)
   const comision = parte(tasa)
-  const iva = Math.round(comision * IVA)
-  const notaria = parte(NOTARIA)
-  const impuesto = parte(IMPUESTO_REGISTRO)
-  const retencion = parte(RETENCION)
+  const iva = Math.round(comision * tasaIva)
+  const notaria = parte(gastos.notaria)
+  const impuesto = parte(gastos.impuesto + gastos.registro)
+  const retencion = parte(gastos.retencion)
   const hipoteca = o.liquidacion?.hipoteca ?? 0
   return {
     tasa,
+    tasaIva,
+    gastos,
     saldo,
     credito,
     comision,

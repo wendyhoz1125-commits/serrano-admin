@@ -246,6 +246,16 @@ export const GRUPOS: Grupo[] = [
       ],
     ],
   },
+  {
+    id: "configuracion",
+    titulo: "Configuración",
+    descripcion: "Comisiones, plazos, zonas y demás reglas.",
+    columna: 1,
+    permisos: [
+      ["ver-la-configuracion", "Puede ver la configuración"],
+      ["cambiar-la-configuracion", "Puede cambiar la configuración"],
+    ],
+  },
 ]
 
 /** Permisos «de todos» y «solo lo propio» que no pueden estar marcados a la vez. */

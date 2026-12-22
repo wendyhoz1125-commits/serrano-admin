@@ -9,6 +9,7 @@ import { DatosPropietario, Filas } from "@/components/panel/inmueble-cliente"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { Publicacion } from "@/lib/casos"
+import { configuracion, pct } from "@/lib/configuracion"
 import { pesos } from "@/lib/inmuebles"
 import { proyectos, unidades } from "@/lib/proyectos"
 import { detalleDe } from "@/lib/publicacion-detalle"
@@ -33,6 +34,7 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
   const i = detalleDe(p)
   const fotos = i.fotos ?? []
   const [foto, setFoto] = useState(0)
+  const config = configuracion.useValor()
   const proyecto = proyectos.useValor().find((x) => x.nombre === p.titulo)
   const esProyecto = p.tipo === "Proyecto"
   const si = (v: unknown, texto: string): [string, string][] =>
@@ -151,12 +153,12 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
                   "Administración"
                 ),
                 [
-                  "Gastos notariales, 0,27 %",
-                  pesos(Math.round(p.precio * 0.0027)),
+                  `Gastos notariales, ${pct(config.gastos.notaria)}`,
+                  pesos(Math.round(p.precio * config.gastos.notaria)),
                 ],
                 [
-                  "Retención en la fuente, 1 %",
-                  pesos(Math.round(p.precio * 0.01)),
+                  `Retención en la fuente, ${pct(config.gastos.retencion)}`,
+                  pesos(Math.round(p.precio * config.gastos.retencion)),
                 ],
                 ["Situación", i.gravamen],
                 ["Ocupación", i.ocupacion],

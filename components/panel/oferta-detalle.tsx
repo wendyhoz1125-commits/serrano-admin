@@ -19,13 +19,8 @@ import { Card } from "@/components/ui/card"
 import { Dialog } from "@/components/ui/dialog"
 import { Tip } from "@/components/ui/tooltip"
 import { alcanza, type Oferta } from "@/lib/casos"
-import {
-  cuentas,
-  NOTARIA,
-  IMPUESTO_REGISTRO,
-  pct,
-  resultado,
-} from "@/lib/cierre"
+import { cuentas, resultado } from "@/lib/cierre"
+import { pct } from "@/lib/configuracion"
 import { inmuebles, pesos } from "@/lib/inmuebles"
 import {
   acordado,
@@ -36,7 +31,7 @@ import {
   FORMAS_PAGO,
   MAX_CONTRAS,
   pagosDe,
-  PARTES,
+  partesDe,
   rondas,
   textoCita,
 } from "@/lib/ofertas"
@@ -81,7 +76,7 @@ function Etapas({ o }: { o: Oferta }) {
           const enCurso = k === actual && !o.cierre
           const partes = ROLES.map(([rol, quien]) => (
             <span key={rol} className="block">
-              <b className="text-foreground">{quien}:</b> {PARTES[k][rol]}
+              <b className="text-foreground">{quien}:</b> {partesDe(o)[k][rol]}
             </span>
           ))
           return (
@@ -148,9 +143,9 @@ function LiquidacionCostos({ o }: { o: Oferta }) {
           ...(c.credito
             ? ([["Lo gira el banco", `− ${pesos(c.credito)}`]] as const)
             : []),
-          [`Notaría (${pct(NOTARIA)})`, pesos(c.notaria)],
+          [`Notaría (${pct(c.gastos.notaria)})`, pesos(c.notaria)],
           [
-            `Impuesto y registro (${pct(IMPUESTO_REGISTRO)})`,
+            `Impuesto y registro (${pct(c.gastos.impuesto + c.gastos.registro)})`,
             pesos(c.impuesto),
           ],
           ["Total antes de la firma", pesos(c.propio)],
@@ -160,9 +155,12 @@ function LiquidacionCostos({ o }: { o: Oferta }) {
       <Filas
         filas={[
           [`Comisión de Serrano (${pct(c.tasa)})`, pesos(c.comision)],
-          ["IVA de la comisión (19 %)", pesos(c.iva)],
-          [`Notaría (${pct(NOTARIA)})`, pesos(c.notaria)],
-          ["Retención en la fuente (1 %)", pesos(c.retencion)],
+          [`IVA de la comisión (${pct(c.tasaIva)})`, pesos(c.iva)],
+          [`Notaría (${pct(c.gastos.notaria)})`, pesos(c.notaria)],
+          [
+            `Retención en la fuente (${pct(c.gastos.retencion)})`,
+            pesos(c.retencion),
+          ],
           ["Pago de la hipoteca", c.hipoteca ? pesos(c.hipoteca) : "No aplica"],
           ["Recibe el vendedor", pesos(c.giro)],
         ]}

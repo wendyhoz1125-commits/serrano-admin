@@ -8,8 +8,8 @@ import { useState } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
+import { ciudadesActivas, configuracion } from "@/lib/configuracion"
 import { DISPONIBILIDADES, pesos, TIPOS_INMUEBLE } from "@/lib/inmuebles"
-import { CIUDADES } from "@/lib/sedes"
 import { cn } from "@/lib/utils"
 
 export const SIN_FILTROS = {
@@ -141,6 +141,7 @@ export function BarraFiltros({
   contar: (f: Filtros) => number
   onAplicar: (f: Filtros) => void
 }) {
+  const ciudades = ciudadesActivas(configuracion.useValor())
   /* Lo elegido en los menús no se aplica hasta pulsar «Ver N». */
   const [borrador, setBorrador] = useState(filtros)
   const [antes, setAntes] = useState(filtros)
@@ -221,7 +222,7 @@ export function BarraFiltros({
             enColumna
             valor={borrador.ciudad}
             onChange={(ciudad) => cambia({ ciudad })}
-            opciones={cualquiera("Cualquiera", CIUDADES)}
+            opciones={cualquiera("Cualquiera", ciudades)}
           />
         </Desplegable>
 

@@ -7,10 +7,36 @@ import {
   type Oferta,
   type Parte,
 } from "@/lib/casos"
+import {
+  COMISIONES_INICIALES,
+  configuracion,
+  GASTOS_INICIALES,
+  habiles,
+  PLAZOS_INICIALES,
+} from "@/lib/configuracion"
 import { guardarInmueble, inmuebles } from "@/lib/inmuebles"
 import { horaCorta } from "@/lib/sesiones"
 
-export const PARTES = [
+/** Los gastos y plazos de una oferta: al aceptarla quedan fijos. */
+export function condicionesDe(o: Oferta) {
+  if (o.condiciones) return o.condiciones
+  /* Las de ejemplo ya venían aceptadas con los valores iniciales. */
+  if (o.etapa >= 2)
+    return {
+      gastos: GASTOS_INICIALES,
+      iva: COMISIONES_INICIALES.iva,
+      plazos: PLAZOS_INICIALES,
+    }
+  const { gastos, comisiones, plazos } = configuracion.leer()
+  return { gastos, iva: comisiones.iva, plazos }
+}
+export const plazoDe = (o: Oferta, clave: "apartado" | "promesa" | "saldo") =>
+  habiles(condicionesDe(o).plazos[clave][0])
+/** Lo que tiene el equipo para responder. */
+export const plazoEquipo = () => habiles(configuracion.leer().plazos.asesor[0])
+
+/** Qué hace cada parte en cada etapa. */
+export const partesDe = (o: Oferta) => [
   {
     comprador: "Envía su oferta: monto, forma de pago y plazo de escrituras.",
     vendedor: "La recibe al instante en su cuenta.",
@@ -23,13 +49,13 @@ export const PARTES = [
       "Le recuerdas y, si te respondió por fuera, lo registras en su nombre.",
   },
   {
-    comprador: "Paga el 1 % por la pasarela en 3 días hábiles.",
+    comprador: `Paga el 1 % por la pasarela en ${plazoDe(o, "apartado")}.`,
     vendedor: "Espera el apartado. Al llegar, el inmueble sale de la venta.",
     serrano: "Le recuerdas el pago. La pasarela lo confirma sola.",
   },
   {
-    comprador: "Firma la promesa y paga el 10 % en 5 días hábiles.",
-    vendedor: "Firma la promesa de forma digital en 5 días hábiles.",
+    comprador: `Firma la promesa y paga el 10 % en ${plazoDe(o, "promesa")}.`,
+    vendedor: `Firma la promesa de forma digital en ${plazoDe(o, "promesa")}.`,
     serrano: "Acompañas las firmas. La promesa se genera sola.",
   },
   {
@@ -262,7 +288,8 @@ const lasDemas = (o: Oferta) =>
 
 /** Solo hay una aceptada a la vez: las demás esperan a que se pague el 1 %. */
 export function aceptar(o: Oferta, quien: string, dato: Anotacion) {
-  if (!guardarOferta(o, { etapa: 2 }, quien, dato)) return false
+  const condiciones = condicionesDe(o)
+  if (!guardarOferta(o, { etapa: 2, condiciones }, quien, dato)) return false
   for (const x of lasDemas(o))
     guardarOferta(x, { espera: true }, PLATAFORMA, {
       accion: "Quedó en espera",

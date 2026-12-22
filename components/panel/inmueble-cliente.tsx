@@ -1,6 +1,7 @@
 /* Lo que envía quien publica desde el portal: aquí solo se consulta. */
 import { Badge } from "@/components/ui/badge"
-import { DOCUMENTOS, type Inmueble } from "@/lib/inmuebles"
+import { configuracion, documentosPara } from "@/lib/configuracion"
+import type { Inmueble } from "@/lib/inmuebles"
 
 export function Filas({ filas }: { filas: [string, React.ReactNode][] }) {
   return (
@@ -36,9 +37,14 @@ export function DatosPropietario({ i }: { i: Inmueble }) {
 }
 
 export function DocumentosInmueble({ i }: { i: Inmueble }) {
+  const pedidos = documentosPara(
+    configuracion.useValor(),
+    "Inmuebles",
+    "Propiedad horizontal"
+  )
   return (
     <Filas
-      filas={DOCUMENTOS.map((d) => [
+      filas={pedidos.map(([d]) => [
         d,
         i.documentos?.includes(d) ? (
           <Badge variant="success">Recibido</Badge>

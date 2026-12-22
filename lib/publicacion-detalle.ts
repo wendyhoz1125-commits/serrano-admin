@@ -1,7 +1,7 @@
 /* Lo que envía el propietario desde el portal. Sin servidor, se completa con
    datos de ejemplo a partir de lo que trae cada publicación. */
 import { documentosDe, type Publicacion } from "@/lib/casos"
-import type { Ciudad, Inmueble } from "@/lib/inmuebles"
+import type { Inmueble } from "@/lib/inmuebles"
 
 const BARRIOS: Record<string, string> = {
   Bucaramanga: "Cabecera",
@@ -23,7 +23,7 @@ export function detalleDe(p: Publicacion): Inmueble {
     id: p.id,
     titulo: p.titulo,
     tipo: p.tipo,
-    ciudad: p.ciudad as Ciudad,
+    ciudad: p.ciudad,
     zona: barrio,
     direccion: `Calle ${30 + n} #${10 + n}-${20 + n}`,
     conjunto: apto ? "Conjunto Mirador del Parque" : undefined,

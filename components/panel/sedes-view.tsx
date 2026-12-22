@@ -28,7 +28,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { CIUDADES, guardarSede, sedes, type Sede } from "@/lib/sedes"
+import { ciudadesActivas, configuracion } from "@/lib/configuracion"
+import { guardarSede, sedes, type Sede } from "@/lib/sedes"
 import { useSesion } from "@/lib/session"
 import { partirTelefono, telefonoValido } from "@/lib/telefono"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
@@ -204,7 +205,8 @@ function FormularioSede({
   const lista = sedes.useValor()
   const equipo = usuarios.useValor()
   const [nombre, setNombre] = useState(sede?.nombre ?? "")
-  const [ciudad, setCiudad] = useState(sede?.ciudad ?? CIUDADES[0])
+  const ciudades = ciudadesActivas(configuracion.useValor(), sede?.ciudad)
+  const [ciudad, setCiudad] = useState(sede?.ciudad ?? ciudades[0])
   const [direccion, setDireccion] = useState(sede?.direccion ?? "")
   const [telefono, setTelefono] = useState(partirTelefono(sede?.telefono))
   const [coordinacion, setCoordinacion] = useState(sede?.coordinacion ?? "")
@@ -273,7 +275,7 @@ function FormularioSede({
             value={ciudad}
             onChange={(e) => setCiudad(e.target.value)}
           >
-            {CIUDADES.map((c) => (
+            {ciudades.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

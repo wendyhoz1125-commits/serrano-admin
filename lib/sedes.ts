@@ -2,13 +2,6 @@
 import { crearAlmacen } from "@/lib/almacen"
 import { usuarios } from "@/lib/usuarios"
 
-export const CIUDADES = [
-  "Bucaramanga",
-  "Floridablanca",
-  "Girón",
-  "Piedecuesta",
-] as const
-
 export type Sede = {
   id: string
   nombre: string

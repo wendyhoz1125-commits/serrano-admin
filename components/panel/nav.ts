@@ -78,6 +78,7 @@ export const porProgramar: { slug: string; label: string }[] = [
         "/agenda",
         "/usuarios",
         "/permisos",
+        "/configuracion",
       ].includes(i.href)
   )
   .map((i) => ({ slug: i.href.slice(1), label: i.label }))

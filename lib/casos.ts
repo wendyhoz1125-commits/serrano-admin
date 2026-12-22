@@ -1,8 +1,13 @@
 /* Publicaciones, ofertas, solicitudes y visitas: datos de ejemplo guardados en este navegador.
    Los reemplaza la API cuando exista el servidor. */
 import { crearAlmacen } from "@/lib/almacen"
-import { DOCUMENTOS, type Foto } from "@/lib/inmuebles"
-import { DOCS_CONSTRUCTORA, DOCS_PROYECTO } from "@/lib/proyectos"
+import {
+  configuracion,
+  documentosPara,
+  type Gastos,
+  type Plazos,
+} from "@/lib/configuracion"
+import type { Foto } from "@/lib/inmuebles"
 
 /** `asesor` es el id de la persona que lleva el caso. */
 export type Caso = { id: string; asesor: string }
@@ -182,9 +187,12 @@ export type Evento = {
 }
 
 export const documentosDe = (p: Publicacion): string[] =>
-  p.tipo === "Proyecto"
-    ? [...DOCS_PROYECTO, ...DOCS_CONSTRUCTORA].map(([nombre]) => nombre)
-    : DOCUMENTOS
+  documentosPara(
+    configuracion.leer(),
+    ...(p.tipo === "Proyecto"
+      ? (["Proyectos", "Constructoras"] as const)
+      : (["Inmuebles", "Propiedad horizontal"] as const))
+  ).map(([nombre]) => nombre)
 
 /* ---------- Ofertas ---------- */
 
@@ -274,6 +282,8 @@ export type Oferta = Caso & {
     >
   >
   historial?: Evento[]
+  /** Gastos y plazos que regían al aceptarla: ya no cambian. */
+  condiciones?: { gastos: Gastos; iva: number; plazos: Plazos }
 }
 
 const oferta = (

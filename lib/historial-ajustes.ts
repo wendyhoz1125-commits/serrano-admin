@@ -2,7 +2,7 @@
 import { crearAlmacen } from "@/lib/almacen"
 import type { Evento } from "@/lib/casos"
 
-export type Ajuste = "sesiones" | "contrato"
+export type Ajuste = "sesiones" | "contrato" | "configuracion"
 
 /* Movimientos de muestra, de lo más antiguo a lo más reciente. */
 const muestra = (
@@ -86,8 +86,25 @@ export const historialAjustes = crearAlmacen<Record<Ajuste, Evento[]>>(
         "Tres meses no alcanzan para vender la mayoría de inmuebles."
       ),
     ],
+    configuracion: [
+      muestra(
+        25,
+        "Laura Méndez",
+        "Cambió las comisiones",
+        "Constructora, zona urbana",
+        "3 %",
+        "3,33 %",
+        "Nueva tarifa aprobada por gerencia."
+      ),
+    ],
   }
 )
+
+/** Lo guardado antes de que existiera un ajuste no lo trae. */
+export const ajustesDe = (
+  todo: Record<Ajuste, Evento[]>,
+  ajuste: Ajuste
+): Evento[] => todo[ajuste] ?? []
 
 /** Cada entrada es un campo que cambió: `[campo, ahora, antes]`. */
 export function anotarAjuste(
@@ -102,7 +119,7 @@ export function anotarAjuste(
   return historialAjustes.guardar({
     ...todo,
     [ajuste]: [
-      ...todo[ajuste],
+      ...ajustesDe(todo, ajuste),
       ...campos.map(([campo, despues, antes]) => ({
         fecha,
         quien,

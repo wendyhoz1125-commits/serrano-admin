@@ -8,8 +8,12 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { Liquidacion, Oferta, Parte } from "@/lib/casos"
 import { cuentas } from "@/lib/cierre"
+import { dias } from "@/lib/configuracion"
 import { pesos } from "@/lib/inmuebles"
 import {
+  condicionesDe,
+  plazoDe,
+  plazoEquipo,
   aceptar,
   acordado,
   completa,
@@ -98,7 +102,7 @@ export function PasoOferta({
       lista
         ? o.proyecto
           ? "Contrato firmado: siguen las cuotas."
-          : "Promesa completa: valida la liquidación en máximo 2 días hábiles."
+          : `Promesa completa: valida la liquidación en máximo ${plazoEquipo()}.`
         : `${dato.accion}.`,
       dato,
       autor
@@ -133,7 +137,7 @@ export function PasoOferta({
           {nota(
             legal
               ? "El dinero sigue en la fiduciaria hasta que decidan."
-              : "Revisa la causa, los soportes y cuánto se devuelve. Tienes 2 días hábiles."
+              : `Revisa la causa, los soportes y cuánto se devuelve. Tienes ${plazoEquipo()}.`
           )}
           <Button onClick={() => abrir(legal ? "legal" : "confirmar")}>
             {legal ? "Registrar la decisión" : "Confirmar el desistimiento"}
@@ -162,7 +166,7 @@ export function PasoOferta({
     }
     if (o.espera)
       return nota(
-        "Si la otra persona paga el 1 %, esta se rechaza sola. Si no paga en 3 días hábiles, se reactiva."
+        `Si la otra persona paga el 1 %, esta se rechaza sola. Si no paga en ${plazoDe(o, "apartado")}, se reactiva.`
       )
 
     if (o.etapa < 2) {
@@ -177,7 +181,9 @@ export function PasoOferta({
       if (decide(o) === "comprador")
         return (
           <>
-            {nota("Tiene 3 días para responder. Si no responde, vence.")}
+            {nota(
+              `Tiene ${dias(condicionesDe(o).plazos.contraoferta[0])} para responder. Si no responde, vence.`
+            )}
             {recordar(o.comprador)}
             {prueba("el comprador acepta", () => {
               if (
@@ -249,7 +255,7 @@ export function PasoOferta({
       return (
         <>
           {nota(
-            `Tiene 3 días hábiles. Si no paga, la oferta cae${o.proyecto ? " y la unidad vuelve a estar disponible" : ", el inmueble sigue a la venta y se reactivan las que esperan"}.`
+            `Tiene ${plazoDe(o, "apartado")}. Si no paga, la oferta cae${o.proyecto ? " y la unidad vuelve a estar disponible" : ", el inmueble sigue a la venta y se reactivan las que esperan"}.`
           )}
           {recordar(o.comprador, "Recordarle el pago")}
           {prueba("la pasarela aprueba el pago", () => {
@@ -268,7 +274,7 @@ export function PasoOferta({
             )
             rechazarEnEspera(base)
           })}
-          {prueba("pasan los 3 días sin pago", () => {
+          {prueba("pasa el plazo sin pago", () => {
             guardar(
               { cierre: "Vencida" },
               "La oferta cayó. Se reactivaron las que estaban en espera.",
@@ -290,7 +296,7 @@ export function PasoOferta({
       return (
         <>
           {nota(
-            "Tienen 5 días hábiles. Si no, cuenta como desistimiento de quien no cumplió."
+            `Tienen ${plazoDe(o, "promesa")}. Si no, cuenta como desistimiento de quien no cumplió.`
           )}
           {recordar(
             [...new Set([...faltan.map((p) => o[p]), o[debe]])].join(" y ")
@@ -317,12 +323,12 @@ export function PasoOferta({
                 PASARELA
               )
             )}
-          {prueba("pasan los 5 días", () =>
+          {prueba("pasa el plazo", () =>
             guardar(
               {
                 desistimiento: {
                   de: debe,
-                  motivo: "No firmó o no pagó en los 5 días hábiles.",
+                  motivo: `No firmó o no pagó en ${plazoDe(o, "promesa")}.`,
                   estado: "En revisión",
                 },
               },
@@ -357,7 +363,7 @@ export function PasoOferta({
             {nota(
               l.comentario
                 ? "Corrige la liquidación: queda una versión nueva y la vuelves a validar."
-                : "Es obligatoria: nada avanza sin tu validación. Tienes 2 días hábiles."
+                : `Es obligatoria: nada avanza sin tu validación. Tienes ${plazoEquipo()}.`
             )}
             {!l.comentario && (
               <Button
@@ -436,7 +442,7 @@ export function PasoOferta({
           {!o.saldoPagado && (
             <>
               {nota(
-                `Paga ${pesos(cuentas(o).propio)} por la pasarela, 2 días hábiles antes de la firma. Si no paga, se aplaza la cita.`
+                `Paga ${pesos(cuentas(o).propio)} por la pasarela, ${plazoDe(o, "saldo")} antes de la firma. Si no paga, se aplaza la cita.`
               )}
               {recordar(o.comprador, "Recordarle el saldo")}
               {prueba("la pasarela aprueba el saldo", () =>

@@ -54,7 +54,7 @@ import {
   unidades,
   type Proyecto,
 } from "@/lib/proyectos"
-import { CIUDADES } from "@/lib/sedes"
+import { ciudadesActivas, configuracion } from "@/lib/configuracion"
 import { useSesion } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -89,6 +89,7 @@ let recordado = {
 export function ProyectosLista() {
   const { usuario: yo, puede } = useSesion()
   const lista = proyectos.useValor()
+  const ciudades = ciudadesActivas(configuracion.useValor())
   const [texto, setTexto] = useState(recordado.texto)
   const [filtros, setFiltros] = useState(recordado.filtros)
   const [borrador, setBorrador] = useState(recordado.filtros)
@@ -201,7 +202,7 @@ export function ProyectosLista() {
           >
             {(
               [
-                ["ciudad", "Ciudad", "Cualquiera", CIUDADES],
+                ["ciudad", "Ciudad", "Cualquiera", ciudades],
                 ["etapa", "Etapa", "Cualquiera", ETAPAS_PROYECTO],
                 ["constructora", "Constructora", "Todas", constructoras],
               ] as const

@@ -33,7 +33,8 @@ import { useSesion } from "@/lib/session"
 import { sinEtiquetas } from "@/lib/trazabilidad"
 import { nombreCompleto } from "@/lib/usuarios"
 
-export function ContratoGeneral() {
+/** `dentro`: como pestaña de Configuración, sin su propio título. */
+export function ContratoGeneral({ dentro }: { dentro?: boolean }) {
   const { publicaciones } = useResumen()
   const { puede } = useSesion()
   /* Fuera del formulario, que se vuelve a montar al guardar. */
@@ -42,6 +43,7 @@ export function ContratoGeneral() {
   if (!publicaciones) return <SinPermiso seccion="Publicaciones" />
   return (
     <Editor
+      dentro={dentro}
       aviso={aviso}
       setAviso={setAviso}
       key={texto}
@@ -55,12 +57,14 @@ export function ContratoGeneral() {
 }
 
 function Editor({
+  dentro,
   aviso,
   setAviso,
   texto,
   edita,
   muestra,
 }: {
+  dentro?: boolean
   aviso: string
   setAviso: (aviso: string) => void
   texto: string
@@ -104,26 +108,28 @@ function Editor({
 
   return (
     <>
-      <Volver href="/publicaciones" />
-      <PageHead
-        title="Contrato general"
-        subtitle="Es la base de cada contrato nuevo. Los que ya se enviaron no cambian."
-        actions={
-          <Tip label="Trazabilidad">
-            <Link
-              href="/publicaciones/trazabilidad?de=contrato"
-              aria-label="Trazabilidad"
-              className={buttonVariants({
-                variant: "outline",
-                size: "icon",
-                className: "max-sm:ml-auto",
-              })}
-            >
-              <History aria-hidden />
-            </Link>
-          </Tip>
-        }
-      />
+      {!dentro && <Volver href="/publicaciones" />}
+      {!dentro && (
+        <PageHead
+          title="Contrato general"
+          subtitle="Es la base de cada contrato nuevo. Los que ya se enviaron no cambian."
+          actions={
+            <Tip label="Trazabilidad">
+              <Link
+                href="/publicaciones/trazabilidad?de=contrato"
+                aria-label="Trazabilidad"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon",
+                  className: "max-sm:ml-auto",
+                })}
+              >
+                <History aria-hidden />
+              </Link>
+            </Tip>
+          }
+        />
+      )}
       {aviso && <Alert variant="success">{aviso}</Alert>}
       <Card className="gap-4 p-5">
         {edita && muestra && (

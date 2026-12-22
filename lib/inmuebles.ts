@@ -4,10 +4,8 @@ import { crearAlmacen } from "@/lib/almacen"
 import { ofertas, type Oferta } from "@/lib/casos"
 import { anotarFicha } from "@/lib/historial-fichas"
 import type { Punto } from "@/lib/asistencia"
-import type { CIUDADES } from "@/lib/sedes"
+import { comisionMinima } from "@/lib/configuracion"
 import type { Usuario } from "@/lib/usuarios"
-
-export type Ciudad = (typeof CIUDADES)[number]
 
 export const TIPOS_INMUEBLE = [
   "Casa",
@@ -16,13 +14,6 @@ export const TIPOS_INMUEBLE = [
   "Local comercial",
   "Oficina",
 ]
-
-export const ZONAS: Record<Ciudad, string[]> = {
-  Bucaramanga: ["Lagos del Cacique", "Cabecera", "Sotomayor"],
-  Floridablanca: ["Ruitoque", "Cañaveral"],
-  Girón: ["Centro", "El Poblado"],
-  Piedecuesta: ["Centro", "Barro Blanco"],
-}
 
 export const DISPONIBILIDADES = [
   "Disponible",
@@ -77,7 +68,8 @@ export const OCUPACIONES = [
   "Desocupado",
   "Arrendado",
 ]
-export const DOCUMENTOS = [
+/* Los de los inmuebles de ejemplo; los que se piden salen de Configuración. */
+const DOCUMENTOS = [
   "Certificado de tradición y libertad",
   "Última escritura pública",
   "Cédula del propietario",
@@ -101,7 +93,7 @@ export type Inmueble = {
   id: string
   titulo: string
   tipo: string
-  ciudad: Ciudad
+  ciudad: string
   zona: string
   direccion: string
   precioVenta?: number
@@ -171,6 +163,8 @@ export type Inmueble = {
   contacto?: string
   /** Documentos que ya llegaron. */
   documentos?: string[]
+  /** La del contrato: no cambia aunque cambie la configuración. */
+  comision?: number
   /** Lo que escribió el cliente al publicar. */
   observaciones?: string
 }
@@ -569,9 +563,12 @@ export function segunProceso(i: Inmueble, todas: Oferta[]): Inmueble {
 
 /** `false` si el navegador no tuvo espacio para guardarlo. */
 export function guardarInmueble(sinRevisar: Inmueble, motivo?: string) {
-  const i = segunProceso(sinRevisar, ofertas.leer())
+  const revisado = segunProceso(sinRevisar, ofertas.leer())
   const lista = inmuebles.leer()
-  const antes = lista.find((x) => x.id === i.id)
+  const antes = lista.find((x) => x.id === revisado.id)
+  const i = antes
+    ? { ...revisado, comision: antes.comision }
+    : { ...revisado, comision: comisionMinima("propietario", revisado) }
   const guardado = inmuebles.guardar(
     antes ? lista.map((x) => (x.id === i.id ? i : x)) : [...lista, i]
   )

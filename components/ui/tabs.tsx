@@ -7,10 +7,15 @@ import { cn } from "@/lib/utils"
 
 /* Pestañas de línea de shadcn. `NavTabs` cuando cada pestaña es una ruta;
    `Tabs` cuando cambian el contenido en la misma pantalla. */
-const lista =
-  "flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]"
+const lista = "flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]"
 const pestana =
   "inline-flex h-11 shrink-0 cursor-pointer items-center border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+
+/* En pantallas pequeñas la pestaña actual puede quedar por fuera. */
+function aLaVista(enlace: HTMLAnchorElement | null) {
+  const barra = enlace?.parentElement
+  if (barra) barra.scrollLeft = enlace.offsetLeft - barra.offsetLeft - 16
+}
 
 function NavTabs({
   label,
@@ -27,6 +32,7 @@ function NavTabs({
         <Link
           key={i.href}
           href={i.href}
+          ref={i.href === actual ? aLaVista : undefined}
           aria-current={i.href === actual ? "page" : undefined}
           className={cn(
             pestana,

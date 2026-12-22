@@ -35,8 +35,6 @@ import { cambiosDeFicha } from "@/lib/historial-fichas"
 import {
   AMENIDADES,
   cuentaGrupo,
-  DOCS_CONSTRUCTORA,
-  DOCS_PROYECTO,
   ETAPAS_PROYECTO,
   guardarProyecto,
   listaAptos,
@@ -46,7 +44,12 @@ import {
   type Proyecto,
   type Tipologia,
 } from "@/lib/proyectos"
-import { CIUDADES } from "@/lib/sedes"
+import {
+  ciudadesActivas,
+  configuracion,
+  documentosPara,
+  pct,
+} from "@/lib/configuracion"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 import { cn } from "@/lib/utils"
@@ -105,7 +108,7 @@ function valores(p?: Proyecto) {
     etapa: p?.etapa ?? ETAPAS_PROYECTO[0],
     nombre: p?.nombre ?? "",
     constructora: p?.constructora ?? "",
-    ciudad: p?.ciudad ?? CIUDADES[0],
+    ciudad: p?.ciudad ?? ciudadesActivas(configuracion.leer())[0] ?? "",
     comuna: p?.comuna ?? "",
     barrio: p?.barrio ?? "",
     direccion: p?.direccion ?? "",
@@ -157,6 +160,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
   const { usuario: yo, puede } = useSesion()
   const permisos = permisosProyectos(yo, puede)
   const lista = proyectos.useValor()
+  const config = configuracion.useValor()
   const asesores = asesoresDe(usuarios.useValor())
   const [d, setD] = useState<Datos>(() => valores(proyecto))
   const [sel, setSel] = useState(0)
@@ -437,8 +441,8 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
               id="ciudad"
               label="Ciudad"
               value={d.ciudad}
-              opciones={CIUDADES}
-              onChange={(v) => poner("ciudad")(v as Datos["ciudad"])}
+              opciones={ciudadesActivas(config, proyecto?.ciudad)}
+              onChange={poner("ciudad")}
             />
             <Texto
               id="comuna"
@@ -854,13 +858,19 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                 onChange={poner("fiduciaria")}
               />
               <Calculado
-                label="Gastos notariales, 0,27 %"
-                valor={desde ? pesos(Math.round(desde * 0.0027)) : "—"}
+                label={`Gastos notariales, ${pct(config.gastos.notaria)}`}
+                valor={
+                  desde ? pesos(Math.round(desde * config.gastos.notaria)) : "—"
+                }
                 ayuda="Mitad del total, sobre el precio más bajo."
               />
               <Calculado
-                label="Retención en la fuente, 1 %"
-                valor={desde ? pesos(Math.round(desde * 0.01)) : "—"}
+                label={`Retención en la fuente, ${pct(config.gastos.retencion)}`}
+                valor={
+                  desde
+                    ? pesos(Math.round(desde * config.gastos.retencion))
+                    : "—"
+                }
                 ayuda="La paga el vendedor."
               />
             </div>
@@ -952,13 +962,13 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
         >
           <h3 className="text-lg">Del proyecto</h3>
           <Documentos
-            lista={DOCS_PROYECTO}
+            lista={documentosPara(config, "Proyectos")}
             subidos={d.documentos}
             onSubir={subir}
           />
           <h3 className="text-lg">De la constructora</h3>
           <Documentos
-            lista={DOCS_CONSTRUCTORA}
+            lista={documentosPara(config, "Constructoras")}
             subidos={d.documentos}
             onSubir={subir}
           />

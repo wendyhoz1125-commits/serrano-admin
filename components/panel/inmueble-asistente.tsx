@@ -39,7 +39,6 @@ import { cambiosDeFicha } from "@/lib/historial-fichas"
 import {
   asesoresDe,
   CARACTERISTICAS,
-  DOCUMENTOS,
   ESTADOS_FISICOS,
   GRAVAMENES,
   guardarInmueble,
@@ -51,22 +50,19 @@ import {
   segunProceso,
   siguienteCodigo,
   VISTAS,
-  type Ciudad,
   type Inmueble,
 } from "@/lib/inmuebles"
-import { CIUDADES } from "@/lib/sedes"
+import {
+  ciudadesActivas,
+  configuracion,
+  documentosPara,
+  pct,
+} from "@/lib/configuracion"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 import { cn } from "@/lib/utils"
 
 const TIPOS = ["Casa", "Apartamento", "Lote", "Local comercial"]
-const AYUDAS = [
-  "No mayor a 30 días · PDF",
-  "Las páginas de identificación del inmueble · PDF",
-  "Por ambos lados · PDF o foto",
-  "El del último año · PDF",
-  "Solo si está en conjunto o edificio · PDF",
-]
 const SIN = "Sin indicar"
 const SI_NO = ["Sí", "No"] as const
 /* Ascensor y depósito tienen su propio control. */
@@ -83,7 +79,7 @@ function valores(i?: Inmueble) {
     titulo: i?.titulo ?? "",
     tipo: i?.tipo ?? "Apartamento",
     estado: i?.estado ?? "Usado",
-    ciudad: (i?.ciudad ?? CIUDADES[0]) as string,
+    ciudad: i?.ciudad ?? ciudadesActivas(configuracion.leer())[0] ?? "",
     comuna: i?.comuna ?? "",
     barrio: i?.zona ?? "",
     conjunto: i?.conjunto ?? "",
@@ -157,6 +153,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
   const { usuario: yo, puede } = useSesion()
   const permisos = permisosInmuebles(yo, puede)
   const equipo = usuarios.useValor()
+  const config = configuracion.useValor()
   const listaOfertas = ofertas.useValor()
   const [d, setD] = useState<Datos>(() => valores(existente))
   const [declaro, setDeclaro] = useState(false)
@@ -230,7 +227,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       id,
       titulo,
       tipo: d.tipo,
-      ciudad: d.ciudad as Ciudad,
+      ciudad: d.ciudad,
       zona: d.barrio.trim(),
       direccion: d.direccion.trim(),
       precioVenta: d.venta,
@@ -353,7 +350,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
 
   const previsto = segunProceso(armar(existente?.id ?? "SR-0000"), listaOfertas)
   const faltan = requisitos(previsto).filter((r) => !r.listo)
-  const documentos = DOCUMENTOS.map((nombre, n) => [nombre, AYUDAS[n]] as const)
+  const documentos = documentosPara(config, "Inmuebles", "Propiedad horizontal")
   const conActual = (lista: readonly string[], actual: string) =>
     lista.includes(actual) ? lista : [...lista, actual]
 
@@ -467,7 +464,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
                 id="ciudad"
                 label="Ciudad"
                 value={d.ciudad}
-                opciones={CIUDADES}
+                opciones={ciudadesActivas(config, existente?.ciudad)}
                 onChange={poner("ciudad")}
               />
               <Texto
@@ -713,13 +710,21 @@ function Formulario({ existente }: { existente?: Inmueble }) {
               onChange={poner("gravamen")}
             />
             <Calculado
-              label="Gastos notariales, 0,27 %"
-              valor={d.venta ? pesos(Math.round(d.venta * 0.0027)) : "—"}
+              label={`Gastos notariales, ${pct(config.gastos.notaria)}`}
+              valor={
+                d.venta
+                  ? pesos(Math.round(d.venta * config.gastos.notaria))
+                  : "—"
+              }
               ayuda="La mitad del total; la otra la paga el comprador."
             />
             <Calculado
-              label="Retención en la fuente, 1 %"
-              valor={d.venta ? pesos(Math.round(d.venta * 0.01)) : "—"}
+              label={`Retención en la fuente, ${pct(config.gastos.retencion)}`}
+              valor={
+                d.venta
+                  ? pesos(Math.round(d.venta * config.gastos.retencion))
+                  : "—"
+              }
               ayuda="La paga el vendedor."
             />
             {!libre && (

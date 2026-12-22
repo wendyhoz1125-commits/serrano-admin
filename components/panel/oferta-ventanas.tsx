@@ -15,8 +15,12 @@ import { Field, Input, Label, Select } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { Desistimiento, Oferta, Pago, Parte } from "@/lib/casos"
 import { CAUSAS_AJENAS, cuentas, resultado } from "@/lib/cierre"
+import { dias } from "@/lib/configuracion"
 import { pesos } from "@/lib/inmuebles"
 import {
+  condicionesDe,
+  plazoDe,
+  plazoEquipo,
   aceptar,
   acordado,
   completa,
@@ -156,7 +160,7 @@ export function VentanaOferta({
       })
       return listo
         ? onListo(
-            `Oferta aceptada: le avisamos a ${o.comprador} que tiene 3 días hábiles para pagar.`
+            `Oferta aceptada: le avisamos a ${o.comprador} que tiene ${plazoDe(o, "apartado")} para pagar.`
           )
         : setError("No pudimos guardar: el navegador no tiene espacio.")
     }
@@ -177,7 +181,7 @@ export function VentanaOferta({
             },
           ],
         },
-        `Le enviamos la contraoferta a ${o.comprador}: tiene 3 días para responder.`,
+        `Le enviamos la contraoferta a ${o.comprador}: tiene ${dias(condicionesDe(o).plazos.contraoferta[0])} para responder.`,
         {
           accion: `Registró una contraoferta en nombre de ${o.vendedor}`,
           campo: "Valor",
@@ -273,7 +277,7 @@ export function VentanaOferta({
         sinPagos ? { cierre: "Desistida" } : { desistimiento: nuevo },
         sinPagos
           ? "Se cerró sin costo y el inmueble sigue a la venta."
-          : "Llegó un desistimiento: revísalo en máximo 2 días hábiles.",
+          : `Llegó un desistimiento: revísalo en máximo ${plazoEquipo()}.`,
         {
           accion: `Desistió el ${de}`,
           campo: "Causa",

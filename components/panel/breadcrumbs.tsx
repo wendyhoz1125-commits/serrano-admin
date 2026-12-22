@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 
+import { PESTANAS } from "@/components/panel/configuracion-pestanas"
 import { porProgramar } from "@/components/panel/nav"
 import { inmuebles } from "@/lib/inmuebles"
 import { proyectos } from "@/lib/proyectos"
@@ -32,6 +33,18 @@ function tramos(pathname: string): Tramo[] {
       : [inicio, { label: "Usuarios" }]
   if (a === "inmuebles") return [inicio, { label: "Inmuebles" }]
   if (a === "permisos") return [inicio, { label: "Permisos" }]
+  if (a === "configuracion")
+    return b
+      ? [
+          inicio,
+          { label: "Configuración", href: "/configuracion" },
+          {
+            label:
+              PESTANAS.find((p) => p.id === b)?.label ??
+              (b === "lista" ? "Lista de configuración" : "Trazabilidad"),
+          },
+        ]
+      : [inicio, { label: "Configuración" }]
   if (a === "publicaciones" && b)
     return [
       inicio,
