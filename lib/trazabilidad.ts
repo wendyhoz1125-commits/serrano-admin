@@ -82,7 +82,9 @@ function cambios(a: Publicacion, b: Publicacion) {
       antes: a.estado,
       despues: b.estado,
       motivo:
-        b.estado === "Ajustes" || b.estado === "Rechazado"
+        b.estado === "Ajustes" ||
+        b.estado === "Rechazado" ||
+        b.estado === "Borrador"
           ? b.mensaje
           : undefined,
     })

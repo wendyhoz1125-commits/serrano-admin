@@ -9,6 +9,7 @@ export const insigniaPublicacion: Record<
   Validación: "secondary",
   Ajustes: "info",
   Contrato: "brand",
+  Borrador: "secondary",
   Publicado: "success",
   Rechazado: "destructive",
 }

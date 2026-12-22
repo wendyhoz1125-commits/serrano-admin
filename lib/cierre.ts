@@ -56,7 +56,7 @@ export const CAUSAS_AJENAS = [
 ]
 
 export const pagado = (o: Oferta) =>
-  pagosDe(o).reduce((s, p) => s + (p.pagado ? p.valor : 0), 0)
+  pagosDe(o).reduce((s, p) => s + (p.pagado ? p.valor : (p.abonado ?? 0)), 0)
 
 /** `devuelve` sin dato: todavía no hay regla y lo define el equipo. */
 export function resultado(

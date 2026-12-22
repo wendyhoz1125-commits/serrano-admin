@@ -65,3 +65,13 @@ export const esFestivo = (d: Date) => festivosDe(d.getFullYear()).has(clave(d))
 
 /** De lunes a viernes, sin festivos. */
 export const esHabil = (d: Date) => d.getDay() % 6 !== 0 && !esFestivo(d)
+
+/** La misma hora, `n` días hábiles después. */
+export function masHabiles(desde: string, n: number) {
+  const d = new Date(desde)
+  while (n > 0) {
+    d.setDate(d.getDate() + 1)
+    if (esHabil(d)) n--
+  }
+  return d
+}

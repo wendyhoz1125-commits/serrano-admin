@@ -29,6 +29,7 @@ import {
   guardarOferta,
   MAX_CONTRAS,
   pagosDe,
+  planDe,
   reactivarEnEspera,
   rondas,
   textoCita,
@@ -45,6 +46,7 @@ export type Ventana =
   | "desistir"
   | "confirmar"
   | "legal"
+  | "plan"
 
 const PLAZOS = ["En 30 días", "En 45 días", "En 60 días", "En 90 días"]
 const MOTIVOS = [
@@ -129,6 +131,8 @@ export function VentanaOferta({
   const d = o.desistimiento
   const res = d && resultado(o, d)
   const pagos = pagosDe(o)
+  const plan = planDe(o)
+  const porPagar = plan.enCuotas - plan.abonado
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -288,6 +292,28 @@ export function VentanaOferta({
       if (listo && sinPagos) reactivarEnEspera(base)
       return
     }
+    if (ventana === "plan") {
+      const cuotas = numero("cuotas")
+      if (!(cuotas >= 1 && cuotas <= 60))
+        return setError("Escribe un número de cuotas entre 1 y 60.")
+      const valor = Math.round(porPagar / cuotas)
+      return void guardar(
+        {
+          cuotas: {
+            ...o.cuotas,
+            pagadas: plan.pagadas,
+            propuesta: { cuotas, valor },
+          },
+        },
+        `Le enviamos el plan a ${o.comprador}: ${cuotas} ${cuotas === 1 ? "cuota" : "cuotas"} de ${pesos(valor)}.`,
+        {
+          accion: "Propuso un nuevo plan de pagos",
+          campo: "Cuotas",
+          antes: `${plan.total - plan.pagadas} de ${pesos(plan.valor)}`,
+          despues: `${cuotas} de ${pesos(valor)}`,
+        }
+      )
+    }
     /* Confirmar el desistimiento o registrar lo que decidió el área legal. */
     const devuelve = numero("devuelve")
     const soporte = texto("soporte")
@@ -359,6 +385,11 @@ export function VentanaOferta({
       "Decisión del área legal",
       "Con ella se cierra la compra. No se puede deshacer.",
       "Registrar",
+    ],
+    plan: [
+      "Nuevo plan de pagos",
+      `Faltan ${pesos(porPagar)} de la cuota inicial. ${o.comprador} lo acepta desde su cuenta.`,
+      "Enviar el plan",
     ],
   }
   const [titulo, detalle, boton] = textos[ventana]
@@ -449,6 +480,14 @@ export function VentanaOferta({
               }}
             />
           </>
+        )}
+        {ventana === "plan" && (
+          <Escribe
+            id="cuotas"
+            label="En cuántas cuotas mensuales"
+            inputMode="numeric"
+            defaultValue={plan.total - plan.pagadas}
+          />
         )}
         {ventana === "cita" && (
           <>

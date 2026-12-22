@@ -3,6 +3,7 @@
 /* El paso en que va la oferta y lo que puede hacer Serrano. Lo que hacen la
    pasarela y las partes desde su cuenta se simula mientras no hay servidor. */
 import type { Ventana } from "@/components/panel/oferta-ventanas"
+import { Confirmar } from "@/components/panel/confirmar"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { Liquidacion, Oferta, Parte } from "@/lib/casos"
@@ -18,6 +19,9 @@ import {
   completa,
   decide,
   guardarOferta,
+  moraLimite,
+  pagosDe,
+  planDe,
   puedeContraofertar,
   reactivarEnEspera,
   rechazarEnEspera,
@@ -80,6 +84,49 @@ export function PasoOferta({
   )
   const nota = (t: string) => (
     <p className="text-sm text-muted-foreground">{t}</p>
+  )
+
+  const rechaza = () =>
+    prueba("la pasarela rechaza el pago", () => {
+      const pago = pagosDe(o).find((p) => !p.pagado)!.nombre
+      const motivo = "Fondos insuficientes"
+      guardar(
+        {
+          pagoFallido: {
+            pago,
+            motivo,
+            intentos: (o.pagoFallido?.intentos ?? 0) + 1,
+          },
+        },
+        `La pasarela rechazó el pago. ${o.comprador} puede intentarlo otra vez dentro del plazo.`,
+        { accion: "Rechazó el pago", campo: pago, despues: motivo },
+        PASARELA
+      )
+    })
+  const f = o.pagoFallido
+  const fallido = f && (
+    <>
+      {nota(
+        `${f.pago}: ${f.motivo.toLowerCase()}. ${f.intentos === 1 ? "Va 1 intento" : `Van ${f.intentos} intentos`}. No se cobró nada y el plazo no cambia.`
+      )}
+      {!f.avisado && (
+        <Button
+          onClick={() =>
+            guardar(
+              { pagoFallido: { ...f, avisado: true } },
+              `Le pedimos a ${o.comprador} que lo intente otra vez o use otro medio de pago. (Modo de prueba.)`,
+              {
+                accion: "Avisó del pago rechazado",
+                campo: "Pago",
+                despues: f.pago,
+              }
+            )
+          }
+        >
+          Pedirle que lo intente otra vez
+        </Button>
+      )}
+    </>
   )
 
   /** Firmas y pago completos: sigue la liquidación, o las cuotas del proyecto. */
@@ -257,7 +304,9 @@ export function PasoOferta({
           {nota(
             `Tiene ${plazoDe(o, "apartado")}. Si no paga, la oferta cae${o.proyecto ? " y la unidad vuelve a estar disponible" : ", el inmueble sigue a la venta y se reactivan las que esperan"}.`
           )}
-          {recordar(o.comprador, "Recordarle el pago")}
+          {fallido}
+          {!f && recordar(o.comprador, "Recordarle el pago")}
+          {rechaza()}
           {prueba("la pasarela aprueba el pago", () => {
             const promesa = {
               nombre: "Generada por la plataforma",
@@ -287,14 +336,17 @@ export function PasoOferta({
       )
 
     if (o.etapa === 3) {
-      const f = o.firmas ?? {}
-      const faltan = (["comprador", "vendedor"] as const).filter((p) => !f[p])
+      const firmas = o.firmas ?? {}
+      const faltan = (["comprador", "vendedor"] as const).filter(
+        (p) => !firmas[p]
+      )
       const debe: Parte =
-        !f.comprador || (!o.proyecto && !o.promesaPagada)
+        !firmas.comprador || (!o.proyecto && !o.promesaPagada)
           ? "comprador"
           : "vendedor"
       return (
         <>
+          {fallido}
           {nota(
             `Tienen ${plazoDe(o, "promesa")}. Si no, cuenta como desistimiento de quien no cumplió.`
           )}
@@ -305,7 +357,7 @@ export function PasoOferta({
             <span key={p} className="contents">
               {prueba(`firma el ${p}`, () =>
                 firma(
-                  { firmas: { ...f, [p]: true } },
+                  { firmas: { ...firmas, [p]: true } },
                   {
                     accion: `Firmó ${o.proyecto ? "el contrato" : "la promesa"}`,
                   },
@@ -314,6 +366,7 @@ export function PasoOferta({
               )}
             </span>
           ))}
+          {!o.proyecto && !o.promesaPagada && rechaza()}
           {!o.proyecto &&
             !o.promesaPagada &&
             prueba("la pasarela aprueba el 10 %", () =>
@@ -341,21 +394,148 @@ export function PasoOferta({
       )
     }
 
-    if (!l)
+    if (!l) {
+      const { pagadas, total, mora, avisos } = planDe(o)
+      const cuotas = { ...o.cuotas, pagadas }
+      const plan = o.cuotas?.propuesta
+      const numero = pagadas + 1
+      const siguiente = avisos.find((d) => mora !== undefined && d > mora)
+      const limite = moraLimite(o)
+      if (plan)
+        return (
+          <>
+            {nota(
+              `${plan.cuotas} cuotas de ${pesos(plan.valor)}. Lo acepta desde su cuenta.`
+            )}
+            {recordar(o.comprador)}
+            {prueba("el comprador acepta el plan", () =>
+              guardar(
+                {
+                  cuotas: {
+                    pagadas,
+                    total: pagadas + plan.cuotas,
+                    valor: plan.valor,
+                  },
+                },
+                "Plan aceptado: la unidad está al día.",
+                {
+                  accion: "Aceptó el nuevo plan de pagos",
+                  campo: "Cuotas",
+                  despues: `${plan.cuotas} de ${pesos(plan.valor)}`,
+                },
+                o.comprador
+              )
+            )}
+            {prueba("el comprador no lo acepta", () =>
+              guardar(
+                { cuotas: { ...cuotas, propuesta: undefined } },
+                `${o.comprador} no aceptó el plan: arma otro o cierra según el contrato.`,
+                { accion: "No aceptó el nuevo plan de pagos" },
+                o.comprador
+              )
+            )}
+          </>
+        )
       return (
         <>
-          {nota("La plataforma cobra y recuerda cada cuota.")}
-          {recordar(o.comprador, "Recordarle la cuota")}
-          {prueba("terminan las cuotas y la obra", () =>
-            guardar(
-              { liquidacion: { version: 1, estado: "Por validar" } },
-              "Cuotas al día: valida la liquidación.",
-              { accion: "Terminaron las cuotas" },
-              "Plataforma"
-            )
+          {nota(
+            limite
+              ? "Arma un nuevo plan con el comprador o cierra la compra según el contrato del proyecto."
+              : mora === undefined
+                ? "La plataforma cobra y recuerda cada cuota."
+                : `La plataforma avisa al vencer y a los ${avisos.slice(1, -1).join(" y ")} días. A los ${avisos.at(-1)}, nuevo plan o cierre.`
           )}
+          {mora !== undefined && (
+            <Button
+              variant={limite ? "default" : "outline"}
+              onClick={() => abrir("plan")}
+            >
+              Armar un nuevo plan de pagos
+            </Button>
+          )}
+          {limite && (
+            <Confirmar
+              boton="Cerrar según el contrato"
+              variant="destructive"
+              titulo="Cerrar la compra de la unidad"
+              detalle="Queda como desistimiento del comprador. En el siguiente paso defines cuánto se devuelve según el contrato del proyecto."
+              onConfirmar={() =>
+                guardar(
+                  {
+                    desistimiento: {
+                      de: "comprador",
+                      motivo: `La cuota ${numero} lleva ${dias(mora!)} en mora.`,
+                      estado: "En revisión",
+                    },
+                  },
+                  "La compra pasó a cierre: revisa cuánto se devuelve.",
+                  {
+                    accion: "Pasó la unidad a cierre por mora",
+                    campo: "Cuota en mora",
+                    despues: String(numero),
+                  }
+                )
+              }
+            />
+          )}
+          {pagadas < total && recordar(o.comprador, "Recordarle la cuota")}
+          {pagadas < total &&
+            prueba(`se paga la cuota ${numero}`, () =>
+              guardar(
+                { cuotas: { ...cuotas, pagadas: numero, mora: undefined } },
+                `Cuota ${numero} pagada: la unidad está al día.`,
+                {
+                  accion: "Aprobó el pago de una cuota",
+                  campo: "Cuota",
+                  despues: `${numero} de ${total}`,
+                },
+                PASARELA
+              )
+            )}
+          {pagadas < total &&
+            mora === undefined &&
+            prueba(`se vence la cuota ${numero}`, () =>
+              guardar(
+                { cuotas: { ...cuotas, mora: 0 } },
+                `La cuota ${numero} venció: le avisamos a ${o.comprador}.`,
+                {
+                  accion: "Avisó que venció una cuota",
+                  campo: "Cuota",
+                  despues: String(numero),
+                },
+                PLATAFORMA
+              )
+            )}
+          {siguiente !== undefined &&
+            prueba(`pasan ${dias(siguiente)} sin pago`, () =>
+              guardar(
+                { cuotas: { ...cuotas, mora: siguiente } },
+                siguiente === avisos.at(-1)
+                  ? "Llegó al límite: arma un nuevo plan o cierra según el contrato."
+                  : `Le avisamos otra vez a ${o.comprador}.`,
+                {
+                  accion: "Avisó de la mora",
+                  campo: "Días en mora",
+                  despues: String(siguiente),
+                },
+                PLATAFORMA
+              )
+            )}
+          {mora === undefined &&
+            prueba("terminan las cuotas y la obra", () =>
+              guardar(
+                {
+                  liquidacion: { version: 1, estado: "Por validar" },
+                  cuotas: { ...cuotas, pagadas: total },
+                },
+                "Cuotas al día: valida la liquidación.",
+                { accion: "Terminaron las cuotas" },
+                "Plataforma"
+              )
+            )}
         </>
       )
+    }
     if (l.estado !== "Aceptada") {
       if (l.comentario || l.estado === "Por validar")
         return (
@@ -444,7 +624,9 @@ export function PasoOferta({
               {nota(
                 `Paga ${pesos(cuentas(o).propio)} por la pasarela, ${plazoDe(o, "saldo")} antes de la firma. Si no paga, se aplaza la cita.`
               )}
-              {recordar(o.comprador, "Recordarle el saldo")}
+              {fallido}
+              {!f && recordar(o.comprador, "Recordarle el saldo")}
+              {rechaza()}
               {prueba("la pasarela aprueba el saldo", () =>
                 guardar(
                   { saldoPagado: true },

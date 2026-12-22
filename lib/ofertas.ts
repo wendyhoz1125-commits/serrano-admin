@@ -10,11 +10,13 @@ import {
 import {
   COMISIONES_INICIALES,
   configuracion,
+  dias,
   GASTOS_INICIALES,
   habiles,
   PLAZOS_INICIALES,
 } from "@/lib/configuracion"
 import { guardarInmueble, inmuebles } from "@/lib/inmuebles"
+import { proyectos } from "@/lib/proyectos"
 import { horaCorta } from "@/lib/sesiones"
 
 /** Los gastos y plazos de una oferta: al aceptarla quedan fijos. */
@@ -115,19 +117,66 @@ export function completa(o: Oferta) {
   }
 }
 
-/** Los tres pagos de la compra. */
-export function pagosDe(o: Oferta) {
+/** El proyecto de una unidad. */
+export const proyectoDe = (o: Oferta) =>
+  proyectos.leer().find((p) => o.inmueble.startsWith(`${p.nombre} · `))
+
+/** Cómo va el plan de pagos de una unidad. */
+export function planDe(o: Oferta) {
+  const v = acordado(o)
+  const p = proyectoDe(o)
+  const separacion = p?.separacion ?? 5_000_000
+  const parte = (parseFloat(p?.cuotaInicial ?? "") || 30) / 100
+  /** Lo que se paga en cuotas: la cuota inicial sin la separación. */
+  const enCuotas = Math.round(v * parte) - separacion
+  const c = o.cuotas
+  const total = c?.total ?? (parseInt(p?.cuotasObra ?? "") || 24)
+  const valor = c?.valor ?? Math.round(enCuotas / total)
+  const pagadas =
+    o.liquidacion || o.cierre === "Vendida" ? total : (c?.pagadas ?? 0)
+  return {
+    parte,
+    separacion,
+    enCuotas,
+    total,
+    valor,
+    pagadas,
+    abonado: pagadas ? Math.max(0, enCuotas - (total - pagadas) * valor) : 0,
+    saldo: v - separacion - enCuotas,
+    mora: o.liquidacion ? undefined : c?.mora,
+    /** Cuándo se avisa; el último día pide un nuevo plan o cerrar. */
+    avisos: [0, ...condicionesDe(o).plazos.mora],
+  }
+}
+
+/** Llegó al último aviso: hay que armar otro plan o cerrar. */
+export function moraLimite(o: Oferta) {
+  const { mora, avisos } = planDe(o)
+  return mora !== undefined && mora >= avisos.at(-1)!
+}
+
+export const haceDias = (n: number) => (n ? `hace ${dias(n)}` : "hoy")
+
+/** Los tres pagos de la compra. `abonado`: lo que ya entró de un pago por partes. */
+export function pagosDe(
+  o: Oferta
+): { nombre: string; valor: number; pagado: boolean; abonado?: number }[] {
   const v = acordado(o)
   const vendida = o.cierre === "Vendida"
   if (o.proyecto) {
-    const separacion = 5_000_000
-    const inicial = Math.round(v * 0.3) - separacion
+    const p = planDe(o)
+    const inicial = Math.round(p.parte * 100)
     return [
-      { nombre: "Separación", valor: separacion, pagado: o.etapa > 2 },
-      { nombre: "Cuotas (30 %)", valor: inicial, pagado: !!o.liquidacion },
+      { nombre: "Separación", valor: p.separacion, pagado: o.etapa > 2 },
       {
-        nombre: "Saldo (70 %)",
-        valor: v - separacion - inicial,
+        nombre: `Cuotas (${inicial} %)`,
+        valor: p.enCuotas,
+        pagado: !!o.liquidacion,
+        abonado: p.abonado,
+      },
+      {
+        nombre: `Saldo (${100 - inicial} %)`,
+        valor: p.saldo,
         pagado: !!o.saldoPagado || vendida,
       },
     ]
@@ -161,6 +210,8 @@ export function turno(o: Oferta) {
         : "Desistimiento por revisar"
     )
   if (o.espera) return espera("Espera a que se pague el 1 % de otra oferta")
+  if (o.pagoFallido && !o.pagoFallido.avisado)
+    return equipo("La pasarela rechazó el pago")
   if (o.etapa < 2)
     return espera(
       sobreLaMesa(o)
@@ -181,7 +232,20 @@ export function turno(o: Oferta) {
     return espera("Falta el pago del 10 %")
   }
   const l = o.liquidacion
-  if (!l) return espera("El comprador paga sus cuotas")
+  if (!l) {
+    const { pagadas, total, mora } = planDe(o)
+    if (o.cuotas?.propuesta)
+      return espera("El comprador decide el nuevo plan de pagos")
+    if (mora !== undefined)
+      return moraLimite(o)
+        ? equipo(`${dias(mora)} en mora: falta un nuevo plan o cerrar`)
+        : espera(`La cuota ${pagadas + 1} venció ${haceDias(mora)}`)
+    return espera(
+      pagadas < total
+        ? `Cuotas al día: ${pagadas} de ${total} pagadas`
+        : "Cuotas completas: falta que termine la obra"
+    )
+  }
   if (l.comentario) return equipo("Pidieron un ajuste en los costos")
   if (l.estado === "Por validar") return equipo("Falta validar los costos")
   if (l.estado === "Por aceptar") {
@@ -209,6 +273,9 @@ export const ESTADOS_OFERTA = {
   "En espera": "secondary",
   Aceptada: "success",
   Apartado: "success",
+  Separada: "success",
+  "Al día": "success",
+  "En mora": "destructive",
   Costos: "info",
   Escrituras: "brand",
   Registro: "brand",
@@ -233,13 +300,19 @@ export function estadoDe(o: Oferta) {
             : "Enviada"
           : o.etapa === 2
             ? "Aceptada"
-            : o.etapa === 3 || !o.liquidacion
-              ? "Apartado"
-              : o.escriturasFirmadas
-                ? "Registro"
-                : o.liquidacion.estado === "Aceptada"
-                  ? "Escrituras"
-                  : "Costos")
+            : o.etapa === 3
+              ? o.proyecto
+                ? "Separada"
+                : "Apartado"
+              : !o.liquidacion
+                ? o.cuotas?.mora === undefined
+                  ? "Al día"
+                  : "En mora"
+                : o.escriturasFirmadas
+                  ? "Registro"
+                  : o.liquidacion.estado === "Aceptada"
+                    ? "Escrituras"
+                    : "Costos")
   return { texto, variante: ESTADOS_OFERTA[texto] }
 }
 
@@ -261,6 +334,14 @@ export type Anotacion = {
   motivo?: string
 }
 
+const CIERRAN_RECHAZO = [
+  "etapa",
+  "promesaPagada",
+  "saldoPagado",
+  "cierre",
+  "desistimiento",
+]
+
 /** Guarda el cambio, lo anota y pone al día el inmueble. */
 export function guardarOferta(
   o: Oferta,
@@ -268,8 +349,11 @@ export function guardarOferta(
   quien: string,
   { accion, ...dato }: Anotacion
 ) {
+  /* El pago entró o ya no hace falta: el rechazo deja de contar. */
+  const resuelto = CIERRAN_RECHAZO.some((k) => k in cambio)
   const guardado = reemplazar(ofertas, {
     ...o,
+    ...(resuelto && { pagoFallido: undefined }),
     ...cambio,
     historial: [
       ...(o.historial ?? []),

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/panel/empty-state"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
 import { AccionesPublicacion } from "@/components/panel/publicacion-acciones"
+import { PublicacionesTabs } from "@/components/panel/publicaciones-tabs"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -121,6 +122,7 @@ export function PublicacionesView() {
           </DropdownMenu>
         }
       />
+      <PublicacionesTabs actual="/publicaciones" />
       {aviso && <Alert variant="success">{aviso}</Alert>}
       <div className="flex flex-wrap items-center gap-3">
         <Input

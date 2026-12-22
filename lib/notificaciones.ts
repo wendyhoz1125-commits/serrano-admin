@@ -6,6 +6,7 @@ import { crearAlmacen } from "@/lib/almacen"
 import {
   abierta,
   alcanza,
+  cambios,
   ETAPAS_OFERTA,
   ofertas,
   publicaciones,
@@ -33,6 +34,7 @@ import { sobreLaMesa, turno } from "@/lib/ofertas"
 import { ADMINISTRADOR } from "@/lib/permisos"
 import { EXCEPCIONES } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
+import { tareasDe } from "@/lib/tareas"
 
 export const TEMAS = {
   publicaciones: "Publicaciones",
@@ -66,6 +68,7 @@ const EVENTOS = {
   mensaje: "Un cliente escribe un mensaje",
   plazo: "Una conversación pasa del plazo de respuesta",
   sinAsesor: "Un inmueble publicado no tiene asesor (cada día)",
+  pago: "Falla el pago de un comprador",
   tarea: "Una tarea vence sin atenderse",
   liquidacion: "Una liquidación espera validación",
   desistir: "Una de las partes pide desistir",
@@ -114,6 +117,19 @@ function avisosDeCasos(): Aviso[] {
         hace: p.cuando,
       })
 
+  for (const c of cambios.leer())
+    if (c.estado === "No pasó")
+      lista.push({
+        id: `cambio-${c.id}`,
+        evento: "excepcion",
+        tema: "publicaciones",
+        caso: c,
+        titulo: "Un cambio no pasó la validación",
+        detalle: `${c.titulo}: ${c.resumen.toLowerCase()}.`,
+        href: `/publicaciones/cambios?id=${c.id}`,
+        hace: c.cuando,
+      })
+
   for (const o of ofertas.leer()) {
     if (o.cierre) continue
     const comun = {
@@ -143,6 +159,14 @@ function avisosDeCasos(): Aviso[] {
           ? `${contra.de === "comprador" ? o.comprador : o.vendedor} hizo una contraoferta`
           : `${o.comprador} hizo una oferta`,
         detalle: `${pesos(contra?.valor ?? o.valor)} por ${o.inmueble}.`,
+      })
+    } else if (o.pagoFallido) {
+      lista.push({
+        ...comun,
+        id: `pago-${o.id}-${o.pagoFallido.pago}-${o.pagoFallido.intentos}`,
+        evento: "pago",
+        titulo: `La pasarela rechazó un pago de ${o.comprador}`,
+        detalle: `${o.inmueble}, ${o.pagoFallido.pago.toLowerCase()}: ${o.pagoFallido.motivo.toLowerCase()}.`,
       })
     } else if (o.liquidacion?.estado === "Por validar") {
       lista.push({
@@ -255,6 +279,24 @@ function avisosDeCasos(): Aviso[] {
       })
   }
 
+  for (const t of tareasDe({
+    publicaciones: publicaciones.leer(),
+    cambios: cambios.leer(),
+    ofertas: ofertas.leer(),
+    solicitudes: solicitudes.leer(),
+  }))
+    if (t.vencida)
+      lista.push({
+        id: `vencida-${t.id}-${t.vence.slice(0, 10)}`,
+        evento: "tarea",
+        tema: t.modulo,
+        caso: { id: t.id, asesor: t.asesor },
+        titulo: "Una tarea venció sin atenderse",
+        detalle: `${t.titulo}. Se reasigna sola a otro asesor.`,
+        href: t.href,
+        fecha: t.vence,
+      })
+
   return lista
 }
 
@@ -270,6 +312,7 @@ export function useNotificaciones() {
   /* Vuelve a calcular cuando cambia cualquier caso o la configuración. */
   const { avisos } = configuracion.useValor()
   publicaciones.useValor()
+  cambios.useValor()
   ofertas.useValor()
   solicitudes.useValor()
   visitas.useValor()

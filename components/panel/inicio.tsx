@@ -12,6 +12,7 @@ import { ETAPAS_OFERTA, faltanDocumentos } from "@/lib/casos"
 import { useResumen, type Atencion } from "@/lib/inicio"
 import { EXCEPCIONES, insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
+import { useTareas } from "@/lib/tareas"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
 const ICONOS: Record<Atencion["area"], typeof Tag> = {
@@ -27,6 +28,7 @@ const contar = (n: number, uno: string, varios: string) =>
 export function Inicio() {
   const { usuario } = useSesion()
   const r = useResumen()
+  const { lista: tareas } = useTareas()
   const equipo = usuarios.useValor()
   if (!usuario) return null
 
@@ -156,11 +158,19 @@ export function Inicio() {
 
       {r.atencion.length > 0 && (
         <Card className="gap-1 border-l-[6px] border-primary px-4 py-5 md:px-6">
-          <h2 className="text-lg">
-            {r.delEquipo
-              ? "Requiere atención del equipo"
-              : "Requiere tu atención"}
-          </h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="text-lg">
+              {r.delEquipo
+                ? "Requiere atención del equipo"
+                : "Requiere tu atención"}
+            </h2>
+            <Link
+              href="/tareas"
+              className="font-semibold underline decoration-2 underline-offset-[5px]"
+            >
+              Ver todas las tareas ({tareas.length})
+            </Link>
+          </div>
           <ul className="divide-y">
             {r.atencion.map((a) => {
               const Icono = ICONOS[a.area]

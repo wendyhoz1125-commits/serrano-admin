@@ -28,6 +28,8 @@ import { Field, Label, Select } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Tip } from "@/components/ui/tooltip"
 import { alcanza, reemplazar, visitas, type Publicacion } from "@/lib/casos"
+import { configuracion, habiles } from "@/lib/configuracion"
+import { contratoGeneral, llenarContrato } from "@/lib/contrato"
 import { useResumen } from "@/lib/inicio"
 import { asesoresDe, pesos } from "@/lib/inmuebles"
 import { firmarYPublicar } from "@/lib/publicar"
@@ -35,6 +37,8 @@ import { insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
 import { guardarPublicacion } from "@/lib/trazabilidad"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
+
+type Prueba = [etiqueta: string, al: () => void]
 
 const LLENO = "No pudimos guardar: el navegador no tiene espacio."
 
@@ -65,7 +69,9 @@ export function PublicacionRevision() {
 function Siguiente({ p }: { p: Publicacion }) {
   const publicado = p.estado === "Publicado"
   const frenada = p.estado === "Ajustes" || p.estado === "Rechazado"
-  const validada = publicado || p.estado === "Contrato"
+  const vencido = p.estado === "Borrador"
+  const validada = publicado || vencido || p.estado === "Contrato"
+  const plazo = habiles(configuracion.useValor().plazos.firma[0])
   const pasos: [string, string, boolean][] = [
     ["Enviada", `${p.cliente} · ${p.cuando}`, true],
     [
@@ -85,9 +91,11 @@ function Siguiente({ p }: { p: Publicacion }) {
         ? "Firmado"
         : p.bloqueada
           ? "No puede firmar: identidad sin confirmar"
-          : p.estado === "Contrato"
-            ? "Falta la firma del propietario"
-            : "Se envía solo al validar",
+          : vencido
+            ? "Se venció sin firma: el propietario genera otro desde su cuenta"
+            : p.estado === "Contrato"
+              ? `Falta la firma del propietario, en ${plazo}. Si no firma, vuelve a Borrador`
+              : "Se envía solo al validar",
       publicado,
     ],
     [
@@ -135,6 +143,7 @@ function Detalle({ p }: { p: Publicacion }) {
   const [motivo, setMotivo] = useState("")
   const [aviso, setAviso] = useState("")
   const [estadoEquipo, setEstadoEquipo] = useState("")
+  const plazoFirma = habiles(configuracion.useValor().plazos.firma[0])
 
   const permitido = alcanza(usuario?.id, puede)(
     "aprobar-o-devolver-cualquier-publicacion",
@@ -175,9 +184,9 @@ function Detalle({ p }: { p: Publicacion }) {
   }
 
   /* Sin servidor, lo que hacen la plataforma y el propietario se simula. */
-  const pruebas: Partial<Record<Publicacion["estado"], [string, () => void]>> =
-    {
-      Validación: [
+  const pruebas: Partial<Record<Publicacion["estado"], Prueba[]>> = {
+    Validación: [
+      [
         "la validación termina",
         () => {
           guardarPublicacion(
@@ -187,7 +196,9 @@ function Detalle({ p }: { p: Publicacion }) {
           setAviso(`Documentos validados: ${p.cliente} ya puede firmar.`)
         },
       ],
-      Ajustes: [
+    ],
+    Ajustes: [
+      [
         "llega la corrección",
         () => {
           guardarPublicacion(
@@ -197,7 +208,9 @@ function Detalle({ p }: { p: Publicacion }) {
           setAviso(`La corrección pasó: ${p.cliente} ya puede firmar.`)
         },
       ],
-      Contrato: [
+    ],
+    Contrato: [
+      [
         "el propietario firma",
         () => {
           const listo = firmarYPublicar(p)
@@ -208,8 +221,46 @@ function Detalle({ p }: { p: Publicacion }) {
           )
         },
       ],
-    }
-  const prueba = !p.excepcion && !p.bloqueada && pruebas[p.estado]
+      [
+        "se vence el plazo sin firma",
+        () =>
+          setAviso(
+            guardarPublicacion(
+              {
+                ...p,
+                estado: "Borrador",
+                contrato: undefined,
+                mensaje: `No se firmó el contrato en ${plazoFirma}.`,
+              },
+              "Plataforma"
+            )
+              ? `Volvió a Borrador y le avisamos a ${p.cliente}. Sus datos y documentos se conservan.`
+              : LLENO
+          ),
+      ],
+    ],
+    Borrador: [
+      [
+        "el propietario genera otro contrato",
+        () =>
+          setAviso(
+            guardarPublicacion(
+              {
+                ...p,
+                estado: "Contrato",
+                mensaje: undefined,
+                contrato: llenarContrato(contratoGeneral.leer(), p),
+              },
+              p.cliente
+            )
+              ? `Contrato nuevo: ${p.cliente} tiene otros ${plazoFirma} para firmar.`
+              : LLENO
+          ),
+      ],
+    ],
+  }
+  const simular =
+    !p.excepcion && !p.bloqueada && permitido ? pruebas[p.estado] : undefined
 
   return (
     <>
@@ -262,11 +313,16 @@ function Detalle({ p }: { p: Publicacion }) {
             </Card>
           )}
           <Siguiente p={p} />
-          {prueba && permitido && (
-            <Button variant="ghost" onClick={prueba[1]}>
-              Modo de prueba: {prueba[0]}
+          {simular?.map(([etiqueta, al]) => (
+            <Button
+              key={etiqueta}
+              variant="ghost"
+              className="h-auto min-h-8 whitespace-normal"
+              onClick={al}
+            >
+              Modo de prueba: {etiqueta}
             </Button>
-          )}
+          ))}
           <Card className="gap-4 p-5">
             <h2 className="text-[22px]">Equipo</h2>
             <Field>

@@ -38,6 +38,12 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
         enlace: { texto: "Ir a Inicio", href: "/" },
       },
       {
+        pregunta: "¿Dónde veo todo lo que tengo pendiente?",
+        respuesta: (c) =>
+          `En Mis tareas, desde Inicio. Muestra qué hacer, de qué módulo es y cuándo vence. Tienes ${habiles(c.plazos.asesor[0])} para cada una: si se vence, pasa a otro asesor y sale en Notificaciones.`,
+        enlace: { texto: "Ver mis tareas", href: "/tareas" },
+      },
+      {
         pregunta: "¿Por qué no puedo entrar a una sección?",
         respuesta:
           "Tu tipo de usuario no la incluye. Si la necesitas para tu trabajo, pídesela a quien administra el panel.",
@@ -137,6 +143,15 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
           `Lo firma el propietario desde su cuenta, en ${habiles(c.plazos.firma[0])}. Si no firma a tiempo, la publicación vuelve a Borrador. Cada contrato se llena solo con el contrato general.`,
       },
       {
+        pregunta: "¿Qué pasa cuando un propietario cambia su publicación?",
+        respuesta:
+          "El cambio se valida y se aplica al instante. Si no pasa, el sitio sigue mostrando los datos de antes y te llega para que decidas: pedir un soporte, aplicarlo o dejarlo como estaba.",
+        enlace: {
+          texto: "Ver cambios de propietarios",
+          href: "/publicaciones/cambios",
+        },
+      },
+      {
         pregunta: "¿Dónde veo quién cambió algo?",
         respuesta:
           "En el botón de trazabilidad de cada publicación, el del reloj. Muestra qué cambió, quién lo hizo, cuándo y por qué.",
@@ -163,6 +178,16 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
         pregunta: "¿Por qué una oferta está en espera?",
         respuesta:
           "Porque el vendedor aceptó otra oferta por el mismo inmueble. Si esa persona paga el 1 %, las demás se rechazan solas. Si no paga, vuelven a estar activas.",
+      },
+      {
+        pregunta: "¿Qué hago si la pasarela rechaza un pago?",
+        respuesta:
+          "No se cobró nada y el plazo no cambia. Escríbele al comprador para que lo intente otra vez o use otro medio de pago. Cuando el pago entra, la compra sigue sola.",
+      },
+      {
+        pregunta: "¿Qué pasa si se atrasa una cuota de un proyecto?",
+        respuesta: (c) =>
+          `La plataforma le avisa al comprador al vencer y a los ${c.plazos.mora[0]} y ${c.plazos.mora[1]} días. A los ${c.plazos.mora[2]}, armas un nuevo plan de pagos o cierras según el contrato del proyecto.`,
       },
       {
         pregunta: "¿Qué hago cuando los costos esperan validación?",

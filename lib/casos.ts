@@ -7,7 +7,7 @@ import {
   type Gastos,
   type Plazos,
 } from "@/lib/configuracion"
-import type { Foto } from "@/lib/inmuebles"
+import type { Foto, Inmueble } from "@/lib/inmuebles"
 
 /** `asesor` es el id de la persona que lleva el caso. */
 export type Caso = { id: string; asesor: string }
@@ -16,7 +16,13 @@ export type Caso = { id: string; asesor: string }
 
 /* La plataforma valida, manda a firmar y publica sola. */
 export type EstadoPublicacion =
-  "Validación" | "Ajustes" | "Contrato" | "Publicado" | "Rechazado"
+  | "Validación"
+  | "Ajustes"
+  | "Contrato"
+  /** Se venció el plazo sin firma: el propietario genera otro contrato. */
+  | "Borrador"
+  | "Publicado"
+  | "Rechazado"
 
 /** Lo que la validación no pudo resolver sola y atiende el equipo. */
 export type Excepcion = {
@@ -194,6 +200,65 @@ export const documentosDe = (p: Publicacion): string[] =>
       : (["Inmuebles", "Propiedad horizontal"] as const))
   ).map(([nombre]) => nombre)
 
+/* ---------- Cambios de propietarios ---------- */
+
+/** Un cambio que hizo el propietario en algo ya publicado. */
+export type CambioPropietario = Caso & {
+  /** Código del inmueble. */
+  inmueble: string
+  titulo: string
+  cliente: string
+  cuando: string
+  resumen: string
+  campos: { campo: string; antes: string; despues: string; pasa: boolean }[]
+  /** Por qué no pasó la validación. */
+  problema?: string
+  /** Lo que escribió el propietario. */
+  mensaje?: string
+  estado: "No pasó" | "Espera soporte" | "Aplicado" | "Sin aplicar"
+  /** Lo que se guarda en el inmueble al aplicarlo. */
+  aplica?: Partial<Inmueble>
+  historial?: Evento[]
+}
+
+const DESCRIPCION_NUEVA =
+  "Casa campestre en condominio, con piscina privada, estudio, terraza cubierta y amplias zonas verdes."
+
+// prettier-ignore
+export const cambios = crearAlmacen<CambioPropietario[]>("serrano-admin:cambios", [
+  {
+    id: "CB-01", asesor: "dr", inmueble: "SR-0131", titulo: "Casa Terrazas de Ruitoque",
+    cliente: "Camila Rodríguez", cuando: "hace 3 horas",
+    resumen: "Área construida y descripción",
+    campos: [
+      { campo: "Área construida", antes: "420 m²", despues: "460 m²", pasa: false },
+      { campo: "Descripción", antes: "Sin la terraza", despues: "Menciona la terraza cubierta", pasa: true },
+    ],
+    problema: "El área nueva no coincide con la escritura.",
+    mensaje: "Cubrí la terraza este año y por eso subió el área.",
+    estado: "No pasó",
+    aplica: { areaConstruida: 460, descripcion: DESCRIPCION_NUEVA },
+  },
+  {
+    id: "CB-02", asesor: "pr", inmueble: "SR-0142", titulo: "Casa Lagos del Cacique",
+    cliente: "Rodrigo Mantilla", cuando: "hace 1 día", resumen: "Precio",
+    campos: [{ campo: "Precio", antes: "$ 1.029.000.000", despues: "$ 980.000.000", pasa: true }],
+    estado: "Aplicado",
+  },
+  {
+    id: "CB-03", asesor: "pr", inmueble: "SR-0119", titulo: "Oficina Sotomayor",
+    cliente: "Jorge Pardo", cuando: "hace 2 días", resumen: "Volvió a mostrar la publicación",
+    campos: [{ campo: "Publicación", antes: "Oculta", despues: "Publicada", pasa: true }],
+    estado: "Aplicado",
+  },
+  {
+    id: "CB-04", asesor: "pr", inmueble: "SR-0127", titulo: "Lote Piedecuesta",
+    cliente: "Marta Gómez", cuando: "hace 3 días", resumen: "2 fotos nuevas",
+    campos: [{ campo: "Fotos", antes: "3 fotos", despues: "5 fotos", pasa: true }],
+    estado: "Aplicado",
+  },
+])
+
 /* ---------- Ofertas ---------- */
 
 export const ETAPAS_OFERTA = [
@@ -249,6 +314,8 @@ export type Oferta = Caso & {
   /** Posición en ETAPAS_OFERTA. */
   etapa: number
   cuando?: string
+  /** Solo ejemplos: hace cuánto espera el paso en que va. */
+  pasoDesde?: string
   /** Días que vale la oferta. */
   vigencia?: number
   /** Otra oferta fue aceptada y todavía no paga el 1 %. */
@@ -264,6 +331,24 @@ export type Oferta = Caso & {
   firmas?: { comprador?: boolean; vendedor?: boolean }
   /** La pasarela aprobó el 10 %. */
   promesaPagada?: boolean
+  /** La pasarela rechazó el último intento. */
+  pagoFallido?: {
+    pago: string
+    motivo: string
+    intentos: number
+    /** El equipo ya le escribió al comprador. */
+    avisado?: boolean
+  }
+  /** Cuotas de la unidad de un proyecto. Sin dato, el plan del proyecto. */
+  cuotas?: {
+    pagadas: number
+    total?: number
+    valor?: number
+    /** Días de la cuota vencida; sin dato, está al día. */
+    mora?: number
+    /** Nuevo plan que decide el comprador: las cuotas que faltan. */
+    propuesta?: { cuotas: number; valor: number }
+  }
   liquidacion?: Liquidacion
   cita?: { notaria: string; fecha: string; hora: string }
   /** Solo se reprograma una vez. */
@@ -313,7 +398,7 @@ const oferta = (
 const AMBAS = { comprador: true, vendedor: true }
 
 // prettier-ignore
-export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas-2", [
+export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas-3", [
   oferta(1, "dr", "Casa Terrazas de Ruitoque", "Floridablanca", 1250, "Mariana Torres", "Camila Rodríguez", 1200, 2, {
     cuando: "aceptada hace 2 días",
     pago: "mixto",
@@ -327,7 +412,9 @@ export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas-2", [
   oferta(3, "dr", "Casa Terrazas de Ruitoque", "Floridablanca", 1250, "Natalia Ortiz", "Camila Rodríguez", 1120, 1, { cierre: "Rechazada" }),
   oferta(4, "dr", "Casa Altos del Jardín", "Floridablanca", 620, "Ricardo Salas", "Camila Rodríguez", 605, 3, {
     pago: "contado",
+    pasoDesde: "hace 1 día",
     firmas: { comprador: true },
+    pagoFallido: { pago: "Promesa (10 %)", motivo: "Fondos insuficientes", intentos: 1 },
   }),
   oferta(5, "dr", "Reserva de Piedecuesta · Torre 1, apto 903", "Piedecuesta", 472, "Felipe Ortiz", "Constructora Prisma", 468, 3, {
     proyecto: true,
@@ -358,6 +445,7 @@ export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas-2", [
     firmas: AMBAS,
     promesaPagada: true,
     liquidacion: { version: 1, estado: "Por validar" },
+    pasoDesde: "hace 6 días",
     cita: { notaria: "Notaría Segunda de Floridablanca", fecha: "2026-12-29", hora: "10:00" },
   }),
   oferta(9, "pr", "Lote Piedecuesta", "Piedecuesta", 310, "Elena Cruz", "Marta Gómez", 295, 0, {
@@ -368,6 +456,7 @@ export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas-2", [
   }),
   oferta(10, "dr", "Apartamento Altos de Cañaveral", "Floridablanca", 390, "Natalia Cruz", "Jorge Pardo", 380, 3, {
     pago: "contado",
+    pasoDesde: "hace 1 día",
     desistimiento: { de: "comprador", motivo: "Encontré otro inmueble.", estado: "En revisión" },
   }),
   oferta(11, "pr", "Casa Lagos del Cacique", "Bucaramanga", 980, "Camila Rodríguez", "Rodrigo Mantilla", 950, 2, { cierre: "Vencida" }),
@@ -406,6 +495,13 @@ export const ofertas = crearAlmacen<Oferta[]>("serrano-admin:ofertas-2", [
     saldoPagado: true,
     escriturasFirmadas: true,
     registro: "Registrada",
+  }),
+  oferta(16, "dr", "Reserva de Piedecuesta · Torre 2, apto 805", "Piedecuesta", 585, "Isabel Mejía", "Constructora Prisma", 585, 4, {
+    proyecto: true,
+    pago: "mixto",
+    financia: 409_500_000,
+    firmas: AMBAS,
+    cuotas: { pagadas: 8, mora: 15 },
   }),
 ])
 

@@ -26,7 +26,9 @@ import {
 import { Tip } from "@/components/ui/tooltip"
 import { useAviso } from "@/lib/aviso"
 import { documentosQueFaltan } from "@/lib/configuracion"
+import { useResumen } from "@/lib/inicio"
 import { pesos } from "@/lib/inmuebles"
+import { acordado, estadoDe, haceDias, planDe } from "@/lib/ofertas"
 import {
   desdePrecio,
   guardarProyecto,
@@ -43,6 +45,7 @@ export function ProyectoFicha() {
   const id = useSearchParams().get("id")
   const p = proyectos.useValor().find((x) => x.id === id)
   const equipo = usuarios.useValor()
+  const { ofertas } = useResumen()
 
   const [aviso, setAviso] = useAviso()
   const [reasignando, setReasignando] = useState(false)
@@ -66,6 +69,9 @@ export function ProyectoFicha() {
 
   const asesor = equipo.find((u) => u.id === p.asesor)
   const { total, libres } = unidades(p)
+  const ventas = (ofertas ?? []).filter((o) =>
+    o.inmueble.startsWith(`${p.nombre} · `)
+  )
   const faltan = documentosQueFaltan(p.documentos, "Proyectos", "Constructoras")
   const datos: [string, string][] = [
     ["Constructora", p.constructora],
@@ -165,6 +171,74 @@ export function ProyectoFicha() {
               </TableBody>
             </Table>
           </Card>
+          {ventas.length > 0 && (
+            <Card className="gap-4 p-6">
+              <h2 className="text-[22px]">Unidades en venta</h2>
+              <Table label={`Unidades de ${p.nombre} en proceso`}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Unidad</TableHead>
+                    <TableHead>Comprador</TableHead>
+                    <TableHead>Cuotas</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Acciones</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {ventas.map((o) => {
+                    const estado = estadoDe(o)
+                    const { pagadas, total, mora } = planDe(o)
+                    return (
+                      <TableRow key={o.id}>
+                        <TableCell>
+                          <b className="block">
+                            {o.inmueble.slice(p.nombre.length + 3)}
+                          </b>
+                          <span className="text-muted-foreground">
+                            {pesos(acordado(o))}
+                          </span>
+                        </TableCell>
+                        <TableCell>{o.comprador}</TableCell>
+                        <TableCell>
+                          {o.etapa < 4 ? (
+                            <span className="text-muted-foreground">
+                              Empiezan al firmar
+                            </span>
+                          ) : (
+                            `${pagadas} de ${total}`
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={estado.variante}>
+                            {estado.texto}
+                          </Badge>
+                          {mora !== undefined && (
+                            <span className="mt-1 block text-muted-foreground">
+                              Venció {haceDias(mora)}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Link
+                            href={`/ofertas?id=${o.id}`}
+                            aria-label={`Ver ${o.inmueble}`}
+                            className={buttonVariants({
+                              variant: "outline",
+                              size: "sm",
+                            })}
+                          >
+                            Ver
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </Card>
+          )}
           <Card className="gap-4 p-6">
             <h2 className="text-[22px]">Zonas comunes</h2>
             <ul className="flex flex-wrap gap-2">

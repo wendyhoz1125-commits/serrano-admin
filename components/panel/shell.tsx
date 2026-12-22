@@ -46,14 +46,15 @@ function Nav({ pathname }: { pathname: string }) {
   const una = (it: Item) => {
     const n =
       it.pendientes === "publicaciones"
-        ? resumen.publicaciones?.filter((p) => p.excepcion).length
+        ? (resumen.publicaciones?.filter((p) => p.excepcion).length ?? 0) +
+          (resumen.cambios?.filter((c) => c.estado === "No pasó").length ?? 0)
         : it.pendientes === "notificaciones"
           ? sinLeer.length
           : it.pendientes && resumen[it.pendientes]?.length
     const ruta = pathname.replace(/\/$/, "") || "/"
     const actual =
       it.href === "/"
-        ? ruta === "/"
+        ? ruta === "/" || ruta === "/tareas"
         : ruta === it.href || ruta.startsWith(`${it.href}/`)
     return (
       <Link

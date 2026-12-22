@@ -27,11 +27,13 @@ import {
   completa,
   diferencia,
   estadoDe,
+  haceDias,
   etapasDe,
   FORMAS_PAGO,
   MAX_CONTRAS,
   pagosDe,
   partesDe,
+  planDe,
   rondas,
   textoCita,
 } from "@/lib/ofertas"
@@ -111,6 +113,54 @@ function Etapas({ o }: { o: Oferta }) {
           )
         })}
       </ol>
+    </Card>
+  )
+}
+
+/** Las cuotas de una unidad: lo pagado, la mora y los avisos. */
+function PlanUnidad({ o }: { o: Oferta }) {
+  const p = planDe(o)
+  const mora = p.mora
+  const limite = p.avisos.at(-1)
+  return (
+    <Card className="gap-3 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[22px]">Cuotas de la unidad</h2>
+        {o.etapa > 3 && !o.cierre && (
+          <Badge variant={mora === undefined ? "success" : "destructive"}>
+            {mora === undefined ? "Al día" : "En mora"}
+          </Badge>
+        )}
+      </div>
+      <Filas
+        filas={[
+          ["Separación", pesos(p.separacion)],
+          ["Cuota inicial", pesos(p.separacion + p.enCuotas)],
+          ["Valor de cada cuota", pesos(p.valor)],
+          ["Cuotas pagadas", `${p.pagadas} de ${p.total}`],
+          ["Abonado en cuotas", pesos(p.abonado)],
+          ["Saldo al recibir", pesos(p.saldo)],
+        ]}
+      />
+      {mora !== undefined && (
+        <>
+          <h3 className="text-[19px]">
+            Cuota {p.pagadas + 1}: venció {haceDias(mora)}
+          </h3>
+          <Filas
+            filas={p.avisos.map((d) => [
+              d === 0 ? "Al vencer" : `A los ${d} días`,
+              d === limite
+                ? mora >= d
+                  ? "Nuevo plan o cierre"
+                  : "Después: nuevo plan o cierre"
+                : mora >= d
+                  ? "Aviso enviado"
+                  : "Aviso pendiente",
+            ])}
+          />
+        </>
+      )}
     </Card>
   )
 }
@@ -214,6 +264,9 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
         subtitle={`${o.ciudad} · oferta de ${o.comprador}${o.cuando ? ` · ${o.cuando}` : ""}`}
         actions={
           <>
+            {o.pagoFallido && (
+              <Badge variant="destructive">Pago rechazado</Badge>
+            )}
             <Badge variant={estado.variante}>{estado.texto}</Badge>
             <Tip label="Trazabilidad">
               <Link
@@ -257,6 +310,8 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
           )}
 
           <LiquidacionCostos o={o} />
+
+          {o.proyecto && o.etapa >= 3 && <PlanUnidad o={o} />}
 
           <Card className="gap-3 p-5">
             <h2 className="text-[22px]">
@@ -322,7 +377,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
                     (p) =>
                       [
                         p.nombre,
-                        `${pesos(p.valor)} · ${p.pagado ? "Pagado" : "Pendiente"}`,
+                        `${pesos(p.valor)} · ${p.pagado ? "Pagado" : p.nombre === o.pagoFallido?.pago ? "Rechazado" : "Pendiente"}`,
                       ] as const
                   ),
                   ...(o.etapa >= 3

@@ -3,6 +3,7 @@
 /* Lo que muestra Inicio y cuentan las insignias del menú. */
 import {
   abierta,
+  cambios,
   ofertas,
   publicaciones,
   solicitudes,
@@ -41,6 +42,7 @@ export function useResumen() {
   const { usuario, puede } = useSesion()
   const listas = {
     publicaciones: publicaciones.useValor(),
+    cambios: cambios.useValor(),
     ofertas: ofertas.useValor(),
     solicitudes: solicitudes.useValor(),
     visitas: visitas.useValor(),
@@ -93,6 +95,8 @@ export function useResumen() {
 
   return {
     publicaciones: pubs,
+    /** Los que hicieron los propietarios en lo ya publicado. */
+    cambios: filtrar("publicaciones", listas.cambios),
     ofertas: ofs?.filter((o) => !o.cierre) ?? null,
     solicitudes: sols?.filter(abierta) ?? null,
     visitas:

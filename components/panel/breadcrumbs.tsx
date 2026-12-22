@@ -90,6 +90,7 @@ function tramos(pathname: string): Tramo[] {
           {
             contrato: "Contrato general",
             sesiones: "Sesiones de fotos",
+            cambios: "Cambios de propietarios",
             trazabilidad: "Trazabilidad",
           }[b] ?? "Revisar",
       },
@@ -102,6 +103,7 @@ function tramos(pathname: string): Tramo[] {
     agenda: "Agenda",
     notificaciones: "Notificaciones",
     ayuda: "Ayuda",
+    tareas: "Mis tareas",
   }[a]
   if (vista) return [inicio, { label: vista }]
   if (a === "mi-cuenta")
