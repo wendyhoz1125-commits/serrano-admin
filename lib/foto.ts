@@ -60,6 +60,36 @@ export async function leerFotoInmueble(
   }
 }
 
+/** Revisa una foto del sitio: exige la medida mínima y la reduce a 1920 px. */
+export async function leerFotoSitio(
+  archivo: File,
+  ancho: number,
+  alto: number
+): Promise<{ src?: string; error?: string }> {
+  if (
+    !["image/jpeg", "image/png"].includes(archivo.type) ||
+    archivo.size > 10 * 1024 ** 2
+  )
+    return { error: "Elige una imagen JPG o PNG de hasta 10 MB." }
+  try {
+    const imagen = await createImageBitmap(archivo)
+    if (imagen.width < ancho || imagen.height < alto)
+      return {
+        error: `Esa foto mide ${imagen.width} × ${imagen.height} px. Debe medir mínimo ${ancho} × ${alto} px.`,
+      }
+    const escala = Math.min(1, 1920 / imagen.width)
+    const lienzo = document.createElement("canvas")
+    lienzo.width = Math.round(imagen.width * escala)
+    lienzo.height = Math.round(imagen.height * escala)
+    lienzo
+      .getContext("2d")!
+      .drawImage(imagen, 0, 0, lienzo.width, lienzo.height)
+    return { src: lienzo.toDataURL("image/jpeg", 0.75) }
+  } catch {
+    return { error: "No pudimos leer esa imagen." }
+  }
+}
+
 /** Claridad media de 0 (negro) a 255 (blanco). */
 function brillo(origen: HTMLCanvasElement) {
   const muestra = document.createElement("canvas")

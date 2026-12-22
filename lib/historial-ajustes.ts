@@ -2,7 +2,8 @@
 import { crearAlmacen } from "@/lib/almacen"
 import type { Evento } from "@/lib/casos"
 
-export type Ajuste = "sesiones" | "contrato" | "configuracion" | "asistente"
+export type Ajuste =
+  "sesiones" | "contrato" | "configuracion" | "asistente" | "sitio"
 
 /* Movimientos de muestra, de lo más antiguo a lo más reciente. */
 const muestra = (

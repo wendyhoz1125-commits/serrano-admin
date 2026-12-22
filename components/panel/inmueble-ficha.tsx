@@ -339,7 +339,7 @@ function Ficha({ i }: { i: Inmueble }) {
                       i.portales ? (
                         <span className="flex gap-4">
                           {i.portales} de {TOTAL_PORTALES}
-                          <Link href="/sitio-web" className={enlace}>
+                          <Link href="/configuracion/portales" className={enlace}>
                             Ver
                           </Link>
                         </span>

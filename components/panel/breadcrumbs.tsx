@@ -10,6 +10,7 @@ import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
 import { inmuebles } from "@/lib/inmuebles"
 import { proyectos } from "@/lib/proyectos"
 import { useSesion } from "@/lib/session"
+import { PAGINAS } from "@/lib/sitio-paginas"
 
 type Tramo = { label: string; href?: string }
 
@@ -59,6 +60,14 @@ function tramos(pathname: string): Tramo[] {
           { label: "Inventario" },
         ]
       : [inicio, { label: "Informes" }]
+  if (a === "sitio-web")
+    return b
+      ? [
+          inicio,
+          { label: "Sitio web", href: "/sitio-web" },
+          { label: b === "textos" ? "Textos" : "Trazabilidad" },
+        ]
+      : [inicio, { label: "Sitio web" }]
   if (a === "conversaciones")
     return b
       ? [
@@ -115,6 +124,19 @@ function MigasProyecto() {
         { label: "Escritorio", href: "/" },
         { label: "Proyectos", href: "/proyectos" },
         { label: nombre ?? "Proyecto" },
+      ]}
+    />
+  )
+}
+
+function MigasSitio() {
+  const id = useSearchParams().get("id")
+  return (
+    <Migas
+      lista={[
+        { label: "Escritorio", href: "/" },
+        { label: "Sitio web", href: "/sitio-web" },
+        { label: PAGINAS.find((p) => p.id === id)?.nombre ?? "Página" },
       ]}
     />
   )
@@ -183,6 +205,12 @@ export function Breadcrumbs() {
     return (
       <Suspense>
         <MigasInmueble vista={b} />
+      </Suspense>
+    )
+  if (a === "sitio-web" && b === "pagina")
+    return (
+      <Suspense>
+        <MigasSitio />
       </Suspense>
     )
   if (a === "clientes" && b && b !== "embudo")
