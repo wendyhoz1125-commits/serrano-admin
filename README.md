@@ -282,6 +282,7 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | La exclusividad se elige al crear el inmueble o proyecto, y se puede cambiar al firmar |
 | 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
 | 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
+| 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
 
 ## Por confirmar
 
