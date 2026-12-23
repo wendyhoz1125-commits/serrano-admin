@@ -1,6 +1,5 @@
 import {
   Bell,
-  Building2,
   CalendarDays,
   ChartColumn,
   CircleHelp,
@@ -25,12 +24,21 @@ export type Item = {
   /** Pendientes que cuenta junto al nombre y cómo se leen en voz alta. */
   pendientes?: "publicaciones" | "conversaciones" | "notificaciones"
   badgeLabel?: string
+  /** Submódulos: el principal solo abre y cierra la lista. */
+  sub?: { label: string; href: string }[]
 }
 
 export const principales: Item[] = [
   { label: "Inicio", href: "/", icon: House },
-  { label: "Inmuebles", href: "/inmuebles", icon: Warehouse },
-  { label: "Proyectos", href: "/proyectos", icon: Building2 },
+  {
+    label: "Inventario",
+    href: "/inmuebles",
+    icon: Warehouse,
+    sub: [
+      { label: "Usados", href: "/inmuebles" },
+      { label: "Proyectos", href: "/proyectos" },
+    ],
+  },
   {
     label: "Publicaciones",
     href: "/publicaciones",

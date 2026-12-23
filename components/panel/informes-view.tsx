@@ -529,7 +529,7 @@ export function InformeInventario() {
 
   const cifras: [string, number | string, string][] = [
     [
-      "Inmuebles",
+      "Usados",
       i.total,
       `${i.publicados} ${i.publicados === 1 ? "publicado" : "publicados"}`,
     ],

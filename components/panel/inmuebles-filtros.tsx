@@ -1,30 +1,88 @@
 "use client"
 
-/* Barra de filtros de Inmuebles, con el mismo estilo que la de ventas del sitio web:
+/* Barra de filtros de Usados y de Proyectos, la misma del sitio web y de la plataforma del cliente:
    botones con menú y contador, «Ver N» para aplicar y etiquetas de los filtros activos. */
 import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { ciudadesActivas, configuracion } from "@/lib/configuracion"
-import { DISPONIBILIDADES, pesos, TIPOS_INMUEBLE } from "@/lib/inmuebles"
+import {
+  CARACTERISTICAS,
+  DISPONIBILIDADES,
+  pesos,
+  TIPOS_INMUEBLE,
+} from "@/lib/inmuebles"
+import { AMENIDADES, ETAPAS_PROYECTO } from "@/lib/proyectos"
 import { cn } from "@/lib/utils"
 
-export const SIN_FILTROS = {
+/** Lo que comparten Usados y Proyectos; cada sección usa los suyos. */
+export type Filtros = {
+  texto: string
+  ciudad: string
+  tipo: string
+  etapa: string
+  disponibilidad: string
+  asesor: string
+  constructora: string
+  /** Año de entrega. */
+  entrega: string
+  /** Precio en pesos. */
+  desde: number
+  hasta: number
+  hab: string
+  banos: string
+  /** Área en m². */
+  areaDesde: number
+  areaHasta: number
+  car: string[]
+}
+
+export const PRECIO = { min: 0, max: 2_000_000_000, step: 10_000_000 }
+export const AREA = { min: 20, max: 500, step: 5 }
+
+export const SIN_FILTROS: Filtros = {
   texto: "",
   ciudad: "",
   tipo: "",
+  etapa: "",
   disponibilidad: "",
   asesor: "",
-  desde: "",
-  hasta: "",
-  alcobas: "",
+  constructora: "",
+  entrega: "",
+  desde: PRECIO.min,
+  hasta: PRECIO.max,
+  hab: "",
+  banos: "",
+  areaDesde: AREA.min,
+  areaHasta: AREA.max,
+  car: [],
 }
-export type Filtros = typeof SIN_FILTROS
 
-const LIMITES = { min: 0, max: 2_000_000_000, step: 10_000_000 }
+export type OpcionesFiltros =
+  | {
+      proyectos?: false
+      /** [id, nombre] */
+      asesores: [string, string][]
+    }
+  | { proyectos: true; constructoras: string[]; entregas: string[] }
+
+/** Compara sin tildes, mayúsculas ni espacios. */
+export const normal = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/\s+/g, "")
+    .toLowerCase()
+
+/** «3» es exactamente tres; «4+» es cuatro o más. */
+export const cuenta = (valor: number, filtro: string) =>
+  !filtro ||
+  (filtro.endsWith("+") ? valor >= parseInt(filtro) : valor === Number(filtro))
 
 export const boton = buttonVariants({ variant: "outline", size: "lg" })
 
@@ -40,13 +98,14 @@ function dentroDeLaPantalla(menu: HTMLDetailsElement) {
 
 export function Desplegable({
   label,
-  activos,
+  activos = 0,
   boton: estilo = boton,
   ancho = "w-72",
   children,
 }: {
   label: string
-  activos?: boolean
+  /** Cuántas opciones hay puestas. */
+  activos?: number
   boton?: string
   ancho?: string
   children: React.ReactNode
@@ -65,9 +124,9 @@ export function Desplegable({
         )}
       >
         {label}
-        {activos && (
+        {activos > 0 && (
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs leading-none font-semibold text-primary-foreground">
-            1
+            {activos}
           </span>
         )}
         <ChevronDown aria-hidden className="size-4 group-open/f:rotate-180" />
@@ -129,17 +188,51 @@ export const cualquiera = (
   ...lista.map((x): [string, string] => [x, x]),
 ]
 
+function Rango({
+  nombre,
+  limites,
+  valor,
+  formato,
+  onChange,
+}: {
+  nombre: string
+  limites: { min: number; max: number; step: number }
+  valor: [number, number]
+  formato: (n: number) => string
+  onChange: (v: [number, number]) => void
+}) {
+  return (
+    <>
+      <p className="flex flex-col text-sm font-semibold">
+        <span>Mínimo: {formato(valor[0])}</span>
+        <span>Máximo: {formato(valor[1])}</span>
+      </p>
+      <Slider
+        {...limites}
+        value={valor}
+        aria-label={nombre}
+        onValueChange={(v) => onChange(v as [number, number])}
+      />
+    </>
+  )
+}
+
+const conPrecio = (f: Filtros) => f.desde > PRECIO.min || f.hasta < PRECIO.max
+const conArea = (f: Filtros) => f.areaDesde > AREA.min || f.areaHasta < AREA.max
+
 export function BarraFiltros({
   filtros,
-  asesores,
+  opciones,
   contar,
   onAplicar,
+  children,
 }: {
   filtros: Filtros
-  /** [id, nombre] */
-  asesores: [string, string][]
+  opciones: OpcionesFiltros
   contar: (f: Filtros) => number
   onAplicar: (f: Filtros) => void
+  /** Los botones de fichas o mapa, en pantallas angostas. */
+  children?: React.ReactNode
 }) {
   const ciudades = ciudadesActivas(configuracion.useValor())
   /* Lo elegido en los menús no se aplica hasta pulsar «Ver N». */
@@ -147,30 +240,63 @@ export function BarraFiltros({
   const [antes, setAntes] = useState(filtros)
   /* En el celular los filtros van guardados tras un botón para no ocupar la pantalla. */
   const [abierto, setAbierto] = useState(false)
-  const puestos = [
-    filtros.ciudad,
-    filtros.tipo,
-    filtros.disponibilidad,
-    filtros.desde || filtros.hasta,
-    filtros.alcobas,
-    filtros.asesor,
-  ].filter(Boolean).length
   if (antes !== filtros) {
     setAntes(filtros)
     setBorrador((b) =>
       antes.texto !== filtros.texto ? { ...b, texto: filtros.texto } : filtros
     )
   }
+  const { proyectos } = opciones
+  const puestos =
+    [
+      filtros.ciudad,
+      filtros.tipo,
+      filtros.etapa,
+      filtros.disponibilidad,
+      filtros.asesor,
+      filtros.constructora,
+      filtros.entrega,
+      filtros.hab,
+      filtros.banos,
+      conPrecio(filtros),
+      conArea(filtros),
+    ].filter(Boolean).length + filtros.car.length
   const cambia = (c: Partial<Filtros>) => setBorrador((b) => ({ ...b, ...c }))
-  const rango = [
-    Number(borrador.desde) || LIMITES.min,
-    Number(borrador.hasta) || LIMITES.max,
-  ]
+
+  /** Menú de una sola elección. */
+  const menu = (
+    campo:
+      | "ciudad"
+      | "tipo"
+      | "etapa"
+      | "disponibilidad"
+      | "asesor"
+      | "constructora"
+      | "entrega"
+      | "hab"
+      | "banos",
+    nombre: string,
+    lista: [string, string][],
+    enColumna = true
+  ) => (
+    <Desplegable label={nombre} activos={borrador[campo] ? 1 : 0}>
+      <Opciones
+        name={campo}
+        enColumna={enColumna}
+        valor={borrador[campo]}
+        onChange={(v) => cambia({ [campo]: v })}
+        opciones={lista}
+      />
+    </Desplegable>
+  )
+  const buscar = proyectos
+    ? "Nombre, constructora o dirección"
+    : "Título, dirección o código"
 
   return (
     <form
       role="search"
-      aria-label="Filtrar inmuebles"
+      aria-label={proyectos ? "Filtrar proyectos" : "Filtrar usados"}
       onSubmit={(e) => {
         e.preventDefault()
         e.currentTarget
@@ -181,15 +307,39 @@ export function BarraFiltros({
       }}
       className="relative flex flex-wrap items-center gap-2"
     >
-      <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
+      <div
+        role="group"
+        aria-label="Tipo de inventario"
+        className="flex h-9 gap-0.5 rounded-lg border border-border p-0.5"
+      >
+        {(
+          [
+            ["Nuevos", "/proyectos", !!proyectos],
+            ["Usados", "/inmuebles", !proyectos],
+          ] as const
+        ).map(([nombre, href, actual]) => (
+          <Link
+            key={nombre}
+            href={href}
+            aria-current={actual ? "true" : undefined}
+            className="flex items-center rounded-md px-3 text-sm font-semibold hover:bg-accent aria-[current]:bg-primary aria-[current]:text-primary-foreground"
+          >
+            {nombre}
+          </Link>
+        ))}
+      </div>
+
+      {children}
+
+      <div className="relative w-full sm:w-64">
         <Search
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           type="search"
-          aria-label="Buscar por título, dirección o código"
-          placeholder="Título, dirección o código"
+          aria-label={`Buscar por ${buscar.toLowerCase()}`}
+          placeholder={proyectos ? "Nombre o constructora" : buscar}
           className="h-9 pl-9"
           value={filtros.texto}
           onChange={(e) => onAplicar({ ...filtros, texto: e.target.value })}
@@ -216,81 +366,95 @@ export function BarraFiltros({
           !abierto && "max-sm:hidden"
         )}
       >
-        <Desplegable label="Ciudad" activos={!!borrador.ciudad}>
-          <Opciones
-            name="ciudad"
-            enColumna
-            valor={borrador.ciudad}
-            onChange={(ciudad) => cambia({ ciudad })}
-            opciones={cualquiera("Cualquiera", ciudades)}
+        {menu("ciudad", "Ubicación", cualquiera("Cualquiera", ciudades))}
+        {proyectos
+          ? menu("etapa", "Etapa", cualquiera("Cualquiera", ETAPAS_PROYECTO))
+          : menu("tipo", "Tipo", cualquiera("Cualquiera", TIPOS_INMUEBLE))}
+
+        <Desplegable label="Precio" activos={conPrecio(borrador) ? 1 : 0}>
+          <Rango
+            nombre="Precio"
+            limites={PRECIO}
+            valor={[borrador.desde, borrador.hasta]}
+            formato={pesos}
+            onChange={([desde, hasta]) => cambia({ desde, hasta })}
           />
         </Desplegable>
 
-        <Desplegable label="Tipo" activos={!!borrador.tipo}>
-          <Opciones
-            name="tipo"
-            enColumna
-            valor={borrador.tipo}
-            onChange={(tipo) => cambia({ tipo })}
-            opciones={cualquiera("Cualquiera", TIPOS_INMUEBLE)}
+        {menu(
+          "hab",
+          "Habitaciones",
+          cualquiera(
+            "Todas",
+            proyectos ? ["1", "2", "3+"] : ["1", "2", "3", "4+"]
+          ),
+          false
+        )}
+        {!proyectos &&
+          menu("banos", "Baños", cualquiera("Todos", ["1", "2", "3+"]), false)}
+
+        <Desplegable label="Área" activos={conArea(borrador) ? 1 : 0}>
+          <Rango
+            nombre="Área"
+            limites={AREA}
+            valor={[borrador.areaDesde, borrador.areaHasta]}
+            formato={(n) => `${n} m²`}
+            onChange={([areaDesde, areaHasta]) =>
+              cambia({ areaDesde, areaHasta })
+            }
           />
         </Desplegable>
 
-        <Desplegable label="Disponibilidad" activos={!!borrador.disponibilidad}>
-          <Opciones
-            name="disponibilidad"
-            enColumna
-            valor={borrador.disponibilidad}
-            onChange={(disponibilidad) => cambia({ disponibilidad })}
-            opciones={cualquiera("Cualquiera", DISPONIBILIDADES)}
-          />
-        </Desplegable>
+        {opciones.proyectos ? (
+          <>
+            {menu(
+              "constructora",
+              "Constructora",
+              cualquiera("Todas", opciones.constructoras)
+            )}
+            {menu(
+              "entrega",
+              "Entrega",
+              cualquiera("Cualquiera", opciones.entregas),
+              false
+            )}
+          </>
+        ) : (
+          <>
+            {menu(
+              "disponibilidad",
+              "Disponibilidad",
+              cualquiera("Cualquiera", DISPONIBILIDADES)
+            )}
+            {menu("asesor", "Asesor", [["", "Todos"], ...opciones.asesores])}
+          </>
+        )}
 
         <Desplegable
-          label="Precio"
-          activos={!!(borrador.desde || borrador.hasta)}
+          label={proyectos ? "Zonas comunes" : "Características"}
+          activos={borrador.car.length}
+          ancho="w-[440px]"
         >
-          <p className="flex flex-col text-sm font-semibold">
-            <span>Mínimo: {pesos(rango[0])}</span>
-            <span>Máximo: {pesos(rango[1])}</span>
-          </p>
-          <Slider
-            {...LIMITES}
-            value={rango}
-            aria-label="Precio"
-            onValueChange={(v) => {
-              const [a, b] = v as number[]
-              cambia({
-                desde: a > LIMITES.min ? String(a) : "",
-                hasta: b < LIMITES.max ? String(b) : "",
-              })
-            }}
-          />
-        </Desplegable>
-
-        <Desplegable label="Alcobas" activos={!!borrador.alcobas}>
-          <Opciones
-            name="alcobas"
-            valor={borrador.alcobas}
-            onChange={(alcobas) => cambia({ alcobas })}
-            opciones={[
-              ["", "Todas"],
-              ["1", "1+"],
-              ["2", "2+"],
-              ["3", "3+"],
-              ["4", "4+"],
-            ]}
-          />
-        </Desplegable>
-
-        <Desplegable label="Asesor" activos={!!borrador.asesor}>
-          <Opciones
-            name="asesor"
-            enColumna
-            valor={borrador.asesor}
-            onChange={(asesor) => cambia({ asesor })}
-            opciones={[["", "Todos"], ...asesores]}
-          />
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            {(proyectos ? AMENIDADES : CARACTERISTICAS).map((c) => (
+              <label
+                key={c}
+                className="flex cursor-pointer items-center gap-2 text-sm"
+              >
+                <Checkbox
+                  checked={borrador.car.includes(c)}
+                  onCheckedChange={(si) =>
+                    cambia({
+                      car: si
+                        ? [...borrador.car, c]
+                        : borrador.car.filter((x) => x !== c),
+                    })
+                  }
+                />
+                {c}
+              </label>
+            ))}
+          </div>
         </Desplegable>
 
         <Button type="submit" size="lg">
@@ -304,25 +468,36 @@ export function BarraFiltros({
 /** Filtros aplicados, cada uno con su botón para quitarlo. */
 export function FiltrosActivos({
   filtros: f,
-  asesores,
+  opciones,
   onAplicar,
 }: {
   filtros: Filtros
-  asesores: [string, string][]
+  opciones: OpcionesFiltros
   onAplicar: (f: Filtros) => void
 }) {
   const chips: [string, Partial<Filtros>][] = []
   if (f.ciudad) chips.push([f.ciudad, { ciudad: "" }])
   if (f.tipo) chips.push([f.tipo, { tipo: "" }])
+  if (f.etapa) chips.push([f.etapa, { etapa: "" }])
+  if (f.desde > PRECIO.min)
+    chips.push([`Desde ${pesos(f.desde)}`, { desde: PRECIO.min }])
+  if (f.hasta < PRECIO.max)
+    chips.push([`Hasta ${pesos(f.hasta)}`, { hasta: PRECIO.max }])
+  if (f.hab) chips.push([`${f.hab} hab.`, { hab: "" }])
+  if (f.banos) chips.push([`${f.banos} baños`, { banos: "" }])
+  if (f.areaDesde > AREA.min)
+    chips.push([`Desde ${f.areaDesde} m²`, { areaDesde: AREA.min }])
+  if (f.areaHasta < AREA.max)
+    chips.push([`Hasta ${f.areaHasta} m²`, { areaHasta: AREA.max }])
+  if (f.constructora) chips.push([f.constructora, { constructora: "" }])
+  if (f.entrega) chips.push([`Entrega ${f.entrega}`, { entrega: "" }])
   if (f.disponibilidad) chips.push([f.disponibilidad, { disponibilidad: "" }])
-  if (f.desde) chips.push([`Desde ${pesos(Number(f.desde))}`, { desde: "" }])
-  if (f.hasta) chips.push([`Hasta ${pesos(Number(f.hasta))}`, { hasta: "" }])
-  if (f.alcobas) chips.push([`${f.alcobas}+ alcobas`, { alcobas: "" }])
-  if (f.asesor)
+  if (f.asesor && !opciones.proyectos)
     chips.push([
-      asesores.find(([id]) => id === f.asesor)?.[1] ?? "Asesor",
+      opciones.asesores.find(([id]) => id === f.asesor)?.[1] ?? "Asesor",
       { asesor: "" },
     ])
+  f.car.forEach((c) => chips.push([c, { car: f.car.filter((x) => x !== c) }]))
   if (!chips.length) return null
 
   return (

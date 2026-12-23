@@ -33,7 +33,10 @@ function tramos(pathname: string): Tramo[] {
           { label: pestanas[b] },
         ]
       : [inicio, { label: "Usuarios" }]
-  if (a === "inmuebles") return [inicio, { label: "Inmuebles" }]
+  if (a === "inmuebles")
+    return [inicio, { label: "Inventario" }, { label: "Usados" }]
+  if (a === "proyectos")
+    return [inicio, { label: "Inventario" }, { label: "Proyectos" }]
   if (a === "permisos") return [inicio, { label: "Permisos" }]
   if (a === "configuracion")
     return b
@@ -124,6 +127,7 @@ function MigasProyecto() {
     <Migas
       lista={[
         { label: "Escritorio", href: "/" },
+        { label: "Inventario" },
         { label: "Proyectos", href: "/proyectos" },
         { label: nombre ?? "Proyecto" },
       ]}
@@ -176,7 +180,8 @@ function MigasInmueble({ vista }: { vista: string }) {
   const titulo = inmuebles.useValor().find((i) => i.id === id)?.titulo
   const base: Tramo[] = [
     { label: "Escritorio", href: "/" },
-    { label: "Inmuebles", href: "/inmuebles" },
+    { label: "Inventario" },
+    { label: "Usados", href: "/inmuebles" },
   ]
   if (vista === "nuevo")
     return <Migas lista={[...base, { label: "Nuevo inmueble" }]} />
@@ -226,6 +231,7 @@ export function Breadcrumbs() {
       <Migas
         lista={[
           { label: "Escritorio", href: "/" },
+          { label: "Inventario" },
           { label: "Proyectos", href: "/proyectos" },
           { label: "Nuevo proyecto" },
         ]}
@@ -256,6 +262,8 @@ function Migas({ lista }: { lista: Tramo[] }) {
               >
                 {t.label}
               </Link>
+            ) : i < lista.length - 1 ? (
+              <span>{t.label}</span>
             ) : (
               <span
                 aria-current="page"

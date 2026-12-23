@@ -10,8 +10,8 @@ export type Grupo = {
 export const GRUPOS: Grupo[] = [
   {
     id: "inmuebles-y-proyectos",
-    titulo: "Inmuebles y proyectos",
-    descripcion: "El inventario de la inmobiliaria.",
+    titulo: "Inventario",
+    descripcion: "Los usados y los proyectos de la inmobiliaria.",
     columna: 0,
     permisos: [
       ["ver-cualquier-inmueble", "Puede ver cualquier inmueble"],

@@ -578,7 +578,7 @@ export function medidas(i: Inmueble) {
     `${n} ${n === 1 ? uno : varios}`
   const area = `${i.areaConstruida ?? i.areaTotal} m²`
   return [
-    i.alcobas ? `${i.alcobas} hab` : area,
+    i.alcobas ? `${i.alcobas} hab.` : area,
     i.banos ? contar(i.banos, "baño", "baños") : "",
     !i.alcobas && i.garajes ? contar(i.garajes, "garaje", "garajes") : "",
     i.alcobas ? area : "",

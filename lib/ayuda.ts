@@ -74,14 +74,14 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
   },
   {
     id: "inmuebles",
-    nombre: "Inmuebles y proyectos",
+    nombre: "Inventario",
     ve: alguno("ver-cualquier-inmueble", "ver-solo-sus-inmuebles"),
     preguntas: [
       {
         pregunta: "¿Qué necesita un inmueble para salir en el sitio?",
         respuesta:
           "Los datos, el precio, la ubicación en el mapa, los documentos validados y la firma del propietario. Al firmar se publica solo. Las fotos son opcionales. En su ficha ves qué está listo y qué falta.",
-        enlace: { texto: "Ver inmuebles", href: "/inmuebles" },
+        enlace: { texto: "Ver usados", href: "/inmuebles" },
       },
       {
         pregunta: "¿Quién puede publicar un inmueble?",

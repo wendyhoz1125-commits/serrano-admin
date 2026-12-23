@@ -52,8 +52,8 @@ export function AccionesInmueble({
           <EllipsisVertical aria-hidden />
         </DropdownMenuTrigger>
       </Tip>
-      {/* En la tabla el botón está en el borde derecho: abre hacia adentro. */}
-      <DropdownMenuContent align={conFicha ? "end" : "start"} className="w-60">
+      {/* El botón está en el borde derecho: abre hacia adentro. */}
+      <DropdownMenuContent align="end" className="w-60">
         {conFicha && (
           <DropdownMenuItem
             className={opcion}

@@ -93,9 +93,9 @@ export function InmuebleFicha() {
   const inmueble = inmuebles.useValor().find((i) => i.id === id)
   const permisos = permisosInmuebles(yo, puede)
 
-  if (!permisos.seccion) return <SinPermiso seccion="Inmuebles" />
+  if (!permisos.seccion) return <SinPermiso seccion="Usados" />
   if (!inmueble) return <SinInmueble />
-  if (!permisos.ver(inmueble)) return <SinPermiso seccion="Inmuebles" />
+  if (!permisos.ver(inmueble)) return <SinPermiso seccion="Usados" />
   return <Ficha key={inmueble.id} i={inmueble} />
 }
 
@@ -208,7 +208,7 @@ function Ficha({ i }: { i: Inmueble }) {
 
   return (
     <>
-      <Volver href="/inmuebles" texto="Volver a inmuebles" />
+      <Volver href="/inmuebles" texto="Volver a usados" />
 
       {aviso && <Alert variant="success">{aviso}</Alert>}
 

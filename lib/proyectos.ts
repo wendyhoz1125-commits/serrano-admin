@@ -183,6 +183,13 @@ const proyecto = (
   { desde, vendidas, ...datos }: Datos
 ): Proyecto => {
   const id = `PR-0${n}`
+  const fotos = [0, 1, 2].map((k) => ({
+    id: `${id}-${k + 1}`,
+    src:
+      n + k === 1
+        ? "/fotos/hero-torres.jpg"
+        : `/fotos/muestra-${((n + k - 2) % 5) + 1}.jpg`,
+  }))
   return {
     ...datos,
     id,
@@ -204,16 +211,14 @@ const proyecto = (
       telefono: "300 000 0000",
     },
     documentos: DOCUMENTOS,
-    foto: {
-      id: `${id}-1`,
-      src: n === 1 ? "/fotos/hero-torres.jpg" : `/fotos/muestra-${n - 1}.jpg`,
-    },
+    foto: fotos[0],
+    fotos,
     tipologias: tipologias(desde, vendidas, datos.torres),
     orden: 7 - n,
   }
 }
 
-export const proyectos = crearAlmacen<Proyecto[]>("serrano-admin:proyectos-2", [
+export const proyectos = crearAlmacen<Proyecto[]>("serrano-admin:proyectos-3", [
   proyecto(1, {
     nombre: "Reserva de Piedecuesta",
     constructora: "Constructora Prisma",
@@ -325,6 +330,9 @@ const rango = (n: number[]) => {
   return a === b ? `${a}` : `${a} a ${b}`
 }
 
+/** Año de «Entrega dic. 2027»; los que ya están listos no tienen. */
+export const anioEntrega = (p: Proyecto) => p.entrega.match(/\d{4}/)?.[0] ?? ""
+
 export const medidasProyecto = (p: Proyecto) => [
   `${rango(p.tipologias.map((t) => t.area))} m²`,
   `${rango(p.tipologias.map((t) => t.alcobas))} hab.`,
@@ -335,9 +343,10 @@ export const unidades = (p: Proyecto) => ({
   libres: p.tipologias.reduce((s, t) => s + t.disponibles, 0),
 })
 
+/** La etapa va siempre en verde, como en el sitio. */
 export const insigniaEtapa = {
-  "Sobre planos": "info",
-  "En construcción": "secondary",
+  "Sobre planos": "success",
+  "En construcción": "success",
   "Entrega inmediata": "success",
 } as const
 

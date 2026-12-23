@@ -3,7 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { LogOut, Menu, X } from "lucide-react"
+import { ChevronDown, LogOut, Menu, X } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { Breadcrumbs } from "@/components/panel/breadcrumbs"
@@ -40,10 +40,49 @@ function Etiqueta() {
   )
 }
 
+const enlaceMenu =
+  "flex min-h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#e4e7ea] transition-colors hover:bg-white/10 hover:text-white"
+
 function Nav({ pathname }: { pathname: string }) {
   const resumen = useResumen()
   const { sinLeer } = useNotificaciones()
+  const ruta = pathname.replace(/\/$/, "") || "/"
+  const en = (href: string) => ruta === href || ruta.startsWith(`${href}/`)
   const una = (it: Item) => {
+    if (it.sub)
+      return (
+        <details
+          key={it.label}
+          open={it.sub.some((s) => en(s.href))}
+          className="group/g shrink-0"
+        >
+          <summary
+            className={cn(
+              enlaceMenu,
+              "cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+            )}
+          >
+            <it.icon aria-hidden className="size-[18px] shrink-0" />
+            <span>{it.label}</span>
+            <ChevronDown
+              aria-hidden
+              className="ml-auto size-4 transition-transform group-open/g:rotate-180"
+            />
+          </summary>
+          <div className="mt-0.5 mb-2 ml-[26px] flex flex-col gap-0.5 border-l border-white/20 pl-3">
+            {it.sub.map((s) => (
+              <Link
+                key={s.href}
+                href={s.href}
+                aria-current={en(s.href) ? "page" : undefined}
+                className="flex min-h-8 items-center rounded-lg px-3 text-sm font-medium text-[#e4e7ea] hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/15 aria-[current=page]:text-white"
+              >
+                {s.label}
+              </Link>
+            ))}
+          </div>
+        </details>
+      )
     const n =
       it.pendientes === "publicaciones"
         ? (resumen.publicaciones?.filter((p) => p.excepcion).length ?? 0) +
@@ -51,17 +90,17 @@ function Nav({ pathname }: { pathname: string }) {
         : it.pendientes === "notificaciones"
           ? sinLeer.length
           : it.pendientes && resumen[it.pendientes]?.length
-    const ruta = pathname.replace(/\/$/, "") || "/"
     const actual =
-      it.href === "/"
-        ? ruta === "/" || ruta === "/tareas"
-        : ruta === it.href || ruta.startsWith(`${it.href}/`)
+      it.href === "/" ? ruta === "/" || ruta === "/tareas" : en(it.href)
     return (
       <Link
         key={it.href}
         href={it.href}
         aria-current={actual ? "page" : undefined}
-        className="flex min-h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#e4e7ea] transition-colors hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/15 aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_0_#fff]"
+        className={cn(
+          enlaceMenu,
+          "aria-[current=page]:bg-white/15 aria-[current=page]:text-white aria-[current=page]:shadow-[inset_3px_0_0_#fff]"
+        )}
       >
         <it.icon aria-hidden className="size-[18px] shrink-0" />
         <span>{it.label}</span>

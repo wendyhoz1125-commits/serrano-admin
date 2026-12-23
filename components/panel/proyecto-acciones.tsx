@@ -36,11 +36,13 @@ const opcion = "cursor-pointer gap-2 px-2 py-2"
 export function AccionesProyecto({
   proyecto: p,
   conFicha,
+  className,
   onReasignar,
 }: {
   proyecto: Proyecto
   /** En la tabla no hay botón aparte para abrir la ficha. */
   conFicha?: boolean
+  className?: string
   onReasignar: () => void
 }) {
   const { usuario: yo, puede } = useSesion()
@@ -55,6 +57,7 @@ export function AccionesProyecto({
             <Button
               variant="outline"
               size="icon-sm"
+              className={className}
               aria-label={`Acciones de ${p.nombre}`}
             />
           }
@@ -62,7 +65,7 @@ export function AccionesProyecto({
           <EllipsisVertical aria-hidden />
         </DropdownMenuTrigger>
       </Tip>
-      <DropdownMenuContent align={conFicha ? "end" : "start"} className="w-60">
+      <DropdownMenuContent align="end" className="w-60">
         {conFicha && (
           <DropdownMenuItem
             className={opcion}

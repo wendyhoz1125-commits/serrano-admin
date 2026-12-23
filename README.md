@@ -71,8 +71,8 @@ Iván Cruz (Fotógrafo) está como Invitado y Marcela Soto (Captador), como Inac
 | --- | --- | --- |
 | Inicio | `/` | `lib/inicio.ts` |
 | Mis tareas (se abre desde Inicio) | `/tareas` | `lib/tareas.ts` |
-| Inmuebles | `/inmuebles` | `lib/inmuebles.ts` |
-| Proyectos | `/proyectos` | `lib/proyectos.ts` |
+| Inventario → Usados | `/inmuebles` | `lib/inmuebles.ts` |
+| Inventario → Proyectos | `/proyectos` | `lib/proyectos.ts` |
 | Publicaciones | `/publicaciones` | `lib/publicaciones.ts`, `lib/publicar.ts`, `lib/contrato.ts` |
 | Cambios de propietarios | `/publicaciones/cambios` | `lib/cambios.ts` |
 | Ofertas y cierres | `/ofertas` | `lib/ofertas.ts`, `lib/cierre.ts`, `lib/promesa.ts` |
@@ -289,6 +289,8 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | En los proyectos el cliente elige la tipología al agendar la visita y la Agenda la muestra |
 | 22 dic. 2026 | El estado Ajustes se mantiene solo para dos casos: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Lo ilegible o vencido se rechaza al subirlo |
 | 23 dic. 2026 | Todo el panel usa el diseño compacto de la plataforma del cliente: formularios en rejilla, secciones con línea fina y ventanas con los campos cortos de dos en dos. No cambia ninguna regla |
+| 23 dic. 2026 | El menú tiene un módulo Inventario con dos submódulos: Usados y Proyectos. «Inmuebles» ya no se usa como nombre de sección |
+| 23 dic. 2026 | Usados y Proyectos se ven como el listado del cliente: tarjetas, filtros y mapa. Se conservan el buscador, la tabla, los filtros de disponibilidad y asesor, y las acciones según permisos |
 
 ## Por confirmar
 

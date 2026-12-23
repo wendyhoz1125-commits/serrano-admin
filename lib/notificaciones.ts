@@ -43,7 +43,7 @@ export const TEMAS = {
   visitas: "Agenda",
   conversaciones: "Conversaciones",
   clientes: "Clientes",
-  inmuebles: "Inmuebles",
+  inmuebles: "Inventario",
 } as const
 export type Tema = keyof typeof TEMAS
 

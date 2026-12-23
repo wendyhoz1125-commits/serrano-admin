@@ -38,7 +38,7 @@ export function InmuebleFotos() {
   const id = useSearchParams().get("id")
   const inmueble = inmuebles.useValor().find((i) => i.id === id)
   const permisos = permisosInmuebles(yo, puede)
-  if (!permisos.seccion) return <SinPermiso seccion="Inmuebles" />
+  if (!permisos.seccion) return <SinPermiso seccion="Usados" />
   if (!inmueble) return <SinInmueble />
   if (!permisos.modificar(inmueble))
     return <SinPermiso seccion="Modificar este inmueble" />

@@ -24,7 +24,7 @@ export function TrazabilidadFicha({ de }: { de: "inmuebles" | "proyectos" }) {
   const permisos = esInmueble
     ? permisosInmuebles(yo, puede)
     : permisosProyectos(yo, puede)
-  const seccion = esInmueble ? "Inmuebles" : "Proyectos"
+  const seccion = esInmueble ? "Usados" : "Proyectos"
   const inmueble = listaInmuebles.find((x) => x.id === id)
   const ficha = esInmueble ? inmueble : listaProyectos.find((x) => x.id === id)
 

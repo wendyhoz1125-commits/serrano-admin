@@ -12,7 +12,7 @@ export function SinInmueble() {
       title="No encontramos ese inmueble"
       actions={
         <Link href="/inmuebles" className={buttonVariants()}>
-          Volver a inmuebles
+          Volver a usados
         </Link>
       }
     >
