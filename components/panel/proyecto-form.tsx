@@ -9,11 +9,11 @@ import { CampoMotivo } from "@/components/panel/campo-motivo"
 import {
   Asistente,
   Bloque,
-  Calculado,
   Casillas,
   Contador,
   Dinero,
   Documentos,
+  Exclusividad,
   Lista,
   Nota,
   Parrafo,
@@ -25,11 +25,17 @@ import {
   VistaPrevia,
 } from "@/components/panel/asistente"
 import { Casilla } from "@/components/panel/campo"
+import {
+  pedir,
+  useMarcas,
+  type ErroresCampos,
+} from "@/components/panel/errores"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, Input, Label } from "@/components/ui/input"
 import { dejarAviso } from "@/lib/aviso"
+import { clientes, nombreCliente } from "@/lib/clientes"
 import { asesoresDe, pesos } from "@/lib/inmuebles"
 import { cambiosDeFicha } from "@/lib/historial-fichas"
 import {
@@ -48,7 +54,6 @@ import {
   ciudadesActivas,
   configuracion,
   documentosPara,
-  pct,
 } from "@/lib/configuracion"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
@@ -57,7 +62,6 @@ import { cn } from "@/lib/utils"
 const PASOS = [
   "Proyecto",
   "Tipologías y precios",
-  "Representante legal",
   "Documentos y fotos",
   "Revisión",
 ]
@@ -127,10 +131,7 @@ function valores(p?: Proyecto) {
     leasing: p?.leasing ?? true,
     subsidios: p?.subsidios ?? false,
     ahorro: p?.ahorro ?? false,
-    nombreC: p?.contacto.nombre ?? "",
-    apellidoC: p?.contacto.apellido ?? "",
-    correoC: p?.contacto.correo ?? "",
-    telefonoC: p?.contacto.telefono ?? "",
+    exclusiva: (p?.exclusiva ? "Sí" : "No") as "Sí" | "No",
     observaciones: p?.observaciones ?? "",
     documentos: p?.documentos ?? [],
     fotos: p?.fotos ?? (p?.foto ? [p.foto] : []),
@@ -175,6 +176,8 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
     (v: Datos[K]) =>
       setD((x) => ({ ...x, [k]: v }))
 
+  /* Lo que ya se firmó no cambia desde aquí. */
+  const sinFirmar = !proyecto || !!proyecto.porFirmar
   const inmediata = d.etapa === "Entrega inmediata"
   const tip = d.tipologias[Math.min(sel, d.tipologias.length - 1)]
   const cuantos = (t: Tipologia) =>
@@ -195,11 +198,6 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
     cambiar({
       grupos: tip.grupos.map((g, m) => (m === n ? { ...g, ...patch } : g)),
     })
-
-  const conPrecio = d.tipologias
-    .flatMap((t) => t.grupos.map((g) => g.precio))
-    .filter(Boolean)
-  const desde = conPrecio.length ? Math.min(...conPrecio) : 0
 
   function inmueblesDelProyecto() {
     return d.tipologias.flatMap((t, n) =>
@@ -226,67 +224,115 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
   /* Cada apartamento debe quedar en una sola tipología. */
   function repetido() {
     const visto = new Set<string>()
-    for (const t of d.tipologias)
-      for (const g of t.grupos)
+    for (const [t, tipo] of d.tipologias.entries())
+      for (const [n, g] of tipo.grupos.entries())
         for (let torre = 1; torre <= d.torres; torre++) {
           if (g.torre && g.torre !== torre) continue
           for (let piso = g.desde; piso <= g.hasta; piso++)
             for (const a of listaAptos(g.aptos)) {
               const clave = `${torre}-${piso}${a}`
               if (visto.has(clave))
-                return `La torre ${torre} tiene el apartamento ${piso}${a} dos veces.`
+                return {
+                  t,
+                  n,
+                  mensaje: `La torre ${torre} tiene el apartamento ${piso}${a} dos veces.`,
+                }
               visto.add(clave)
             }
         }
-    return ""
   }
 
-  function validar(): string {
-    if (paso === 0) {
-      if (d.nombre.trim().length < 3) return "Escribe el nombre del proyecto."
-      if (d.constructora.trim().length < 2)
-        return "Escribe el nombre de la constructora."
-      if (d.barrio.trim().length < 2) return "Escribe el barrio."
-      if (d.direccion.trim().length < 5)
-        return "Escribe la dirección del proyecto."
-      if (!proyecto && d.descripcion.trim().length < 120)
-        return `La descripción necesita mínimo 120 caracteres. Llevas ${d.descripcion.trim().length}.`
+  function validarTipologia(t: number): ErroresCampos {
+    const e: ErroresCampos = {}
+    const tipo = d.tipologias[t]
+    if (!tipo.nombre.trim())
+      e["t-nombre"] = pedir("", "Escribe el nombre de la tipología.")
+    if (!(tipo.area > 0)) e["t-area"] = pedir("", "Escribe el área en m².")
+    for (const [n, g] of tipo.grupos.entries()) {
+      if (g.torre > d.torres)
+        e[`g-torre-${n}`] = `El proyecto tiene ${d.torres} torres.`
+      if (g.desde > d.pisos)
+        e[`g-desde-${n}`] = `Elige un piso de 1 a ${d.pisos}.`
+      if (g.hasta < g.desde || g.hasta > d.pisos)
+        e[`g-hasta-${n}`] = `Elige un piso de 1 a ${d.pisos}.`
+      if (!listaAptos(g.aptos).length)
+        e[`g-aptos-${n}`] = pedir(g.aptos, "Escribe los números, como 01, 02.")
+      if (!(g.precio > 0)) e[`g-precio-${n}`] = pedir("", "Escribe el precio.")
     }
-    if (paso === 1) {
+    const doble = repetido()
+    if (doble?.t === t) e[`g-aptos-${doble.n}`] ??= doble.mensaje
+    return e
+  }
+
+  /** En las tipologías revisa la que está abierta. */
+  function validar(p: number): ErroresCampos {
+    const e: ErroresCampos = {}
+    if (p === 0) {
+      const largo = d.descripcion.trim().length
+      if (d.nombre.trim().length < 3)
+        e.nombre = pedir(d.nombre, "Escribe el nombre del proyecto.")
+      if (d.constructora.trim().length < 2)
+        e.constructora = pedir(
+          d.constructora,
+          "Escribe el nombre de la constructora."
+        )
+      if (d.barrio.trim().length < 2)
+        e.barrio = pedir(d.barrio, "Escribe el barrio.")
+      if (d.direccion.trim().length < 5)
+        e.direccion = pedir(d.direccion, "Escribe la dirección completa.")
+      if (!proyecto && largo < 120)
+        e.descripcion = pedir(
+          d.descripcion,
+          `Escribe mínimo 120 caracteres. Llevas ${largo}.`
+        )
+    }
+    if (p === 1) return validarTipologia(d.tipologias.indexOf(tip))
+    if (p === 3 && !declaro) e.declaro = "Marca la confirmación para continuar."
+    return e
+  }
+
+  const sinMotivo: ErroresCampos =
+    proyecto && !motivo.trim()
+      ? {
+          "motivo-ficha": "Campo obligatorio. Escribe por qué haces el cambio.",
+        }
+      : {}
+  const marcas = useMarcas({ ...validar(paso), ...sinMotivo })
+
+  /** Abre otra tipología: sin marcas, porque todavía no se ha revisado. */
+  function abrir(n: number) {
+    marcas.limpiar()
+    setSel(n)
+  }
+
+  /** Marca lo que falta en el paso y abre la tipología que lo tiene. */
+  function completo(p: number) {
+    let e = validar(p)
+    if (p === 1) {
       const mala = d.tipologias.findIndex(
-        (t) =>
-          !t.nombre.trim() ||
-          !(t.area > 0) ||
-          !t.grupos.every(
-            (g) =>
-              g.desde >= 1 &&
-              g.hasta >= g.desde &&
-              g.hasta <= d.pisos &&
-              g.torre <= d.torres &&
-              g.precio > 0 &&
-              listaAptos(g.aptos).length > 0
-          )
+        (_, t) => Object.keys(validarTipologia(t)).length > 0
       )
       if (mala >= 0) {
+        e = validarTipologia(mala)
         setSel(mala)
-        return `Completa ${d.tipologias[mala].nombre || "la tipología"}: nombre, área privada y, en cada grupo, pisos dentro de 1 a ${d.pisos}, apartamentos y precio.`
       }
-      return repetido()
     }
-    if (paso === 2) {
-      if (d.nombreC.trim().length < 2)
-        return "Escribe el nombre del representante legal."
-      if (d.apellidoC.trim().length < 2)
-        return "Escribe el apellido del representante legal."
-      if (digitos(d.telefonoC).length < 7) return "Escribe el teléfono."
-    }
-    if (paso === 4 && !declaro) return "Marca la confirmación para continuar."
-    return ""
+    if (!Object.keys(e).length) return true
+    if (p !== paso) setPaso(p)
+    marcas.marcar(e)
+    return false
   }
 
   function guardar() {
     const siguiente =
       Math.max(0, ...lista.map((x) => Number(x.id.slice(3)) || 0)) + 1
+    const cuenta = clientes
+      .leer()
+      .find(
+        (c) =>
+          c.cuenta &&
+          nombreCliente(c).toLowerCase() === d.constructora.trim().toLowerCase()
+      )
     const id = proyecto?.id ?? `PR-${String(siguiente).padStart(2, "0")}`
     const ficha: Proyecto = {
       id,
@@ -332,11 +378,13 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       leasing: d.leasing,
       subsidios: d.subsidios,
       ahorro: d.ahorro,
-      contacto: {
-        nombre: d.nombreC.trim(),
-        apellido: d.apellidoC.trim(),
-        correo: d.correoC.trim(),
-        telefono: d.telefonoC,
+      exclusiva: sinFirmar ? d.exclusiva === "Sí" : proyecto?.exclusiva,
+      /* El proyecto es de la constructora: sus datos salen de su cuenta. */
+      contacto: proyecto?.contacto ?? {
+        nombre: d.constructora.trim(),
+        apellido: "",
+        correo: cuenta?.correo ?? "",
+        telefono: cuenta?.movil ?? "",
       },
       observaciones: d.observaciones.trim() || undefined,
       documentos: d.documentos,
@@ -344,7 +392,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       foto: d.fotos[0],
     }
     if (proyecto && !motivo.trim() && cambiosDeFicha(proyecto, ficha).length)
-      return setError("Escribe por qué haces el cambio.")
+      return marcas.marcar(sinMotivo)
     const guardado = guardarProyecto(ficha, motivo)
     if (!guardado)
       return setError(
@@ -353,13 +401,14 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
     dejarAviso(
       proyecto
         ? "Guardamos los cambios."
-        : `Creamos el proyecto ${id} como Borrador. Se publica solo cuando firme el representante legal.`
+        : `Creamos el proyecto ${id} como Borrador. Se publica solo cuando firme la constructora.`
     )
     router.push("/proyectos")
   }
 
   function ir(p: number) {
     setError("")
+    marcas.limpiar()
     setPaso(p)
   }
 
@@ -373,13 +422,13 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       pasos={PASOS}
       paso={paso}
       error={error}
+      errores={marcas.errores}
       accion={proyecto ? "Guardar cambios" : "Crear proyecto"}
       editando={
         !!proyecto &&
         (() => {
-          const e = validar()
-          setError(e)
-          if (!e) guardar()
+          setError("")
+          if (completo(0) && completo(1)) guardar()
         })
       }
       lateral={
@@ -397,7 +446,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
           <Nota titulo="Se publica al firmar el contrato">
             {proyecto
               ? "Los cambios se guardan en el panel."
-              : "La validación revisa los documentos y el representante legal firma."}
+              : "La validación revisa los documentos y la constructora firma."}
           </Nota>
           <VistaPrevia
             titulo={d.nombre || "Proyecto sin nombre"}
@@ -409,11 +458,10 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
       }
       onPaso={ir}
       onContinuar={() => {
-        const e = validar()
-        setError(e)
-        if (e) return
-        if (paso < PASOS.length - 1) setPaso(paso + 1)
-        else guardar()
+        setError("")
+        if (!completo(paso)) return
+        if (paso < PASOS.length - 1) ir(paso + 1)
+        else if (!proyecto || (completo(0) && completo(1))) guardar()
       }}
     >
       {paso === 0 && (
@@ -530,9 +578,9 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                     <button
                       type="button"
                       aria-pressed={t === tip}
-                      onClick={() => setSel(n)}
+                      onClick={() => abrir(n)}
                       className={cn(
-                        "flex h-full w-full cursor-pointer flex-col gap-1 rounded-xl border border-border bg-background p-4 text-left text-sm hover:border-primary",
+                        "flex h-full w-full cursor-pointer flex-col gap-0.5 rounded-lg border border-border bg-background px-3.5 py-2.5 text-left text-sm hover:border-primary",
                         t === tip &&
                           "border-primary bg-muted shadow-[inset_0_0_0_1px_var(--primary)]"
                       )}
@@ -566,9 +614,9 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                       ...d.tipologias,
                       tipologia(d.tipologias.length, d.pisos),
                     ])
-                    setSel(d.tipologias.length)
+                    abrir(d.tipologias.length)
                   }}
-                  className="flex h-full min-h-24 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input font-semibold hover:border-primary"
+                  className="flex h-full min-h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-input text-sm font-medium hover:border-primary"
                 >
                   <Plus aria-hidden className="size-4" />
                   Agregar tipología
@@ -585,7 +633,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                     ...d.tipologias,
                     { ...tip, nombre: `${tip.nombre} (copia)` },
                   ])
-                  setSel(d.tipologias.length)
+                  abrir(d.tipologias.length)
                 }}
               >
                 Duplicar
@@ -597,7 +645,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                 disabled={d.tipologias.length < 2}
                 onClick={() => {
                   poner("tipologias")(d.tipologias.filter((t) => t !== tip))
-                  setSel(0)
+                  abrir(0)
                 }}
               >
                 Eliminar tipología
@@ -692,7 +740,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
             {tip.grupos.map((g, n) => (
               <fieldset
                 key={n}
-                className="flex flex-col gap-3 rounded-lg border border-border p-4"
+                className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3"
               >
                 <legend className="sr-only">Grupo {n + 1}</legend>
                 <div className="flex items-center justify-between gap-3">
@@ -715,7 +763,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                     Quitar
                   </Button>
                 </div>
-                <div className={rejilla}>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,115px),1fr))] gap-3">
                   <Lista
                     id={`g-torre-${n}`}
                     label="Torre"
@@ -749,14 +797,14 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                   />
                   <Texto
                     id={`g-aptos-${n}`}
-                    label="Apartamentos en el piso"
+                    label="Apartamentos"
                     placeholder="01, 02"
                     value={g.aptos}
                     onChange={(v) => cambiarGrupo(n, { aptos: v })}
                   />
                   <Dinero
                     id={`g-precio-${n}`}
-                    label="Precio de cada uno"
+                    label="Precio"
                     value={g.precio}
                     onChange={(v) => cambiarGrupo(n, { precio: v })}
                   />
@@ -860,22 +908,6 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                 value={d.fiduciaria}
                 onChange={poner("fiduciaria")}
               />
-              <Calculado
-                label={`Gastos notariales, ${pct(config.gastos.notaria)}`}
-                valor={
-                  desde ? pesos(Math.round(desde * config.gastos.notaria)) : "—"
-                }
-                ayuda="Mitad del total, sobre el precio más bajo."
-              />
-              <Calculado
-                label={`Retención en la fuente, ${pct(config.gastos.retencion)}`}
-                valor={
-                  desde
-                    ? pesos(Math.round(desde * config.gastos.retencion))
-                    : "—"
-                }
-                ayuda="La paga el vendedor."
-              />
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {(
@@ -889,44 +921,9 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
                 <Casilla key={k} label={t} checked={d[k]} onChange={poner(k)} />
               ))}
             </div>
-          </Bloque>
-        </>
-      )}
-
-      {paso === 2 && (
-        <>
-          <Bloque
-            titulo="Representante legal"
-            nota="Solo publica la constructora: su representante legal firma el contrato."
-          >
-            <div className={rejilla}>
-              <Texto
-                id="nombreC"
-                label="Nombre"
-                value={d.nombreC}
-                onChange={poner("nombreC")}
-              />
-              <Texto
-                id="apellidoC"
-                label="Apellido"
-                value={d.apellidoC}
-                onChange={poner("apellidoC")}
-              />
-              <Texto
-                id="correoC"
-                label="Correo electrónico (opcional)"
-                type="email"
-                value={d.correoC}
-                onChange={poner("correoC")}
-              />
-              <Texto
-                id="telefonoC"
-                label="Teléfono"
-                type="tel"
-                value={d.telefonoC}
-                onChange={poner("telefonoC")}
-              />
-            </div>
+            {sinFirmar && (
+              <Exclusividad value={d.exclusiva} onChange={poner("exclusiva")} />
+            )}
             <Parrafo
               id="observaciones"
               label="Observaciones (opcional)"
@@ -958,7 +955,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
         </>
       )}
 
-      {paso === 3 && (
+      {paso === 2 && (
         <Bloque
           titulo="Documentos y fotografías"
           nota="Los documentos sirven para comprobar que el proyecto puede venderse. Las fotografías son opcionales."
@@ -979,7 +976,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
         </Bloque>
       )}
 
-      {paso === 4 && (
+      {paso === 3 && (
         <>
           <Resumen
             titulo="Proyecto"
@@ -1008,20 +1005,14 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
               ]),
               ["Separación", pesos(d.separacion)],
               ["Cuota inicial", d.cuotaInicial],
-            ]}
-          />
-          <Resumen
-            titulo="Representante legal"
-            paso={2}
-            onEditar={ir}
-            datos={[
-              ["Nombre", `${d.nombreC} ${d.apellidoC}`],
-              ["Teléfono", d.telefonoC],
+              ...(sinFirmar
+                ? [["Exclusividad", d.exclusiva] as [string, string]]
+                : []),
             ]}
           />
           <Resumen
             titulo="Documentos y fotografías"
-            paso={3}
+            paso={2}
             onEditar={ir}
             datos={[
               ["Documentos", String(d.documentos.length)],
@@ -1029,6 +1020,7 @@ function Formulario({ proyecto }: { proyecto?: Proyecto }) {
             ]}
           />
           <Casilla
+            id="declaro"
             label="Confirmo que la información es la que entregó la constructora."
             checked={declaro}
             onChange={setDeclaro}

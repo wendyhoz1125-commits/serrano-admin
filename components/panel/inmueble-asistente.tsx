@@ -10,11 +10,11 @@ import { CampoMotivo } from "@/components/panel/campo-motivo"
 import {
   Asistente,
   Bloque,
-  Calculado,
   Casillas,
   Contador,
   Dinero,
   Documentos,
+  Exclusividad,
   Lista,
   Nota,
   Parrafo,
@@ -23,11 +23,14 @@ import {
   Segmentado,
   SubirFotos,
   Texto,
-  TIPOS_DOCUMENTO,
   VistaPrevia,
 } from "@/components/panel/asistente"
 import { Casilla } from "@/components/panel/campo"
-import { DatosPropietario } from "@/components/panel/inmueble-cliente"
+import {
+  pedir,
+  useMarcas,
+  type ErroresCampos,
+} from "@/components/panel/errores"
 import { MapaSede } from "@/components/panel/mapa-sede"
 import { SinInmueble } from "@/components/panel/sin-inmueble"
 import { SinPermiso } from "@/components/panel/sin-permiso"
@@ -35,11 +38,11 @@ import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { dejarAviso } from "@/lib/aviso"
 import { ofertas } from "@/lib/casos"
+import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
 import { cambiosDeFicha } from "@/lib/historial-fichas"
 import {
   asesoresDe,
   CARACTERISTICAS,
-  ESTADOS_FISICOS,
   GRAVAMENES,
   guardarInmueble,
   inmuebles,
@@ -56,7 +59,6 @@ import {
   ciudadesActivas,
   configuracion,
   documentosPara,
-  pct,
 } from "@/lib/configuracion"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
@@ -64,6 +66,7 @@ import { cn } from "@/lib/utils"
 
 const TIPOS = ["Casa", "Apartamento", "Lote", "Local comercial"]
 const SIN = "Sin indicar"
+const ELEGIR = "Elige una cuenta"
 const SI_NO = ["Sí", "No"] as const
 /* Ascensor y depósito tienen su propio control. */
 const APARTE = ["Ascensor", "Cuarto útil"]
@@ -78,7 +81,6 @@ function valores(i?: Inmueble) {
   return {
     titulo: i?.titulo ?? "",
     tipo: i?.tipo ?? "Apartamento",
-    estado: i?.estado ?? "Usado",
     ciudad: i?.ciudad ?? ciudadesActivas(configuracion.leer())[0] ?? "",
     comuna: i?.comuna ?? "",
     barrio: i?.zona ?? "",
@@ -114,12 +116,8 @@ function valores(i?: Inmueble) {
     ocupacion: i ? (i.ocupacion ?? SIN) : OCUPACIONES[0],
     canon: i?.canonActual ?? 0,
     entrega: i?.entrega ?? "",
-    nombre: "",
-    apellido: "",
-    correo: "",
-    telefono: "",
-    tipoDoc: TIPOS_DOCUMENTO[0],
-    documento: "",
+    exclusiva: (i?.exclusiva ? "Sí" : "No") as "Sí" | "No",
+    dueno: ELEGIR,
     nota: i?.nota ?? "",
     observaciones: i?.observaciones ?? "",
     documentos: i?.documentos ?? [],
@@ -169,7 +167,6 @@ function Formulario({ existente }: { existente?: Inmueble }) {
   const pasos = [
     "Inmueble",
     "Precio y disponibilidad",
-    "Propietario y equipo",
     "Documentos y fotos",
     "Revisión",
   ]
@@ -179,7 +176,15 @@ function Formulario({ existente }: { existente?: Inmueble }) {
   const conPiso = apto || d.tipo === "Local comercial" || !!existente?.piso
   const libre = d.gravamen === GRAVAMENES[0] || d.gravamen === SIN
   const arrendado = d.ocupacion === "Arrendado"
-  const contacto = `${d.nombre} ${d.apellido}`.trim()
+  /* El dueño es una cuenta del sitio: de ahí salen sus datos. */
+  const verCliente = permisosClientes(yo, puede).ver
+  const cuentas = clientes
+    .useValor()
+    .filter((c) => c.cuenta && verCliente(c))
+    .sort((a, b) => nombreCliente(a).localeCompare(nombreCliente(b), "es"))
+  const dueno = cuentas.find((c) => nombreCliente(c) === d.dueno)
+  /* Lo que ya se firmó no cambia desde aquí. */
+  const sinFirmar = !existente || !!existente.porFirmar
   const automatico = `${d.tipo} en ${d.barrio.trim() || "tu barrio"}`
   const titulo = d.titulo.trim() || automatico
 
@@ -208,10 +213,9 @@ function Formulario({ existente }: { existente?: Inmueble }) {
     const persona = existente
       ? {}
       : {
-          propietario: contacto,
-          propietarioDocumento: `${d.tipoDoc} ${d.documento}`,
-          propietarioTelefono: d.telefono,
-          propietarioCorreo: d.correo || undefined,
+          propietario: dueno ? (dueno.clave ?? nombreCliente(dueno)) : "",
+          propietarioTelefono: dueno?.movil,
+          propietarioCorreo: dueno?.correo,
           observaciones: d.observaciones.trim() || undefined,
         }
     return {
@@ -225,6 +229,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       orden: Number(id.slice(3)),
       ...existente,
       ...persona,
+      ...(sinFirmar && { exclusiva: d.exclusiva === "Sí" }),
       id,
       titulo,
       tipo: d.tipo,
@@ -240,7 +245,6 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       banos: lote ? undefined : d.banos,
       garajes: lote ? undefined : d.garajes,
       estrato: Number(d.estrato),
-      estado: d.estado,
       anio: medida(d.anio),
       piso: conPiso && !lote ? Number(d.piso) : undefined,
       caracteristicas: CARACTERISTICAS.filter((c) => extras.includes(c)),
@@ -270,57 +274,64 @@ function Formulario({ existente }: { existente?: Inmueble }) {
   }
 
   /* Al editar no se exigen datos que los inmuebles anteriores no tienen. */
-  function validar(p: number): string {
+  function validar(p: number): ErroresCampos {
+    const e: ErroresCampos = {}
     if (p === 0) {
-      if (d.barrio.trim().length < 2) return "Escribe el barrio."
+      if (!existente && !dueno)
+        e.dueno = "Campo obligatorio. Elige la cuenta del propietario."
+      if (d.barrio.trim().length < 2)
+        e.barrio = pedir(d.barrio, "Escribe el barrio.")
       if (!existente && apto && d.conjunto.trim().length < 2)
-        return "Escribe el nombre del conjunto o edificio."
-      if (d.direccion.trim().length < 5) return "Escribe la dirección."
+        e.conjunto = pedir(
+          d.conjunto,
+          "Escribe el nombre del conjunto o edificio."
+        )
       if (!existente && !d.numero.trim())
-        return "Escribe el número del inmueble."
-      for (const v of [d.latitud, d.longitud])
-        if (v.trim() && Number.isNaN(numeroConSigno(v)))
-          return "Revisa la latitud y la longitud."
-      for (const v of [d.video, d.recorrido])
-        if (v.trim() && !/^https?:\/\/[^\s.]+\.\S+$/i.test(v.trim()))
-          return "Pega los enlaces completos, empezando por https://"
-      if (lote)
-        return numero(d.areaLote) ? "" : "Escribe el área del lote en m²."
-      if (!numero(d.areaConstruida)) return "Escribe el área construida en m²."
-      const hoy = new Date().getFullYear()
-      if (
-        (!existente || d.anio) &&
-        !(numero(d.anio) >= 1800 && numero(d.anio) <= hoy + 5)
-      )
-        return "Revisa el año de construcción."
-      if (!existente && habitable && d.alcobas < 1)
-        return "Indica cuántas habitaciones tiene."
-      if (!existente && d.banos < 1) return "Indica cuántos baños tiene."
+        e.numero = pedir("", "Escribe el número del inmueble.")
+      if (d.direccion.trim().length < 5)
+        e.direccion = pedir(d.direccion, "Escribe la dirección completa.")
+      if (lote) {
+        if (!numero(d.areaLote))
+          e.areaLote = pedir(d.areaLote, "Escribe el área en m².")
+      } else {
+        const hasta = new Date().getFullYear() + 5
+        if (!numero(d.areaConstruida))
+          e.areaConstruida = pedir(d.areaConstruida, "Escribe el área en m².")
+        if (!existente && habitable && d.alcobas < 1)
+          e.alcobas = "Indica cuántas habitaciones tiene."
+        if (!existente && d.banos < 1) e.banos = "Indica cuántos baños tiene."
+        if (
+          (!existente || d.anio) &&
+          !(numero(d.anio) >= 1800 && numero(d.anio) <= hasta)
+        )
+          e.anio = pedir(d.anio, `Escribe un año entre 1800 y ${hasta}.`)
+      }
+      for (const k of ["latitud", "longitud"] as const)
+        if (d[k].trim() && Number.isNaN(numeroConSigno(d[k])))
+          e[k] = "Escribe solo el número, por ejemplo 7,1193."
+      for (const k of ["video", "recorrido"] as const)
+        if (d[k].trim() && !/^https?:\/\/[^\s.]+\.\S+$/i.test(d[k].trim()))
+          e[k] = "Pega el enlace completo, empezando por https://"
     }
-    if (p === 1) {
-      if (!d.venta) return "Escribe el precio de venta."
-    }
-    if (p === 2 && !existente) {
-      if (d.nombre.trim().length < 2)
-        return "Escribe el nombre del propietario."
-      if (d.apellido.trim().length < 2)
-        return "Escribe el apellido del propietario."
-      if (digitos(d.documento).length < 5)
-        return "Escribe el número de documento."
-      if (digitos(d.telefono).length < 7) return "Escribe el teléfono."
-    }
-    if (!existente) {
-      if (p === 4 && !declaro)
-        return "Marca la confirmación para crear el inmueble."
-    }
-    return ""
+    if (p === 1 && !d.venta) e.venta = pedir("", "Escribe el precio de venta.")
+    if (p === 3 && !existente && !declaro)
+      e.declaro = "Marca la confirmación para crear el inmueble."
+    return e
   }
+
+  const sinMotivo: ErroresCampos =
+    existente && !motivo.trim()
+      ? {
+          "motivo-ficha": "Campo obligatorio. Escribe por qué haces el cambio.",
+        }
+      : {}
+  const marcas = useMarcas({ ...validar(paso), ...sinMotivo })
 
   function guardar() {
     const id = existente?.id ?? siguienteCodigo(inmuebles.leer())
     const ficha = armar(id)
     if (existente && !motivo.trim() && cambiosDeFicha(existente, ficha).length)
-      return setError("Escribe por qué haces el cambio.")
+      return marcas.marcar(sinMotivo)
     if (!guardarInmueble(ficha, motivo))
       return setError(
         "No pudimos guardar: el navegador no tiene espacio. Quita alguna foto."
@@ -335,17 +346,19 @@ function Formulario({ existente }: { existente?: Inmueble }) {
 
   /* Al editar: revisa todas las secciones y lleva a la que falte. */
   function guardarCambios() {
+    setError("")
     for (const p of [0, 1]) {
       const e = validar(p)
-      if (!e) continue
+      if (!Object.keys(e).length) continue
       setPaso(p)
-      return setError(e)
+      return marcas.marcar(e)
     }
     guardar()
   }
 
   function ir(p: number) {
     setError("")
+    marcas.limpiar()
     setPaso(p)
   }
 
@@ -362,14 +375,15 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       pasos={pasos}
       paso={paso}
       error={error}
+      errores={marcas.errores}
       accion={existente ? "Guardar cambios" : "Crear inmueble"}
       editando={!!existente && guardarCambios}
       onPaso={ir}
       onContinuar={() => {
         const e = validar(paso)
-        setError(e)
-        if (e) return
-        if (paso < pasos.length - 1) setPaso(paso + 1)
+        setError("")
+        if (Object.keys(e).length) return marcas.marcar(e)
+        if (paso < pasos.length - 1) ir(paso + 1)
         else if (existente) guardarCambios()
         else guardar()
       }}
@@ -396,8 +410,8 @@ function Formulario({ existente }: { existente?: Inmueble }) {
             foto={d.fotos[0]}
             insignia={previsto.sitio}
           />
-          <Card className="gap-3 p-6">
-            <h3 className="text-[19px]">Publicación</h3>
+          <Card className="gap-3 p-4">
+            <h3 className="text-lg">Publicación</h3>
             <dl className="flex flex-col text-sm">
               {[
                 ["Disponibilidad", previsto.disponibilidad],
@@ -429,12 +443,14 @@ function Formulario({ existente }: { existente?: Inmueble }) {
             titulo="Información del inmueble"
             nota="Con estos datos las personas encuentran el inmueble."
           >
-            <div className="flex flex-col gap-2.5">
-              <b>Tipo de inmueble</b>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm leading-snug font-medium">
+                Tipo de inmueble
+              </span>
               <div
                 role="radiogroup"
                 aria-label="Tipo de inmueble"
-                className="grid gap-3 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
               >
                 {conActual(TIPOS, d.tipo).map((tipo) => (
                   <button
@@ -444,7 +460,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
                     aria-checked={d.tipo === tipo}
                     onClick={() => poner("tipo")(tipo)}
                     className={cn(
-                      "cursor-pointer rounded-xl border border-border bg-background px-3 py-4 font-semibold hover:border-primary",
+                      "cursor-pointer rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium hover:border-primary",
                       d.tipo === tipo &&
                         "border-primary bg-muted shadow-[inset_0_0_0_1px_var(--primary)]"
                     )}
@@ -454,12 +470,20 @@ function Formulario({ existente }: { existente?: Inmueble }) {
                 ))}
               </div>
             </div>
-            <Segmentado
-              label="Estado"
-              value={d.estado}
-              opciones={conActual(ESTADOS_FISICOS.slice(0, 2), d.estado)}
-              onChange={poner("estado")}
-            />
+            {!existente && (
+              <div className="flex flex-col gap-1 sm:max-w-md">
+                <Lista
+                  id="dueno"
+                  label="Cuenta del propietario"
+                  value={d.dueno}
+                  opciones={[ELEGIR, ...cuentas.map(nombreCliente)]}
+                  onChange={poner("dueno")}
+                />
+                <span className="text-sm text-muted-foreground">
+                  Es quien firma el contrato. Sus datos salen de su cuenta.
+                </span>
+              </div>
+            )}
             <div className={rejilla}>
               <Lista
                 id="ciudad"
@@ -569,12 +593,14 @@ function Formulario({ existente }: { existente?: Inmueble }) {
                 <>
                   {habitable && (
                     <Contador
+                      id="alcobas"
                       label="Habitaciones"
                       value={d.alcobas}
                       onChange={poner("alcobas")}
                     />
                   )}
                   <Contador
+                    id="banos"
                     label="Baños"
                     value={d.banos}
                     onChange={poner("banos")}
@@ -688,160 +714,90 @@ function Formulario({ existente }: { existente?: Inmueble }) {
       )}
 
       {paso === 1 && (
-        <Bloque titulo="Información financiera y disponibilidad">
-          <div className={rejilla}>
-            <Dinero
-              id="venta"
-              label="Precio de venta"
-              value={d.venta}
-              onChange={poner("venta")}
-            />
-            <Dinero
-              id="administracion"
-              label="Administración mensual"
-              value={d.administracion}
-              onChange={poner("administracion")}
-              ayuda="Si no aplica, déjalo vacío."
-            />
-            <Lista
-              id="gravamen"
-              label="Libre de deuda, hipoteca o leasing"
-              value={d.gravamen}
-              opciones={conActual(GRAVAMENES, d.gravamen)}
-              onChange={poner("gravamen")}
-            />
-            <Calculado
-              label={`Gastos notariales, ${pct(config.gastos.notaria)}`}
-              valor={
-                d.venta
-                  ? pesos(Math.round(d.venta * config.gastos.notaria))
-                  : "—"
-              }
-              ayuda="La mitad del total; la otra la paga el comprador."
-            />
-            <Calculado
-              label={`Retención en la fuente, ${pct(config.gastos.retencion)}`}
-              valor={
-                d.venta
-                  ? pesos(Math.round(d.venta * config.gastos.retencion))
-                  : "—"
-              }
-              ayuda="La paga el vendedor."
-            />
-            {!libre && (
-              <>
-                <Texto
-                  id="entidad"
-                  label="Entidad financiera (opcional)"
-                  value={d.entidad}
-                  onChange={poner("entidad")}
-                />
-                <Dinero
-                  id="deuda"
-                  label="Valor de la deuda (opcional)"
-                  value={d.deuda}
-                  onChange={poner("deuda")}
-                />
-              </>
-            )}
-            <Lista
-              id="ocupacion"
-              label="¿Cómo está el inmueble?"
-              value={d.ocupacion}
-              opciones={conActual(OCUPACIONES, d.ocupacion)}
-              onChange={poner("ocupacion")}
-            />
-            <Texto
-              id="entrega"
-              label="Fecha de entrega (opcional)"
-              type="date"
-              value={d.entrega}
-              onChange={poner("entrega")}
-            />
-            {arrendado && (
-              <Dinero
-                id="canon"
-                label="Canon de arrendamiento actual (opcional)"
-                value={d.canon}
-                onChange={poner("canon")}
-                ayuda="Sin incluir la administración."
-              />
-            )}
-          </div>
-        </Bloque>
-      )}
-
-      {paso === 2 && (
         <>
-          {existente ? (
-            /* El propietario no se cambia desde el panel. */
-            <Bloque titulo="Propietario">
-              <b>{existente.propietario}</b>
-              <DatosPropietario i={existente} />
-              {existente.observaciones && (
-                <div className="flex flex-col gap-1 text-sm">
-                  <b>Observaciones del cliente</b>
-                  <p className="whitespace-pre-line">
-                    {existente.observaciones}
-                  </p>
-                </div>
+          <Bloque titulo="Información financiera y disponibilidad">
+            <div className={rejilla}>
+              <Dinero
+                id="venta"
+                label="Precio de venta"
+                value={d.venta}
+                onChange={poner("venta")}
+              />
+              <Dinero
+                id="administracion"
+                label="Administración mensual"
+                value={d.administracion}
+                onChange={poner("administracion")}
+                ayuda="Si no aplica, déjalo vacío."
+              />
+              <Lista
+                id="gravamen"
+                label="Libre de deuda, hipoteca o leasing"
+                value={d.gravamen}
+                opciones={conActual(GRAVAMENES, d.gravamen)}
+                onChange={poner("gravamen")}
+              />
+              {!libre && (
+                <>
+                  <Texto
+                    id="entidad"
+                    label="Entidad financiera (opcional)"
+                    value={d.entidad}
+                    onChange={poner("entidad")}
+                  />
+                  <Dinero
+                    id="deuda"
+                    label="Valor de la deuda (opcional)"
+                    value={d.deuda}
+                    onChange={poner("deuda")}
+                  />
+                </>
               )}
-            </Bloque>
-          ) : (
-            <Bloque
-              titulo="Propietario"
-              nota="Solo publica el dueño: es quien firma el contrato."
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Texto
-                  id="nombre"
-                  label="Nombre"
-                  value={d.nombre}
-                  onChange={poner("nombre")}
+              <Lista
+                id="ocupacion"
+                label="¿Cómo está el inmueble?"
+                value={d.ocupacion}
+                opciones={conActual(OCUPACIONES, d.ocupacion)}
+                onChange={poner("ocupacion")}
+              />
+              <Texto
+                id="entrega"
+                label="Fecha de entrega (opcional)"
+                type="date"
+                value={d.entrega}
+                onChange={poner("entrega")}
+              />
+              {arrendado && (
+                <Dinero
+                  id="canon"
+                  label="Canon de arrendamiento actual (opcional)"
+                  value={d.canon}
+                  onChange={poner("canon")}
+                  ayuda="Sin incluir la administración."
                 />
-                <Texto
-                  id="apellido"
-                  label="Apellido"
-                  value={d.apellido}
-                  onChange={poner("apellido")}
-                />
-                <Lista
-                  id="tipoDoc"
-                  label="Tipo de documento"
-                  value={d.tipoDoc}
-                  opciones={TIPOS_DOCUMENTO}
-                  onChange={poner("tipoDoc")}
-                />
-                <Texto
-                  id="documento"
-                  label="Número de documento"
-                  inputMode="numeric"
-                  value={d.documento}
-                  onChange={(v) => poner("documento")(digitos(v))}
-                />
-                <Texto
-                  id="correo"
-                  label="Correo electrónico (opcional)"
-                  type="email"
-                  value={d.correo}
-                  onChange={poner("correo")}
-                />
-                <Texto
-                  id="telefono"
-                  label="Teléfono"
-                  type="tel"
-                  value={d.telefono}
-                  onChange={poner("telefono")}
-                />
-              </div>
+              )}
+            </div>
+            {sinFirmar && (
+              <Exclusividad value={d.exclusiva} onChange={poner("exclusiva")} />
+            )}
+            {!existente ? (
               <Parrafo
                 id="observaciones"
                 label="Observaciones (opcional)"
                 value={d.observaciones}
                 onChange={poner("observaciones")}
               />
-            </Bloque>
-          )}
+            ) : (
+              existente.observaciones && (
+                <div className="flex flex-col gap-1 text-sm">
+                  <b>Observaciones del cliente</b>
+                  <p className="whitespace-pre-line">
+                    {existente.observaciones}
+                  </p>
+                </div>
+              )
+            )}
+          </Bloque>
           <Bloque titulo="Equipo">
             {permisos.asignar && (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -873,7 +829,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
         </>
       )}
 
-      {paso === 3 && (
+      {paso === 2 && (
         <Bloque
           titulo="Documentos y fotografías"
           nota="Los documentos sirven para comprobar que se puede vender. Las fotografías son opcionales."
@@ -900,7 +856,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
         </Bloque>
       )}
 
-      {paso === 4 && (
+      {paso === 3 && (
         <Bloque
           titulo="Revisión"
           nota="Mira que todo esté bien antes de guardar."
@@ -910,7 +866,8 @@ function Formulario({ existente }: { existente?: Inmueble }) {
             paso={0}
             onEditar={ir}
             datos={[
-              ["Tipo", `${d.tipo} · ${d.estado}`],
+              ["Propietario", armar("SR-0000").propietario],
+              ["Tipo", d.tipo],
               ["Ciudad", d.ciudad],
               ["Barrio", d.barrio],
               ["Conjunto", d.conjunto],
@@ -930,20 +887,9 @@ function Formulario({ existente }: { existente?: Inmueble }) {
               ["Administración", pesos(d.administracion)],
               ["Situación", d.gravamen],
               ["Ocupación", d.ocupacion],
-            ]}
-          />
-          <Resumen
-            titulo={pasos[2]}
-            paso={2}
-            onEditar={ir}
-            datos={[
-              ["Propietario", armar("SR-0000").propietario],
-              ...(existente
-                ? []
-                : [
-                    ["Contacto", contacto] as [string, string],
-                    ["Teléfono", d.telefono] as [string, string],
-                  ]),
+              ...(sinFirmar
+                ? [["Exclusividad", d.exclusiva] as [string, string]]
+                : []),
               [
                 "Asesoría",
                 equipo
@@ -954,7 +900,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
           />
           <Resumen
             titulo="Documentos y fotografías"
-            paso={3}
+            paso={2}
             onEditar={ir}
             datos={[
               ["Documentos", String(d.documentos.length)],
@@ -963,6 +909,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
           />
           {!existente && (
             <Casilla
+              id="declaro"
               label="Confirmo que la información es la que entregó el propietario."
               checked={declaro}
               onChange={setDeclaro}

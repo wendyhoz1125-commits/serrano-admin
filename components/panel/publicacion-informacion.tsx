@@ -9,7 +9,6 @@ import { DatosPropietario, Filas } from "@/components/panel/inmueble-cliente"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { Publicacion } from "@/lib/casos"
-import { configuracion, pct } from "@/lib/configuracion"
 import { pesos } from "@/lib/inmuebles"
 import { proyectos, unidades } from "@/lib/proyectos"
 import { detalleDe } from "@/lib/publicacion-detalle"
@@ -34,7 +33,6 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
   const i = detalleDe(p)
   const fotos = i.fotos ?? []
   const [foto, setFoto] = useState(0)
-  const config = configuracion.useValor()
   const proyecto = proyectos.useValor().find((x) => x.nombre === p.titulo)
   const esProyecto = p.tipo === "Proyecto"
   const si = (v: unknown, texto: string): [string, string][] =>
@@ -82,6 +80,7 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
                   ["Entrega", proyecto.entrega],
                   ["Unidades", String(unidades(proyecto).total)],
                   ["Precio desde", pesos(p.precio)],
+                  ["Exclusividad", i.exclusiva ? "Sí" : "No"],
                   ["Amenidades", proyecto.zonas.join(", ")],
                   ["Descripción", proyecto.descripcion],
                 ]}
@@ -102,6 +101,7 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
                 ["Constructora", p.cliente],
                 ["Ciudad", p.ciudad],
                 ["Precio desde", pesos(p.precio)],
+                ["Exclusividad", i.exclusiva ? "Sí" : "No"],
               ]}
             />
           )}
@@ -112,7 +112,6 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
             <Filas
               filas={[
                 ["Tipo", i.tipo],
-                ["Estado", i.estado],
                 ...si(i.alcobas, "Habitaciones"),
                 ...si(i.banos, "Baños"),
                 ...si(i.garajes, "Parqueaderos"),
@@ -152,16 +151,9 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
                   i.administracion && pesos(i.administracion),
                   "Administración"
                 ),
-                [
-                  `Gastos notariales, ${pct(config.gastos.notaria)}`,
-                  pesos(Math.round(p.precio * config.gastos.notaria)),
-                ],
-                [
-                  `Retención en la fuente, ${pct(config.gastos.retencion)}`,
-                  pesos(Math.round(p.precio * config.gastos.retencion)),
-                ],
                 ["Situación", i.gravamen],
                 ["Ocupación", i.ocupacion],
+                ["Exclusividad", i.exclusiva ? "Sí" : "No"],
               ]}
             />
           </Grupo>

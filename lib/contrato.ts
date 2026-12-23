@@ -44,6 +44,7 @@ export const VARIABLES = [
       ["administracion", "Administración"],
       ["gastos_notariales", "Gastos notariales"],
       ["retencion", "Retención"],
+      ["exclusividad", "Exclusividad"],
       ["asesor", "Asesor"],
       ["fecha", "Fecha de hoy"],
     ],
@@ -194,6 +195,7 @@ export function datosContrato(p: Publicacion): Record<string, string> {
     administracion: si(i.administracion, pesos(i.administracion ?? 0)),
     gastos_notariales: pesos(Math.round(p.precio * gastos.notaria)),
     retencion: pesos(Math.round(p.precio * gastos.retencion)),
+    exclusividad: i.exclusiva ? "con exclusividad" : "sin exclusividad",
     asesor: asesor ? nombreCompleto(asesor) : "Sin asignar",
     fecha: new Date().toLocaleDateString("es-CO", { dateStyle: "long" }),
   }

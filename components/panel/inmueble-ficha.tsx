@@ -343,6 +343,7 @@ function Ficha({ i }: { i: Inmueble }) {
                   ...(i.etiqueta
                     ? [["Etiqueta", i.etiqueta] as [string, string]]
                     : []),
+                  ["Exclusividad", i.exclusiva ? "Sí" : "No"],
                   ["Visitas en la web", i.visitas],
                   [
                     "Portales",
@@ -464,7 +465,6 @@ function Detalles({ i }: { i: Inmueble }) {
       ["Baños", i.banos],
       ["Garajes", i.garajes],
       ["Estrato", i.estrato],
-      ["Estado", i.estado],
       ["Año de construcción", i.anio],
       ["Piso", i.piso],
       ["Administración", i.administracion && pesos(i.administracion)],

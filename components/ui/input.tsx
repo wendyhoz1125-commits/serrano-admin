@@ -216,7 +216,7 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
     <label
       data-slot="label"
-      className={cn("font-semibold whitespace-nowrap text-foreground", className)}
+      className={cn("text-sm leading-snug font-medium whitespace-nowrap text-foreground", className)}
       {...props}
     />
   )
@@ -229,7 +229,7 @@ function Field({
   return (
     <div
       data-slot="field"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("flex flex-col gap-1", className)}
       {...props}
     />
   )

@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox"
+import { useErrorCampo } from "@/components/panel/errores"
 import { Field, Input, Label, PhoneInput } from "@/components/ui/input"
 
 /** Etiqueta con «(opcional)» en menor peso cuando el texto termina así. */
@@ -81,21 +82,26 @@ export function Campo({
 
 /** Casilla con texto a un lado y explicación opcional. */
 export function Casilla({
+  id,
   label,
   ayuda,
   checked,
   onChange,
   disabled,
 }: {
+  /** Solo hace falta si la casilla puede tener error. */
+  id?: string
   label: string
   ayuda?: string
   checked: boolean
   onChange: (marcada: boolean) => void
   disabled?: boolean
 }) {
-  return (
+  const error = useErrorCampo(id)
+  const casilla = (
     <label className="flex min-h-7 cursor-pointer items-center gap-3 text-sm has-disabled:cursor-not-allowed">
       <Checkbox
+        {...error.control}
         checked={checked}
         disabled={disabled}
         onCheckedChange={(v) => onChange(v === true)}
@@ -105,5 +111,12 @@ export function Casilla({
         {ayuda && <span className="text-muted-foreground">{ayuda}</span>}
       </span>
     </label>
+  )
+  if (!id) return casilla
+  return (
+    <div {...error.caja}>
+      {casilla}
+      {error.texto}
+    </div>
   )
 }

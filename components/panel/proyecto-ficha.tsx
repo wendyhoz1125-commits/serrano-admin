@@ -304,13 +304,22 @@ export function ProyectoFicha() {
                 ["Leasing habitacional", p.leasing ? "Sí" : "No"],
                 ["Subsidios de vivienda", p.subsidios ? "Sí" : "No"],
                 ["Ahorro programado (AFC)", p.ahorro ? "Sí" : "No"],
+                ["Exclusividad", p.exclusiva ? "Sí" : "No"],
               ],
             },
             {
-              titulo: "Representante legal",
+              titulo: "Constructora",
               filas: [
-                ["Nombre", `${p.contacto.nombre} ${p.contacto.apellido}`],
-                ["Teléfono", p.contacto.telefono],
+                ["Nombre", p.constructora],
+                ...(p.contacto.apellido
+                  ? [
+                      [
+                        "Representante legal",
+                        `${p.contacto.nombre} ${p.contacto.apellido}`,
+                      ],
+                    ]
+                  : []),
+                ["Teléfono", p.contacto.telefono || "—"],
                 ["Correo", p.contacto.correo || "—"],
               ],
             },

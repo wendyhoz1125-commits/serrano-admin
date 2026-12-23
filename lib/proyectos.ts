@@ -86,6 +86,8 @@ export type Proyecto = {
   subsidios: boolean
   ahorro: boolean
   contacto: Persona
+  /** El contrato es con exclusividad. */
+  exclusiva?: boolean
   observaciones?: string
   documentos: string[]
   /** La del contrato: no cambia aunque cambie la configuración. */

@@ -150,7 +150,11 @@ Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme 
 ### Inmuebles, proyectos y publicaciones
 
 - Solo hay venta: no hay arriendos.
-- Solo publica el dueño, sin poder. En proyectos firma el representante legal de la constructora.
+- Solo publica el dueño, sin poder. En proyectos, el dueño es la constructora y firma su representante legal.
+- Crear un inmueble o proyecto son 4 pasos. No se piden propietarios ni datos de contacto: en un inmueble se elige la cuenta del propietario y en un proyecto se toma la de la constructora.
+- Al crear se elige con o sin exclusividad. Se puede cambiar hasta que se firme el contrato; no cambia la comisión ni el plazo.
+- Si falta un campo o está mal, se marca en rojo con su mensaje debajo y la pantalla va al primero.
+- Notaría, impuesto, registro y retención no se piden al crear: se suman al cierre como «Gastos agregados».
 - Un inmueble o proyecto creado por el equipo queda en Borrador hasta tener los documentos y la firma. Al firmar se publica solo.
 - Las fotos son opcionales: hasta 20, en JPG o PNG de máximo 10 MB. La sesión con fotógrafo es gratis y se ofrece en las ciudades marcadas en Configuración → Zonas.
 - La dirección exacta solo la ve el equipo; en el sitio se muestra la zona.
@@ -273,12 +277,18 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | Las notas internas no cuentan como gestiones |
 | 22 dic. 2026 | En el sitio, solo Inicio permite ordenar u ocultar secciones |
 | 22 dic. 2026 | Director, Captador y Fotógrafo conservan sus permisos iniciales |
+| 22 dic. 2026 | Los gastos de escritura y la retención no se piden al crear: se suman al finalizar la compra como «Gastos agregados» |
+| 22 dic. 2026 | Al crear o editar no se piden ni se muestran datos de contacto: salen de la cuenta |
+| 22 dic. 2026 | La exclusividad se elige al crear el inmueble o proyecto, y se puede cambiar al firmar |
+| 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
+| 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
 
 ## Por confirmar
 
 | Tema | Quién | Mientras tanto |
 | --- | --- | --- |
 | Porcentajes de notaría, impuesto y registro | Abogado | Valores de ejemplo |
+| Cómo se sabe que un inmueble tiene varios dueños, ahora que no se preguntan al crearlo | Serrano | Solo firma el dueño de la cuenta |
 | Qué pasa con el 10 % si alguien desiste con la promesa firmada | Serrano y el abogado | El equipo revisa cada caso |
 | Textos del contrato y la promesa | Abogado | Textos de ejemplo |
 

@@ -193,24 +193,38 @@ function LiquidacionCostos({ o }: { o: Oferta }) {
           ...(c.credito
             ? ([["Lo gira el banco", `− ${pesos(c.credito)}`]] as const)
             : []),
+        ]}
+      />
+      <h4 className="font-semibold">Gastos agregados</h4>
+      <Filas
+        filas={[
           [`Notaría (${pct(c.gastos.notaria)})`, pesos(c.notaria)],
           [
             `Impuesto y registro (${pct(c.gastos.impuesto + c.gastos.registro)})`,
             pesos(c.impuesto),
           ],
-          ["Total antes de la firma", pesos(c.propio)],
         ]}
       />
+      <Filas filas={[["Total antes de la firma", pesos(c.propio)]]} />
       <h3 className="text-[19px]">Se le descuenta al vendedor</h3>
       <Filas
         filas={[
           [`Comisión de Serrano (${pct(c.tasa)})`, pesos(c.comision)],
           [`IVA de la comisión (${pct(c.tasaIva)})`, pesos(c.iva)],
+        ]}
+      />
+      <h4 className="font-semibold">Gastos agregados</h4>
+      <Filas
+        filas={[
           [`Notaría (${pct(c.gastos.notaria)})`, pesos(c.notaria)],
           [
             `Retención en la fuente (${pct(c.gastos.retencion)})`,
             pesos(c.retencion),
           ],
+        ]}
+      />
+      <Filas
+        filas={[
           ["Pago de la hipoteca", c.hipoteca ? pesos(c.hipoteca) : "No aplica"],
           ["Recibe el vendedor", pesos(c.giro)],
         ]}

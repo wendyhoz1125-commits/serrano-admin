@@ -468,6 +468,11 @@
     animation: none !important;
     transition-property:
       color, background-color, border-color, box-shadow !important;
+  }
+  /* Sin movimiento, pero no a las listas desplegables y menús: base-ui las coloca con un translate en línea. */
+  *:not([style*="translate("]),
+  *:not([style*="translate("])::before,
+  *:not([style*="translate("])::after {
     transform: none !important;
   }
 }

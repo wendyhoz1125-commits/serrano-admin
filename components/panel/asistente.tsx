@@ -14,6 +14,12 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 
 import { Casilla, Etiqueta, MensajeError } from "@/components/panel/campo"
+import {
+  AvisoErrores,
+  ErroresDeCampos,
+  useErrorCampo,
+  type ErroresCampos,
+} from "@/components/panel/errores"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
 import { Volver } from "@/components/panel/volver"
@@ -26,14 +32,7 @@ import { leerFotoInmueble } from "@/lib/foto"
 import { MAX_FOTOS, pesos, type Foto } from "@/lib/inmuebles"
 import { cn } from "@/lib/utils"
 
-export const TIPOS_DOCUMENTO = [
-  "Cédula de ciudadanía",
-  "Cédula de extranjería",
-  "Pasaporte",
-  "NIT",
-]
-
-export const rejilla = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+export const rejilla = "grid gap-x-4 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3"
 
 export function Asistente({
   titulo,
@@ -41,6 +40,7 @@ export function Asistente({
   pasos,
   paso,
   error,
+  errores,
   accion,
   editando,
   onPaso,
@@ -52,7 +52,10 @@ export function Asistente({
   volver: string
   pasos: string[]
   paso: number
+  /** Lo que falló al guardar. */
   error: string
+  /** Campos por corregir del paso. */
+  errores: ErroresCampos
   /** Texto del botón del último paso. */
   accion: string
   /** Al editar se salta a cualquier paso y se guarda desde cualquiera. */
@@ -70,152 +73,152 @@ export function Asistente({
   const ultimo = paso === pasos.length - 1
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault()
-        onContinuar()
-      }}
-      className="flex flex-col gap-5"
-    >
-      <Volver href={volver} />
-      <PageHead
-        title={titulo}
-        subtitle={`Paso ${paso + 1} de ${pasos.length}`}
-      />
+    <ErroresDeCampos value={errores}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          onContinuar()
+        }}
+        className="flex flex-col gap-5"
+      >
+        <Volver href={volver} />
+        <PageHead
+          title={titulo}
+          subtitle={`Paso ${paso + 1} de ${pasos.length}`}
+        />
 
-      <Card className="px-7 pt-[22px] pb-[18px]">
-        <ol aria-label="Pasos" className="flex">
-          {pasos.map((p, k) => {
-            const hecho = k < paso
-            const actual = k === paso
-            return (
-              <li
-                key={p}
-                aria-current={actual ? "step" : undefined}
-                className={cn(
-                  "relative flex flex-1 flex-col items-center text-center text-muted-foreground",
-                  hecho && "text-success",
-                  actual && "text-primary",
-                  k < pasos.length - 1 &&
-                    "after:absolute after:top-[18px] after:right-[calc(-50%+24px)] after:left-[calc(50%+24px)] after:h-[3px] after:rounded-sm after:bg-border",
-                  hecho && "after:bg-success"
-                )}
-              >
-                <button
-                  type="button"
-                  disabled={!editando && k > paso}
-                  onClick={() => onPaso(k)}
-                  className="flex cursor-pointer flex-col items-center gap-1.5 disabled:cursor-default"
-                >
-                  <span
-                    className={cn(
-                      "relative z-10 flex size-[38px] items-center justify-center rounded-full border-[2.5px] border-border bg-background font-bold text-secondary",
-                      hecho && "border-success bg-success text-background",
-                      actual &&
-                        "border-primary bg-primary text-primary-foreground shadow-[0_0_0_6px_rgb(26_28_30/0.12)]"
-                    )}
-                  >
-                    {hecho ? (
-                      <Check aria-hidden className="size-4" strokeWidth={3} />
-                    ) : (
-                      k + 1
-                    )}
-                  </span>
-                  <b
-                    className={cn(
-                      "text-[14px] font-medium max-md:sr-only",
-                      actual && "font-semibold"
-                    )}
-                  >
-                    {p}
-                  </b>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      </Card>
-
-      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Card className="min-w-0 gap-[22px] p-6">
-          {children}
-
-          <MensajeError id="paso-error">{error}</MensajeError>
-
-          <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-              <Link
-                href={volver}
-                className={buttonVariants({ variant: "ghost" })}
-              >
-                Cancelar
-              </Link>
-              {paso > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => onPaso(paso - 1)}
-                >
-                  ← Atrás
-                </Button>
-              )}
-            </div>
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-              {editando && !ultimo && (
-                <Button type="button" variant="outline" onClick={editando}>
-                  Guardar cambios
-                </Button>
-              )}
-              <Button type="submit">{ultimo ? accion : "Continuar"}</Button>
-            </div>
-          </div>
-        </Card>
-
-        <aside className="flex flex-col gap-5 xl:sticky xl:top-20">
-          {lateral}
-          <Card className="gap-3 p-6">
-            <h3 className="text-[19px]">
-              {editando ? "Secciones" : "Lo que llevas"}
-            </h3>
-            <ul className="flex flex-col">
-              {pasos.map((p, k) => (
+        <Card className="px-5 py-3">
+          <ol aria-label="Pasos" className="flex items-center gap-3">
+            {pasos.map((p, k) => {
+              const hecho = k < paso
+              const actual = k === paso
+              return (
                 <li
                   key={p}
-                  className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
-                >
-                  {editando ? (
-                    <button
-                      type="button"
-                      onClick={() => onPaso(k)}
-                      className="cursor-pointer text-left underline underline-offset-4"
-                    >
-                      {p}
-                    </button>
-                  ) : (
-                    p
+                  aria-current={actual ? "step" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 text-sm text-muted-foreground",
+                    hecho && "text-success",
+                    actual && "font-medium text-foreground",
+                    k < pasos.length - 1 &&
+                      "flex-1 after:h-px after:min-w-3 after:flex-1 after:bg-border",
+                    hecho && "after:bg-success"
                   )}
-                  <span
-                    className={cn(
-                      "text-sm text-muted-foreground",
-                      !editando && k < paso && "text-success"
-                    )}
+                >
+                  <button
+                    type="button"
+                    disabled={!editando && k > paso}
+                    onClick={() => onPaso(k)}
+                    className="flex cursor-pointer items-center gap-2 disabled:cursor-default"
                   >
-                    {k === paso
-                      ? "En curso"
-                      : editando
-                        ? ""
-                        : k < paso
-                          ? "✓ Listo"
-                          : "Pendiente"}
-                  </span>
+                    <span
+                      className={cn(
+                        "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ring-1 ring-input",
+                        hecho && "bg-success text-background ring-success",
+                        actual &&
+                          "bg-primary text-primary-foreground ring-primary"
+                      )}
+                    >
+                      {hecho ? (
+                        <Check
+                          aria-hidden
+                          className="size-3.5"
+                          strokeWidth={2.5}
+                        />
+                      ) : (
+                        k + 1
+                      )}
+                    </span>
+                    <span className={cn(!actual && "max-md:sr-only")}>{p}</span>
+                  </button>
                 </li>
-              ))}
-            </ul>
+              )
+            })}
+          </ol>
+        </Card>
+
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <Card className="min-w-0 gap-5 p-5 sm:p-6">
+            {children}
+
+            <AvisoErrores errores={errores} />
+            <MensajeError id="paso-error">{error}</MensajeError>
+
+            <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+                <Link
+                  href={volver}
+                  className={buttonVariants({ variant: "ghost" })}
+                >
+                  Cancelar
+                </Link>
+                {paso > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onPaso(paso - 1)}
+                  >
+                    ← Atrás
+                  </Button>
+                )}
+              </div>
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+                {editando && !ultimo && (
+                  <Button type="button" variant="outline" onClick={editando}>
+                    Guardar cambios
+                  </Button>
+                )}
+                <Button type="submit">{ultimo ? accion : "Continuar"}</Button>
+              </div>
+            </div>
           </Card>
-        </aside>
-      </div>
-    </form>
+
+          <aside className="flex flex-col gap-4 xl:sticky xl:top-20">
+            {lateral}
+            <Card className="gap-3 p-4">
+              <h3 className="text-lg">
+                {editando ? "Secciones" : "Lo que llevas"}
+              </h3>
+              <ul className="flex flex-col">
+                {pasos.map((p, k) => (
+                  <li
+                    key={p}
+                    className="flex items-center justify-between gap-3 border-t border-border py-2 first:border-t-0"
+                  >
+                    {editando ? (
+                      <button
+                        type="button"
+                        onClick={() => onPaso(k)}
+                        className="cursor-pointer text-left underline underline-offset-4"
+                      >
+                        {p}
+                      </button>
+                    ) : (
+                      p
+                    )}
+                    <span
+                      className={cn(
+                        "text-sm text-muted-foreground",
+                        !editando && k < paso && "text-success"
+                      )}
+                    >
+                      {k === paso
+                        ? "En curso"
+                        : editando
+                          ? ""
+                          : k < paso
+                            ? "✓ Listo"
+                            : "Pendiente"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </aside>
+        </div>
+      </form>
+    </ErroresDeCampos>
   )
 }
 
@@ -230,11 +233,9 @@ export function Nota({
   return (
     <div
       role="note"
-      className="flex items-start gap-3.5 rounded-xl border-l-[6px] border-primary bg-accent px-[18px] py-4"
+      className="flex items-start gap-3 rounded-lg border-l-4 border-primary bg-accent px-4 py-3"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <ShieldCheck aria-hidden className="size-5" />
-      </span>
+      <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div className="flex flex-col gap-0.5 text-sm">
         <b>{titulo}</b>
         <span>{children}</span>
@@ -255,11 +256,11 @@ export function VistaPrevia({
   insignia: string
 }) {
   return (
-    <Card className="gap-3 p-6">
+    <Card className="gap-3 p-4">
       <div className="flex items-center gap-4">
-        <FotoInmueble foto={foto} className="size-[84px] shrink-0 rounded-xl" />
+        <FotoInmueble foto={foto} className="size-16 shrink-0 rounded-xl" />
         <div className="min-w-0">
-          <h3 className="text-[19px]">{titulo}</h3>
+          <h3 className="text-lg">{titulo}</h3>
           <span className="text-muted-foreground">{detalle}</span>
         </div>
       </div>
@@ -281,34 +282,13 @@ export function Bloque({
   children: React.ReactNode
 }) {
   return (
-    <section className="flex flex-col gap-[22px] border-t border-border pt-[22px] first:border-t-0 first:pt-0">
+    <section className="flex flex-col gap-4 border-t border-border pt-5 first:border-t-0 first:pt-0">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">{titulo}</h2>
+        <h2 className="text-2xl leading-tight">{titulo}</h2>
         {nota && <p className="text-muted-foreground">{nota}</p>}
       </div>
       {children}
     </section>
-  )
-}
-
-/** Valor que se calcula solo. */
-export function Calculado({
-  label,
-  valor,
-  ayuda,
-}: {
-  label: string
-  valor: string
-  ayuda: string
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
-      <output className="flex h-9 items-center rounded-lg border border-border bg-muted px-3 font-semibold">
-        {valor}
-      </output>
-      <span className="text-sm text-muted-foreground">{ayuda}</span>
-    </div>
   )
 }
 
@@ -326,8 +306,9 @@ export function Texto({
   onChange: (v: string) => void
   ayuda?: string
 } & Omit<React.ComponentProps<"input">, "onChange" | "value">) {
+  const error = useErrorCampo(id)
   return (
-    <Field>
+    <Field {...error.caja}>
       <Label htmlFor={id}>
         <Etiqueta texto={label} />
       </Label>
@@ -335,9 +316,11 @@ export function Texto({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        {...error.control}
         {...props}
       />
       {ayuda && <span className="text-sm text-muted-foreground">{ayuda}</span>}
+      {error.texto}
     </Field>
   )
 }
@@ -381,16 +364,23 @@ export function Lista({
   opciones: readonly (string | number)[]
   onChange: (v: string) => void
 }) {
+  const error = useErrorCampo(id)
   return (
-    <Field>
+    <Field {...error.caja}>
       <Label htmlFor={id}>
         <Etiqueta texto={label} />
       </Label>
-      <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <Select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        {...error.control}
+      >
         {opciones.map((o) => (
           <option key={o}>{o}</option>
         ))}
       </Select>
+      {error.texto}
     </Field>
   )
 }
@@ -407,12 +397,12 @@ export function Segmentado<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
+    <div className="flex flex-col gap-1">
+      <span className="text-sm leading-snug font-medium">{label}</span>
       <div
         role="radiogroup"
         aria-label={label}
-        className="inline-flex max-w-full flex-wrap self-start rounded-[10px] border border-border bg-background p-1"
+        className="inline-flex min-h-8 max-w-full flex-wrap self-start rounded-lg border border-border bg-background p-0.5"
       >
         {opciones.map((o) => (
           <button
@@ -422,7 +412,7 @@ export function Segmentado<T extends string>({
             aria-checked={value === o}
             onClick={() => onChange(o)}
             className={cn(
-              "cursor-pointer rounded-[7px] px-[18px] py-1.5 text-sm font-semibold text-muted-foreground hover:bg-accent hover:text-primary",
+              "cursor-pointer rounded-md px-3.5 py-1 text-sm leading-snug font-medium text-muted-foreground hover:bg-accent hover:text-primary",
               value === o &&
                 "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
             )}
@@ -435,28 +425,62 @@ export function Segmentado<T extends string>({
   )
 }
 
+/** Con o sin exclusividad. El dueño puede cambiarla al firmar. */
+export function Exclusividad({
+  value,
+  onChange,
+}: {
+  value: "Sí" | "No"
+  onChange: (v: "Sí" | "No") => void
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Segmentado
+        label="Contrato con Serrano"
+        value={value === "Sí" ? "Con exclusividad" : "Sin exclusividad"}
+        opciones={["Sin exclusividad", "Con exclusividad"]}
+        onChange={(v) => onChange(v === "Con exclusividad" ? "Sí" : "No")}
+      />
+      <span className="text-sm text-muted-foreground">
+        {value === "Sí"
+          ? "Sale destacado y no se puede vender por fuera."
+          : "También se puede vender por otros medios."}{" "}
+        La comisión y el plazo son iguales. Se puede cambiar al firmar.
+      </span>
+    </div>
+  )
+}
+
 export function Contador({
+  id,
   label,
   value,
   onChange,
   min = 0,
   max = 20,
 }: {
+  /** Solo hace falta si el campo puede tener error. */
+  id?: string
   label: string
   value: number
   onChange: (n: number) => void
   min?: number
   max?: number
 }) {
+  const error = useErrorCampo(id)
   const boton =
-    "flex h-full w-10 cursor-pointer items-center justify-center bg-muted hover:bg-accent"
+    "flex h-full w-9 cursor-pointer items-center justify-center bg-muted hover:bg-accent"
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
+    <div className="flex flex-col gap-1" {...error.caja}>
+      <span className="text-sm leading-snug font-medium">{label}</span>
       <div
         role="group"
         aria-label={label}
-        className="flex h-9 items-center overflow-hidden rounded-lg border border-input bg-background"
+        aria-describedby={error.control["aria-describedby"]}
+        className={cn(
+          "flex h-8 items-center overflow-hidden rounded-lg border border-input bg-background",
+          error.texto && "border-destructive"
+        )}
       >
         <button
           type="button"
@@ -466,7 +490,7 @@ export function Contador({
         >
           <Minus aria-hidden className="size-4" />
         </button>
-        <b aria-live="polite" className="flex-1 text-center">
+        <b aria-live="polite" className="flex-1 text-center font-medium">
           {value}
         </b>
         <button
@@ -478,6 +502,7 @@ export function Contador({
           <Plus aria-hidden className="size-4" />
         </button>
       </div>
+      {error.texto}
     </div>
   )
 }
@@ -494,11 +519,11 @@ export function Casillas({
   onChange: (v: string[]) => void
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-semibold">
+    <fieldset className="flex flex-col">
+      <legend className="mb-2 text-sm font-medium">
         <Etiqueta texto={titulo} />
       </legend>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
         {opciones.map((o) => (
           <Casilla
             key={o}
@@ -527,18 +552,21 @@ export function Parrafo({
   onChange: (v: string) => void
   ayuda?: string
 }) {
+  const error = useErrorCampo(id)
   return (
-    <Field>
+    <Field {...error.caja}>
       <Label htmlFor={id}>
         <Etiqueta texto={label} />
       </Label>
       <Textarea
         id={id}
-        rows={4}
+        rows={3}
+        {...error.control}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
       {ayuda && <span className="text-sm text-muted-foreground">{ayuda}</span>}
+      {error.texto}
     </Field>
   )
 }
@@ -561,11 +589,11 @@ export function Documentos({
         return (
           <li
             key={nombre}
-            className="flex flex-wrap items-center gap-4 border-t border-border py-4 first:border-t-0"
+            className="flex flex-wrap items-center gap-4 border-t border-border py-2.5 first:border-t-0"
           >
             <span
               className={cn(
-                "flex size-11 shrink-0 items-center justify-center rounded-full bg-accent",
+                "flex size-9 shrink-0 items-center justify-center rounded-full bg-accent",
                 subido && "bg-success text-background"
               )}
             >
@@ -670,15 +698,17 @@ export function SubirFotos({
           e.preventDefault()
           subir(Array.from(e.dataTransfer.files))
         }}
-        className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-input bg-muted/40 px-4 py-8 text-center"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-input bg-muted/40 px-4 py-3.5"
       >
-        <span className="flex size-12 items-center justify-center rounded-full bg-accent">
-          <Upload aria-hidden />
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent">
+          <Upload aria-hidden className="size-4" />
         </span>
-        <b>Arrastra las fotos aquí</b>
-        <span className="text-sm text-muted-foreground">
-          JPG o PNG, hasta 10 MB cada una.
-        </span>
+        <div className="flex min-w-0 flex-1 basis-56 flex-col">
+          <b>Arrastra las fotos aquí</b>
+          <span className="text-sm text-muted-foreground">
+            JPG o PNG, hasta 10 MB cada una.
+          </span>
+        </div>
         <label
           className={buttonVariants({
             variant: "outline",
@@ -719,22 +749,22 @@ export function Resumen({
   datos: [string, string][]
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border px-5 py-[18px]">
+    <div className="flex flex-col gap-2.5 rounded-xl border border-border px-4 py-3.5">
       <div className="flex items-center justify-between gap-3">
-        <b className="text-lg">{titulo}</b>
+        <h3 className="text-lg font-semibold">{titulo}</h3>
         <button
           type="button"
           onClick={() => onEditar(paso)}
-          className="cursor-pointer font-semibold underline underline-offset-4"
+          className="cursor-pointer text-sm font-medium underline underline-offset-4"
         >
           Editar
         </button>
       </div>
-      <dl className="grid gap-x-5 gap-y-3 text-sm sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm sm:grid-cols-3">
         {datos.map(([k, v]) => (
           <div key={k}>
             <dt className="text-muted-foreground">{k}</dt>
-            <dd className="font-semibold">{v || "—"}</dd>
+            <dd className="font-medium break-words">{v || "—"}</dd>
           </div>
         ))}
       </dl>

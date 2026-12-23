@@ -27,12 +27,6 @@ export const EN_EL_SITIO = ["Borrador", "Publicado", "Oculto"] as const
 export type EnElSitio = (typeof EN_EL_SITIO)[number]
 
 export const ETIQUETAS = ["En trámite", "Reservado"]
-export const ESTADOS_FISICOS = [
-  "Usado",
-  "Nuevo",
-  "Sobre planos",
-  "En construcción",
-]
 export const CARACTERISTICAS = [
   "Piscina",
   "Gimnasio",
@@ -104,7 +98,6 @@ export type Inmueble = {
   banos?: number
   garajes?: number
   estrato: number
-  estado: string
   anio?: number
   piso?: number
   caracteristicas: string[]
@@ -166,6 +159,8 @@ export type Inmueble = {
   documentos?: string[]
   /** La del contrato: no cambia aunque cambie la configuración. */
   comision?: number
+  /** El contrato es con exclusividad. */
+  exclusiva?: boolean
   /** Lo que escribió el cliente al publicar. */
   observaciones?: string
 }
@@ -194,7 +189,6 @@ const iniciales: Inmueble[] = [
     banos: 4,
     garajes: 2,
     estrato: 6,
-    estado: "Usado",
     anio: 2017,
     caracteristicas: [
       "Piscina",
@@ -251,7 +245,6 @@ const iniciales: Inmueble[] = [
     banos: 2,
     garajes: 1,
     estrato: 5,
-    estado: "Usado",
     piso: 8,
     caracteristicas: ["Ascensor", "Portería 24 h", "Balcón", "Cocina integral"],
     punto: { x: 40, y: 44 },
@@ -283,7 +276,6 @@ const iniciales: Inmueble[] = [
     banos: 5,
     garajes: 4,
     estrato: 6,
-    estado: "Usado",
     anio: 2020,
     caracteristicas: ["Piscina", "Zona BBQ", "Portería 24 h", "Estudio"],
     punto: { x: 66, y: 60 },
@@ -310,7 +302,6 @@ const iniciales: Inmueble[] = [
     precioVenta: 310_000_000,
     areaTotal: 600,
     estrato: 4,
-    estado: "Nuevo",
     caracteristicas: [],
     punto: { x: 30, y: 70 },
     descripcion: "Lote plano con vía de acceso, listo para construir.",
@@ -338,7 +329,6 @@ const iniciales: Inmueble[] = [
     banos: 2,
     garajes: 1,
     estrato: 5,
-    estado: "Usado",
     piso: 5,
     caracteristicas: ["Ascensor", "Portería 24 h", "Aire acondicionado"],
     punto: { x: 58, y: 38 },
@@ -368,7 +358,6 @@ const iniciales: Inmueble[] = [
     banos: 3,
     garajes: 2,
     estrato: 4,
-    estado: "Usado",
     anio: 2012,
     caracteristicas: ["Balcón", "Estudio"],
     punto: { x: 46, y: 62 },
@@ -392,7 +381,6 @@ const iniciales: Inmueble[] = [
     direccion: "Calle 30 #22-15",
     precioVenta: 890_000_000,
     estrato: 5,
-    estado: "Usado",
     caracteristicas: ["Portería 24 h", "Balcón"],
     propietario: "Gloria Ortega",
     asesor: "dr",
@@ -421,7 +409,6 @@ const iniciales: Inmueble[] = [
     direccion: "Carrera 24 #35-08",
     precioVenta: 620_000_000,
     estrato: 5,
-    estado: "Usado",
     caracteristicas: ["Portería 24 h", "Balcón"],
     propietario: "Camila Rodríguez",
     asesor: "dr",
@@ -450,7 +437,6 @@ const iniciales: Inmueble[] = [
     direccion: "Calle 29 #25-60",
     precioVenta: 390_000_000,
     estrato: 5,
-    estado: "Usado",
     caracteristicas: ["Portería 24 h", "Balcón"],
     propietario: "Jorge Pardo",
     asesor: "dr",
@@ -480,7 +466,6 @@ const iniciales: Inmueble[] = [
     direccion: "Condominio Ruitoque Alto, torre 2",
     precioVenta: 480_000_000,
     estrato: 5,
-    estado: "Usado",
     caracteristicas: ["Portería 24 h", "Balcón"],
     propietario: "Marta Gómez",
     asesor: "dr",
