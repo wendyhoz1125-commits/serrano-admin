@@ -232,9 +232,9 @@ function Bloque({
   children: React.ReactNode
 }) {
   return (
-    <Card className="min-w-0 gap-4 p-6">
+    <Card className="min-w-0 gap-4 p-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[22px]">{titulo}</h2>
+        <h2 className="text-xl">{titulo}</h2>
         {texto && <p className="text-muted-foreground">{texto}</p>}
       </div>
       {children}

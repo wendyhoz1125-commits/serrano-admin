@@ -107,10 +107,8 @@ function Siguiente({ p }: { p: Publicacion }) {
     ],
   ]
   return (
-    <Card className="gap-4 p-5">
-      <h2 className="text-[22px]">
-        {publicado ? "Cómo se publicó" : "Qué sigue"}
-      </h2>
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">{publicado ? "Cómo se publicó" : "Qué sigue"}</h2>
       <ol className="flex flex-col gap-3.5">
         {pasos.map(([paso, detalle, hecho], n) => (
           <li key={paso} className="flex gap-3">
@@ -301,8 +299,8 @@ function Detalle({ p }: { p: Publicacion }) {
 
         <aside className="flex min-w-0 flex-col gap-5">
           {p.excepcion && (
-            <Card className="gap-4 p-5">
-              <h2 className="text-[22px]">Qué hacer</h2>
+            <Card className="gap-3 p-5">
+              <h2 className="text-xl">Qué hacer</h2>
               {permitido ? (
                 <ResolverExcepcion p={p} quien={quien} onListo={setAviso} />
               ) : (
@@ -323,8 +321,8 @@ function Detalle({ p }: { p: Publicacion }) {
               Modo de prueba: {etiqueta}
             </Button>
           ))}
-          <Card className="gap-4 p-5">
-            <h2 className="text-[22px]">Equipo</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Equipo</h2>
             <Field>
               <Label htmlFor="asesor">Asesor responsable</Label>
               <Select

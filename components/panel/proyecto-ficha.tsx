@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { Filas } from "@/components/panel/formulario"
 import { EmptyState } from "@/components/panel/empty-state"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { ReasignarProyecto } from "@/components/panel/proyecto-acciones"
@@ -142,8 +143,12 @@ export function ProyectoFicha() {
               className="h-[300px] w-full"
             />
           </Card>
-          <Card className="gap-4 p-6">
-            <h2 className="text-[22px]">Tipologías</h2>
+          <Card className="gap-2 p-5">
+            <h2 className="text-xl">Datos del proyecto</h2>
+            <Filas filas={datos as [string, string][]} />
+          </Card>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Tipologías</h2>
             <Table label={`Tipologías de ${p.nombre}`}>
               <TableHeader>
                 <TableRow>
@@ -172,8 +177,8 @@ export function ProyectoFicha() {
             </Table>
           </Card>
           {ventas.length > 0 && (
-            <Card className="gap-4 p-6">
-              <h2 className="text-[22px]">Unidades en venta</h2>
+            <Card className="gap-3 p-5">
+              <h2 className="text-xl">Unidades en venta</h2>
               <Table label={`Unidades de ${p.nombre} en proceso`}>
                 <TableHeader>
                   <TableRow>
@@ -239,8 +244,8 @@ export function ProyectoFicha() {
               </Table>
             </Card>
           )}
-          <Card className="gap-4 p-6">
-            <h2 className="text-[22px]">Zonas comunes</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Zonas comunes</h2>
             <ul className="flex flex-wrap gap-2">
               {p.zonas.map((z) => (
                 <li key={z}>
@@ -251,16 +256,16 @@ export function ProyectoFicha() {
               ))}
             </ul>
           </Card>
-          <Card className="gap-4 p-6">
-            <h2 className="text-[22px]">Descripción</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Descripción</h2>
             <p className="text-sm">{p.descripcion}</p>
           </Card>
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
           {p.porFirmar && (
-            <Card className="gap-3 p-6">
-              <h2 className="text-[22px]">Para publicarlo</h2>
+            <Card className="gap-3 p-5">
+              <h2 className="text-xl">Para publicarlo</h2>
               <p className="text-sm text-muted-foreground">
                 {faltan
                   ? `${faltan === 1 ? "Falta 1 documento" : `Faltan ${faltan} documentos`}. La IA los valida y después firma el representante legal.`
@@ -286,8 +291,8 @@ export function ProyectoFicha() {
               )}
             </Card>
           )}
-          <Card className="gap-2 p-6">
-            <h2 className="text-[22px]">Precio</h2>
+          <Card className="gap-2 p-5">
+            <h2 className="text-xl">Precio</h2>
             <p className="font-heading text-[28px] leading-tight font-semibold">
               Desde {pesos(desdePrecio(p))}
             </p>
@@ -324,45 +329,19 @@ export function ProyectoFicha() {
               ],
             },
           ].map(({ titulo, filas }) => (
-            <Card key={titulo} className="gap-2 p-6">
-              <h2 className="text-[22px]">{titulo}</h2>
-              <dl className="flex flex-col text-sm">
-                {filas.map(([dato, valor]) => (
-                  <div
-                    key={dato}
-                    className="flex flex-wrap justify-between gap-x-4 border-b border-border py-3 last:border-0"
-                  >
-                    <dt className="text-muted-foreground">{dato}</dt>
-                    <dd className="ml-auto text-right font-semibold">
-                      {valor}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+            <Card key={titulo} className="gap-2 p-5">
+              <h2 className="text-xl">{titulo}</h2>
+              <Filas filas={filas as [string, string][]} />
             </Card>
           ))}
-          <Card className="gap-2 p-6">
-            <h2 className="text-[22px]">Documentos recibidos</h2>
+          <Card className="gap-2 p-5">
+            <h2 className="text-xl">Documentos recibidos</h2>
             <p className="text-sm">
               {p.documentos.length ? p.documentos.join(" · ") : "Ninguno"}
             </p>
             {p.observaciones && (
               <p className="text-sm text-muted-foreground">{p.observaciones}</p>
             )}
-          </Card>
-          <Card className="gap-2 p-6">
-            <h2 className="text-[22px]">Datos del proyecto</h2>
-            <dl className="flex flex-col text-sm">
-              {datos.map(([dato, valor]) => (
-                <div
-                  key={dato}
-                  className="flex flex-wrap justify-between gap-x-4 border-b border-border py-3 last:border-0"
-                >
-                  <dt className="text-muted-foreground">{dato}</dt>
-                  <dd className="ml-auto text-right font-semibold">{valor}</dd>
-                </div>
-              ))}
-            </dl>
           </Card>
         </div>
       </div>

@@ -88,9 +88,9 @@ function Editor({ config, edita, onListo }: Pestana) {
   return (
     <>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card className="gap-4 p-5">
+        <Card className="gap-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[22px]">Qué debe validar</h2>
+            <h2 className="text-xl">Qué debe validar</h2>
             <span className="flex items-center gap-2">
               Versión {versiones.length} <Badge variant="success">En uso</Badge>
             </span>
@@ -164,13 +164,13 @@ function Editor({ config, edita, onListo }: Pestana) {
           )}
         </Card>
         <Card className="gap-3 p-5">
-          <h2 className="text-[22px]">Historial de versiones</h2>
+          <h2 className="text-xl">Historial de versiones</h2>
           <ul className="flex flex-col divide-y">
             {versiones
               .map((v, n) => (
                 <li
                   key={n}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 py-2"
                 >
                   <div className="min-w-0 flex-1 basis-48">
                     <b className="block">Versión {n + 1}</b>

@@ -17,7 +17,7 @@ import {
   type Pestana,
 } from "@/components/panel/configuracion-partes"
 import { EmptyState } from "@/components/panel/empty-state"
-import { Filas } from "@/components/panel/inmueble-cliente"
+import { Filas } from "@/components/panel/formulario"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -93,7 +93,7 @@ function Conexiones({ config, edita, onListo }: Pestana) {
           sin cargarlos uno por uno.
         </EmptyState>
       )}
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid gap-x-4 gap-y-3.5 sm:grid-cols-3">
         {cifras.map(([dato, valor]) => (
           <Card key={dato} className="gap-1 p-5">
             <dt className="text-sm text-muted-foreground">{dato}</dt>
@@ -490,8 +490,8 @@ function Anuncios({ config, onIr }: Pestana & { onIr: (v: Vista) => void }) {
 
   return (
     <>
-      <Card className="gap-4 p-5">
-        <h2 className="text-[22px]">Anuncios por portal</h2>
+      <Card className="gap-3 p-5">
+        <h2 className="text-xl">Anuncios por portal</h2>
         {activos.length === 0 && <p>Todavía no hay portales conectados.</p>}
         <ul className="flex flex-col gap-2.5">
           {activos.map(({ p, salen }) => (
@@ -511,7 +511,7 @@ function Anuncios({ config, onIr }: Pestana & { onIr: (v: Vista) => void }) {
           ))}
         </ul>
       </Card>
-      <h2 className="text-[22px]">Inmuebles que no se están enviando</h2>
+      <h2 className="text-xl">Inmuebles que no se están enviando</h2>
       {faltas.length === 0 ? (
         <Nota>Todos los inmuebles disponibles están saliendo.</Nota>
       ) : (

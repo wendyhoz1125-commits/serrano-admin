@@ -79,7 +79,7 @@ export function AgendaView() {
       />
       {aviso && <Alert variant="success">{aviso}</Alert>}
       {dias.length === 0 && (
-        <Card className="p-6">
+        <Card className="p-5">
           <p className="text-muted-foreground">
             No tienes visitas esta semana.
           </p>
@@ -87,14 +87,14 @@ export function AgendaView() {
       )}
       {dias.map((dia) => (
         <Card key={dia} className="gap-2 p-5">
-          <h2 className="text-[22px]">{nombreDia(dia)}</h2>
+          <h2 className="text-xl">{nombreDia(dia)}</h2>
           <ul className="divide-y">
             {lista
               .filter((v) => v.dia === dia)
               .map((v) => (
                 <li
                   key={v.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 py-2"
                 >
                   <div className="min-w-[220px] flex-1">
                     <b className="block">

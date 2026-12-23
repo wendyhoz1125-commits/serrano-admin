@@ -11,6 +11,7 @@ import {
   type Cambio,
   type Pestana,
 } from "@/components/panel/configuracion-partes"
+import { g3, Seccion } from "@/components/panel/formulario"
 import { Card } from "@/components/ui/card"
 import { Field, Input, Label } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -138,62 +139,65 @@ function Formulario({ config, edita, onListo }: Pestana) {
         Estos datos se muestran en el pie del sitio, en el centro de ayuda y al
         final de los correos que envía la plataforma.
       </Nota>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Card className="gap-4 p-5">
-          <h2 className="text-[22px]">Datos de la empresa</h2>
+      <Card className="gap-5 p-5">
+        <Seccion titulo="Datos de la empresa">
           <Field>
             <Label htmlFor="logo">Logo</Label>
-            <div className="flex w-fit rounded-lg border border-border bg-white p-4">
-              <Image
-                src={d.logo ?? "/brand/logo-serrano-inmobiliaria.png"}
-                alt="Logo actual"
-                width={157}
-                height={60}
-                unoptimized
-                className="h-12 w-auto"
-              />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex w-fit rounded-lg border border-border bg-white px-3 py-2">
+                <Image
+                  src={d.logo ?? "/brand/logo-serrano-inmobiliaria.png"}
+                  alt="Logo actual"
+                  width={157}
+                  height={60}
+                  unoptimized
+                  className="h-9 w-auto"
+                />
+              </div>
+              {edita && (
+                <Input
+                  id="logo"
+                  type="file"
+                  accept="image/png,image/svg+xml"
+                  aria-describedby="logo-ayuda"
+                  className="w-full max-w-xs"
+                  onChange={(e) => cambiarLogo(e.target.files?.[0])}
+                />
+              )}
+              <span id="logo-ayuda" className="text-sm text-muted-foreground">
+                PNG o SVG con fondo transparente.
+              </span>
             </div>
-            {edita && (
-              <Input
-                id="logo"
-                type="file"
-                accept="image/png,image/svg+xml"
-                aria-describedby="logo-ayuda"
-                onChange={(e) => cambiarLogo(e.target.files?.[0])}
-              />
-            )}
-            <span id="logo-ayuda" className="text-sm text-muted-foreground">
-              PNG o SVG con fondo transparente.
-            </span>
             <MensajeError id="logo-error">{errorLogo}</MensajeError>
           </Field>
-          {campo("nombre", "Nombre comercial")}
-          {campo("direccion", "Dirección")}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={g3}>
+            {campo("nombre", "Nombre comercial")}
+            {campo("direccion", "Dirección")}
             {campo("ciudad", "Ciudad")}
             {campo("departamento", "Departamento")}
             {campo("correo", "Correo")}
             {telefono("telefono", "Teléfono")}
           </div>
-        </Card>
-        <Card className="gap-4 p-5">
-          <h2 className="text-[22px]">Atención y redes</h2>
+        </Seccion>
+        <Seccion titulo="Atención y redes">
+          <div className={g3}>
+            {telefono("whatsapp", "WhatsApp (opcional)")}
+            {campo("instagram", "Instagram (opcional)", "Usuario o enlace")}
+            {campo("facebook", "Facebook (opcional)", "Usuario o enlace")}
+          </div>
           <Field>
             <Label htmlFor="horario">Horario de atención</Label>
             <Textarea
               id="horario"
-              rows={3}
+              rows={2}
               value={d.horario}
               aria-invalid={!!errores.horario}
               onChange={(e) => poner("horario", e.target.value)}
             />
             <MensajeError id="horario-error">{errores.horario}</MensajeError>
           </Field>
-          {telefono("whatsapp", "WhatsApp (opcional)")}
-          {campo("instagram", "Instagram (opcional)", "Usuario o enlace")}
-          {campo("facebook", "Facebook (opcional)", "Usuario o enlace")}
-        </Card>
-      </div>
+        </Seccion>
+      </Card>
     </FormularioConfig>
   )
 }

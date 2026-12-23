@@ -126,9 +126,9 @@ function Entrada({ usuario }: { usuario: Usuario }) {
       )}
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <Card className="gap-4 p-6">
+        <Card className="gap-3 p-5">
           <div>
-            <h2 className="text-[22px]">{fechaLarga(hoy)}</h2>
+            <h2 className="text-xl">{fechaLarga(hoy)}</h2>
             <p className="text-sm text-muted-foreground">
               {enTurno.length
                 ? `Tu turno: ${horario(enTurno)}`
@@ -188,8 +188,8 @@ function Entrada({ usuario }: { usuario: Usuario }) {
           )}
         </Card>
 
-        <Card className="gap-3.5 p-6">
-          <h2 className="text-[22px]">Tus últimos días</h2>
+        <Card className="gap-3 p-5">
+          <h2 className="text-xl">Tus últimos días</h2>
           {anteriores.length === 0 ? (
             <p className="text-muted-foreground">
               Todavía no tienes días registrados.

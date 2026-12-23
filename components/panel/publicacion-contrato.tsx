@@ -20,9 +20,9 @@ export function ContratoPublicacion({ p }: { p: Publicacion }) {
   const enviado = firmado || p.estado === "Contrato"
 
   return (
-    <Card className="gap-4 p-5">
+    <Card className="gap-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[22px]">Contrato</h2>
+        <h2 className="text-xl">Contrato</h2>
         <Badge variant={firmado ? "success" : "secondary"}>
           {firmado ? "Firmado" : enviado ? "Enviado" : "Pendiente"}
         </Badge>

@@ -5,7 +5,8 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
-import { DatosPropietario, Filas } from "@/components/panel/inmueble-cliente"
+import { Filas } from "@/components/panel/formulario"
+import { DatosPropietario } from "@/components/panel/inmueble-cliente"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { Publicacion } from "@/lib/casos"
@@ -23,7 +24,7 @@ function Grupo({
 }) {
   return (
     <section className="flex flex-col gap-2 border-t border-border pt-4">
-      <h3 className="text-[19px]">{titulo}</h3>
+      <h3 className="text-lg">{titulo}</h3>
       {children}
     </section>
   )
@@ -39,11 +40,11 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
     v === undefined ? [] : [[texto, String(v)]]
 
   return (
-    <Card className="gap-4 p-5">
-      <h2 className="text-[22px]">Lo que envió</h2>
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">Lo que envió</h2>
       <FotoInmueble
         foto={fotos[foto]}
-        className="aspect-[16/9] w-full rounded-lg object-cover"
+        className="aspect-[16/9] max-h-[320px] w-full rounded-lg object-cover"
       />
       <div className="grid grid-cols-5 gap-2">
         {fotos.map((f, k) => (

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { Filas } from "@/components/panel/formulario"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { Volver } from "@/components/panel/volver"
 import { Reasignar } from "@/components/panel/inmueble-dialogos"
@@ -59,27 +60,10 @@ function Seccion({
   children: React.ReactNode
 }) {
   return (
-    <Card className="gap-4 p-6">
-      <h2 className="text-[22px]">{titulo}</h2>
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">{titulo}</h2>
       {children}
     </Card>
-  )
-}
-
-/** Filas de «dato — valor» separadas por una línea. */
-function Datos({ filas }: { filas: [string, React.ReactNode][] }) {
-  return (
-    <dl className="flex flex-col">
-      {filas.map(([dato, valor]) => (
-        <div
-          key={dato}
-          className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border py-3 text-sm last:border-0"
-        >
-          <dt className="text-muted-foreground">{dato}</dt>
-          <dd className="ml-auto text-right font-semibold">{valor}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }
 
@@ -93,7 +77,7 @@ function Persona({
   accion?: React.ReactNode
 }) {
   return (
-    <li className="flex items-center justify-between gap-4 border-b border-border py-3 text-sm last:border-0">
+    <li className="flex items-center justify-between gap-4 border-b border-border py-2 text-sm last:border-0">
       <span className="flex flex-col">
         <span className="font-semibold">{nombre}</span>
         <span className="text-muted-foreground">{detalle}</span>
@@ -334,7 +318,7 @@ function Ficha({ i }: { i: Inmueble }) {
             </Seccion>
 
             <Seccion titulo="Publicación">
-              <Datos
+              <Filas
                 filas={[
                   [
                     "En el sitio",
@@ -481,17 +465,11 @@ function Detalles({ i }: { i: Inmueble }) {
       ["Canon que paga hoy", i.canonActual && pesos(i.canonActual)],
     ] as [string, string | number | undefined][]
   ).filter((f): f is [string, string | number] => f[1] !== undefined)
-  const mitad = Math.ceil(ficha.length / 2)
 
   return (
     <>
       <Seccion titulo="Ficha técnica">
-        <div className="grid gap-x-8 sm:grid-cols-2">
-          <Datos filas={ficha.slice(0, mitad)} />
-          <div className="max-sm:border-t max-sm:border-border">
-            <Datos filas={ficha.slice(mitad)} />
-          </div>
-        </div>
+        <Filas filas={ficha} />
       </Seccion>
 
       {i.caracteristicas.length > 0 && (

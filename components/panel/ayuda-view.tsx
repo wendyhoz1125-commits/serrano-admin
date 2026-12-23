@@ -105,7 +105,7 @@ export function Ayuda() {
             aria-labelledby="tema-ayuda"
             className="flex min-w-0 flex-1 flex-col gap-3.5"
           >
-            <h2 id="tema-ayuda" className="text-[22px]">
+            <h2 id="tema-ayuda" className="text-xl">
               {actual.nombre}
             </h2>
             <Preguntas key={actual.id} lista={actual.preguntas} />
@@ -113,7 +113,7 @@ export function Ayuda() {
         </div>
       ) : halladas.length ? (
         <section aria-label="Resultados" className="flex flex-col gap-3.5">
-          <h2 className="text-[22px] break-words">
+          <h2 className="text-xl break-words">
             {halladas.length}{" "}
             {halladas.length === 1 ? "respuesta" : "respuestas"} para «{buscado}
             »
@@ -196,7 +196,7 @@ function Contacto() {
     admin.numeroWhatsapp || (admin.whatsapp ? admin.movil : "")
   )
   return (
-    <Card className="flex-row flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5 md:p-6">
+    <Card className="flex-row flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5 md:p-5">
       <div className="flex flex-col gap-1">
         <h2 className="text-xl">¿No encontraste la respuesta?</h2>
         <p className="text-base text-muted-foreground">

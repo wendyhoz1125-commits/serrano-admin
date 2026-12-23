@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { Filas } from "@/components/panel/formulario"
 import { CampoMotivo } from "@/components/panel/campo-motivo"
 import {
   Asistente,
@@ -412,21 +413,13 @@ function Formulario({ existente }: { existente?: Inmueble }) {
           />
           <Card className="gap-3 p-4">
             <h3 className="text-lg">Publicación</h3>
-            <dl className="flex flex-col text-sm">
-              {[
+            <Filas
+              filas={[
                 ["Disponibilidad", previsto.disponibilidad],
                 ["Etiqueta", previsto.etiqueta ?? "Ninguna"],
                 ["Portales", previsto.aPortales ? "Sí" : "No"],
-              ].map(([dato, valor]) => (
-                <div
-                  key={dato}
-                  className="flex justify-between gap-4 border-b border-border py-2 last:border-0"
-                >
-                  <dt className="text-muted-foreground">{dato}</dt>
-                  <dd className="text-right font-semibold">{valor}</dd>
-                </div>
-              ))}
-            </dl>
+              ]}
+            />
             {faltan.length > 0 && (
               <p className="text-sm text-muted-foreground">
                 Para publicarse falta:{" "}
@@ -691,7 +684,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
               value={d.descripcionEn}
               onChange={poner("descripcionEn")}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
               <Texto
                 id="video"
                 label="Enlace del video (opcional)"
@@ -800,7 +793,7 @@ function Formulario({ existente }: { existente?: Inmueble }) {
           </Bloque>
           <Bloque titulo="Equipo">
             {permisos.asignar && (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
                 <Lista
                   id="asesor"
                   label="Persona que lleva la asesoría"

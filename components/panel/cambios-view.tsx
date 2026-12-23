@@ -152,12 +152,12 @@ function Detalle({ c }: { c: CambioPropietario }) {
         <div className="flex min-w-0 flex-col gap-5">
           {c.problema && c.estado !== "Aplicado" && (
             <Card className="gap-3 border-l-[6px] border-primary p-5">
-              <h2 className="text-[22px]">No pasó la validación</h2>
+              <h2 className="text-xl">No pasó la validación</h2>
               <p>{c.problema} El sitio sigue mostrando los datos de antes.</p>
             </Card>
           )}
-          <Card className="gap-4 p-5">
-            <h2 className="text-[22px]">Qué cambió</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Qué cambió</h2>
             <Table label="Datos que cambian">
               <TableHeader>
                 <TableRow>
@@ -192,10 +192,10 @@ function Detalle({ c }: { c: CambioPropietario }) {
           </Card>
           {!!c.historial?.length && (
             <Card className="gap-3 p-5">
-              <h2 className="text-[22px]">Qué se hizo</h2>
+              <h2 className="text-xl">Qué se hizo</h2>
               <ul className="flex flex-col divide-y">
                 {c.historial.map((h) => (
-                  <li key={h.fecha} className="py-3">
+                  <li key={h.fecha} className="py-2">
                     <b className="block">{h.texto}</b>
                     <span className="text-muted-foreground">
                       {h.quien} · {momentoDe(h.fecha)}
@@ -209,8 +209,8 @@ function Detalle({ c }: { c: CambioPropietario }) {
         </div>
         <aside className="flex min-w-0 flex-col gap-5">
           {c.estado === "No pasó" && (
-            <Card className="gap-4 p-5">
-              <h2 className="text-[22px]">Qué hacer</h2>
+            <Card className="gap-3 p-5">
+              <h2 className="text-xl">Qué hacer</h2>
               {permitido ? (
                 <>
                   <Field>
@@ -286,7 +286,7 @@ function Detalle({ c }: { c: CambioPropietario }) {
           )}
           {c.estado === "Espera soporte" && (
             <Card className="gap-3 p-5">
-              <h2 className="text-[22px]">En espera</h2>
+              <h2 className="text-xl">En espera</h2>
               <p className="text-muted-foreground">
                 {c.cliente} debe subir el soporte. Si pasa la validación, el
                 cambio se aplica solo.
@@ -333,7 +333,7 @@ function Detalle({ c }: { c: CambioPropietario }) {
             </Card>
           )}
           <Card className="gap-3 p-5">
-            <h2 className="text-[22px]">Responsable</h2>
+            <h2 className="text-xl">Responsable</h2>
             <p>{asesor ? nombreCompleto(asesor) : "Sin asignar"}</p>
             <Link
               href={`/inmuebles/ficha?id=${c.inmueble}`}

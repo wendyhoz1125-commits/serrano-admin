@@ -4,6 +4,7 @@
    en su nombre, diciendo cómo respondió. */
 import { useState } from "react"
 
+import { Filas } from "@/components/panel/formulario"
 import { Casilla, Etiqueta, MensajeError } from "@/components/panel/campo"
 import { Button } from "@/components/ui/button"
 import {
@@ -395,21 +396,18 @@ export function VentanaOferta({
   const [titulo, detalle, boton] = textos[ventana]
 
   return (
-    <DialogContent title={titulo} description={detalle}>
-      <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
+    <DialogContent
+      className="max-w-[560px]"
+      title={titulo}
+      description={detalle}
+    >
+      <form onSubmit={enviar} className="rejilla-ventana" noValidate>
         {ventana === "aceptar" && (
           <>
-            <dl className="flex flex-col divide-y">
-              {pagos.map((p) => (
-                <div
-                  key={p.nombre}
-                  className="flex flex-wrap justify-between gap-3 py-2"
-                >
-                  <dt className="text-muted-foreground">{p.nombre}</dt>
-                  <dd className="font-semibold">{pesos(p.valor)}</dd>
-                </div>
-              ))}
-            </dl>
+            <Filas
+              enLinea
+              filas={pagos.map((p) => [p.nombre, pesos(p.valor)] as const)}
+            />
             {otras > 0 && (
               <p>
                 {otras === 1

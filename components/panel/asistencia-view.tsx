@@ -431,8 +431,8 @@ function Resumen({
         />
       </div>
 
-      <Card className="gap-3.5 p-6">
-        <h2 className="text-[22px]">Dónde marcaron hoy</h2>
+      <Card className="gap-3 p-5">
+        <h2 className="text-xl">Dónde marcaron hoy</h2>
         <MapaEquipo
           pines={deHoy.flatMap((r) =>
             r.marca

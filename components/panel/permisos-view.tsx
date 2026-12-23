@@ -123,36 +123,38 @@ export function PermisosView() {
               El administrador siempre tiene todos los permisos.
             </Alert>
           )}
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid items-start gap-5 lg:grid-cols-2">
             {[0, 1].map((columna) => (
-              <div key={columna} className="flex flex-col gap-6">
+              <div key={columna} className="flex flex-col gap-5">
                 {GRUPOS.filter((g) => g.columna === columna).map((g) => (
-                  <Card key={g.id} className="p-6">
+                  <Card key={g.id} className="p-5">
                     <fieldset
                       className="flex flex-col gap-1"
                       aria-describedby={`${g.id}-desc`}
                     >
-                      <legend className="float-left mb-1 w-full font-heading text-[19px] font-semibold">
+                      <legend className="float-left mb-1 w-full font-heading text-lg font-semibold">
                         {g.titulo}
                       </legend>
                       <p
                         id={`${g.id}-desc`}
-                        className="mb-2 text-muted-foreground"
+                        className="mb-1 text-sm text-muted-foreground"
                       >
                         {g.descripcion}
                       </p>
-                      {g.permisos.map(([id, texto]) => (
-                        <Casilla
-                          key={id}
-                          label={texto}
-                          disabled={esAdmin}
-                          checked={marcados.includes(id)}
-                          onChange={(marcar) => {
-                            setAviso("")
-                            setBorrador(alternarPermiso(marcados, id, marcar))
-                          }}
-                        />
-                      ))}
+                      <div className="grid gap-x-4 gap-y-0.5 sm:grid-cols-2">
+                        {g.permisos.map(([id, texto]) => (
+                          <Casilla
+                            key={id}
+                            label={texto}
+                            disabled={esAdmin}
+                            checked={marcados.includes(id)}
+                            onChange={(marcar) => {
+                              setAviso("")
+                              setBorrador(alternarPermiso(marcados, id, marcar))
+                            }}
+                          />
+                        ))}
+                      </div>
                     </fieldset>
                   </Card>
                 ))}
@@ -162,7 +164,7 @@ export function PermisosView() {
         </TabsContent>
 
         <TabsContent value="especificos">
-          <Card className="p-6">
+          <Card className="p-5">
             <p className="text-muted-foreground">
               Los privilegios específicos aún no están diseñados.
             </p>
@@ -256,7 +258,7 @@ function CrearTipo({ onCreado }: { onCreado: (nombre: string) => void }) {
   }
 
   return (
-    <form noValidate onSubmit={crear} className="flex flex-col gap-4">
+    <form noValidate onSubmit={crear} className="rejilla-ventana">
       <Campo
         id="nombre-tipo"
         label="Nombre del tipo"

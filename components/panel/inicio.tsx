@@ -177,7 +177,7 @@ export function Inicio() {
               return (
                 <li
                   key={a.titulo}
-                  className="flex flex-wrap items-center gap-4 py-3"
+                  className="flex flex-wrap items-center gap-4 py-2"
                 >
                   <span
                     aria-hidden
@@ -323,9 +323,9 @@ function Bloque({
   children: React.ReactNode
 }) {
   return (
-    <Card className="min-w-0 gap-4 p-5 md:p-6">
+    <Card className="min-w-0 gap-4 p-5 md:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-[22px]">{titulo}</h2>
+        <h2 className="text-xl">{titulo}</h2>
         <Link
           href={href}
           className="font-semibold underline decoration-2 underline-offset-[5px]"
@@ -348,7 +348,7 @@ function Fila({
   children: React.ReactNode
 }) {
   return (
-    <li className="flex items-center justify-between gap-3 py-3">
+    <li className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
         <b className="block font-semibold">{titulo}</b>
         <span className="text-muted-foreground">{detalle}</span>

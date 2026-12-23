@@ -99,9 +99,9 @@ export function DocumentosOferta({
 
   return (
     <Card className="gap-3 p-5">
-      <h2 className="text-[22px]">Documentos</h2>
+      <h2 className="text-xl">Documentos</h2>
       <ul className="flex flex-col divide-y">
-        <li className="flex flex-wrap items-center gap-2.5 py-3">
+        <li className="flex flex-wrap items-center gap-2.5 py-2">
           <div className="min-w-0 flex-1 basis-56">
             <b className="block">{promesa}</b>
             <span className="text-sm text-muted-foreground">
@@ -119,7 +119,7 @@ export function DocumentosOferta({
           const d = o.documentos?.[k]
           const elige = puede && !o.cierre && (!d || cambiando === k)
           return (
-            <li key={k} className="flex flex-col gap-2 py-3">
+            <li key={k} className="flex flex-col gap-2 py-2">
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="min-w-0 flex-1 basis-56">
                   <b className="block">{nombre}</b>

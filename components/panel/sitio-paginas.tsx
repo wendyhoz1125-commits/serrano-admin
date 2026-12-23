@@ -239,9 +239,9 @@ function Editor({ pagina }: { pagina: Pagina }) {
           onElegir={setElegida}
           onCambiar={cambiar}
         />
-        <Card className="min-w-0 gap-5 p-6">
+        <Card className="min-w-0 gap-5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[22px]">{seccion.nombre}</h2>
+            <h2 className="text-xl">{seccion.nombre}</h2>
             <Badge
               variant={sinGuardar || cambios.length > 0 ? "info" : "success"}
             >
@@ -388,9 +388,9 @@ function Secciones({
     .filter((s): s is Seccion => !!s)
 
   return (
-    <Card className="min-w-0 gap-4 p-6">
+    <Card className="min-w-0 gap-4 p-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[22px]">Secciones de {pagina.nombre}</h2>
+        <h2 className="text-xl">Secciones de {pagina.nombre}</h2>
         {mueve && (
           <p className="text-sm text-muted-foreground">
             Arrastra para cambiar el orden. Desmarca «Visible» para ocultar una

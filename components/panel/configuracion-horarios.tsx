@@ -14,6 +14,7 @@ import {
   type Pestana,
 } from "@/components/panel/configuracion-partes"
 import { DiaTramos } from "@/components/panel/dia-tramos"
+import { Seccion } from "@/components/panel/formulario"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -162,9 +163,9 @@ function Formulario({ config, edita, onListo }: Pestana) {
           agenda de quien atiende. Aplica al formulario de visita y al chat del
           asistente.
         </Nota>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
           <Card className="gap-3 p-5">
-            <h2 className="text-[22px]">Horario de visitas</h2>
+            <h2 className="text-xl">Horario de visitas</h2>
             <p className="text-muted-foreground">
               Un día puede tener varios tramos. Lo que queda entre ellos no se
               ofrece.
@@ -181,12 +182,11 @@ function Formulario({ config, edita, onListo }: Pestana) {
               ))}
             </ul>
           </Card>
-          <div className="flex flex-col gap-5">
-            <Card className="gap-4 p-5">
-              <h2 className="text-[22px]">Antelación</h2>
-              <p className="text-muted-foreground">
-                Con cuánto tiempo se puede pedir una visita.
-              </p>
+          <Card className="gap-5 p-5">
+            <Seccion
+              titulo="Antelación"
+              nota="Con cuánto tiempo se puede pedir una visita."
+            >
               <Alternar
                 label="Antelación"
                 valor={d.segunEstado ? "estado" : "igual"}
@@ -197,7 +197,7 @@ function Formulario({ config, edita, onListo }: Pestana) {
                 onChange={(v) => poner({ segunEstado: v === "estado" })}
               />
               {d.segunEstado ? (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
                   {numero(
                     "publicado",
                     "Publicado (horas)",
@@ -220,9 +220,8 @@ function Formulario({ config, edita, onListo }: Pestana) {
                   "Con 24, quien entra hoy a las 3:00 p. m. puede pedir desde mañana a esa hora."
                 )
               )}
-            </Card>
-            <Card className="gap-4 p-5">
-              <h2 className="text-[22px]">Duración de cada visita</h2>
+            </Seccion>
+            <Seccion titulo="Duración de cada visita">
               {numero(
                 "duracion",
                 "Minutos",
@@ -232,25 +231,19 @@ function Formulario({ config, edita, onListo }: Pestana) {
                   ? `Un ${muestra[1].toLowerCase()} la web ofrece: ${ejemplo.join(", ")}`
                   : undefined
               )}
-            </Card>
-            <Card className="gap-4 p-5">
-              <h2 className="text-[22px]">Lo que propone el asistente</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {numero(
-                  "inmuebles",
-                  "Inmuebles que muestra",
-                  d.inmuebles,
-                  (inmuebles) => poner({ inmuebles })
+            </Seccion>
+            <Seccion titulo="Lo que propone el asistente">
+              <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                {numero("inmuebles", "Inmuebles", d.inmuebles, (inmuebles) =>
+                  poner({ inmuebles })
                 )}
-                {numero("horas", "Horas que propone", d.horas, (horas) =>
-                  poner({ horas })
-                )}
+                {numero("horas", "Horas", d.horas, (horas) => poner({ horas }))}
               </div>
               <p className="text-sm text-muted-foreground">
                 Pocas y concretas: «¿Te sirve mañana a las 2:00 o a las 3:30?».
               </p>
-            </Card>
-          </div>
+            </Seccion>
+          </Card>
         </div>
       </FormularioConfig>
 

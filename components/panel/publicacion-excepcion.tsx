@@ -29,12 +29,12 @@ export function DetalleExcepcion({ p }: { p: Publicacion }) {
   const { titulo, explica } = EXCEPCIONES[e.tipo]
   return (
     <Card className="gap-4 border-l-[6px] border-primary p-5">
-      <h2 className="text-[22px]">{titulo}</h2>
+      <h2 className="text-xl">{titulo}</h2>
       <p>{explica}</p>
       {e.detalle.length > 0 && (
         <ul className="flex flex-col divide-y">
           {e.detalle.map(([que, resultado]) => (
-            <li key={que} className="flex flex-wrap items-center gap-3 py-3">
+            <li key={que} className="flex flex-wrap items-center gap-3 py-2">
               <div className="min-w-0 flex-1 basis-56">
                 <b className="block">{que}</b>
                 <span className="text-muted-foreground">{resultado}</span>

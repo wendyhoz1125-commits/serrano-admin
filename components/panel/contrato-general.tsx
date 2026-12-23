@@ -131,7 +131,7 @@ function Editor({
         />
       )}
       {aviso && <Alert variant="success">{aviso}</Alert>}
-      <Card className="gap-4 p-5">
+      <Card className="gap-3 p-5">
         {edita && muestra && (
           <div className="flex flex-wrap items-center gap-3">
             <div

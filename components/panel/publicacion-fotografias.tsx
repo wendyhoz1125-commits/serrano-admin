@@ -165,7 +165,7 @@ export function FotografiasPublicacion({
 
   const formulario = (
     <>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-3">
         <Field>
           <Label htmlFor="fecha-fotos">Fecha</Label>
           <Input
@@ -227,8 +227,8 @@ export function FotografiasPublicacion({
   )
 
   return (
-    <Card className="gap-4 p-5">
-      <h2 className="text-[22px]">Fotografías</h2>
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">Fotografías</h2>
       {sesion?.lista ? (
         <p className="text-muted-foreground">
           La publicación ya tiene las {fotos.length} fotos de la sesión.

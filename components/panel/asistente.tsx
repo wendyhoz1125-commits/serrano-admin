@@ -139,7 +139,7 @@ export function Asistente({
         </Card>
 
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-          <Card className="min-w-0 gap-5 p-5 sm:p-6">
+          <Card className="min-w-0 gap-5 p-5 sm:p-5">
             {children}
 
             <AvisoErrores errores={errores} />

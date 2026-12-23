@@ -148,8 +148,8 @@ function Fotos({ i }: { i: Inmueble }) {
       )}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Card className="gap-4 p-6">
-            <h2 className="text-[22px]">Subir</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Subir</h2>
             <div
               onDragOver={(e) => {
                 if (!e.dataTransfer.types.includes("Files")) return
@@ -193,8 +193,8 @@ function Fotos({ i }: { i: Inmueble }) {
             </div>
           </Card>
 
-          <Card className="gap-4 p-6">
-            <h2 className="text-[22px]">Orden en el sitio</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Orden en el sitio</h2>
             {!fotos.length ? (
               <p className="text-sm text-muted-foreground">
                 Todavía no hay fotos.
@@ -284,14 +284,14 @@ function Fotos({ i }: { i: Inmueble }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
-          <Card className="gap-4 p-6">
-            <h2 className="text-[22px]">Revisión de fotos</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Revisión de fotos</h2>
             <p className="text-sm text-muted-foreground">
               Una revisión automática marca las fotos que conviene mirar antes
               de publicar.
             </p>
             <ul className="flex flex-col text-sm">
-              <li className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-0">
+              <li className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-0">
                 <span className="font-semibold">
                   {limpias} {limpias === 1 ? "foto" : "fotos"} sin observaciones
                 </span>
@@ -302,7 +302,7 @@ function Fotos({ i }: { i: Inmueble }) {
                 return (
                   <li
                     key={foto.id}
-                    className="flex flex-col gap-3 border-b border-border py-3 last:border-0"
+                    className="flex flex-col gap-3 border-b border-border py-2 last:border-0"
                   >
                     <span className="flex items-center justify-between gap-4">
                       <span className="flex flex-col">
@@ -360,13 +360,13 @@ function Fotos({ i }: { i: Inmueble }) {
             />
           </Card>
 
-          <Card className="gap-4 p-6">
-            <h2 className="text-[22px]">Consejos</h2>
+          <Card className="gap-3 p-5">
+            <h2 className="text-xl">Consejos</h2>
             <ul className="flex flex-col text-sm text-muted-foreground">
               {CONSEJOS.map((c) => (
                 <li
                   key={c}
-                  className="border-b border-border py-3 last:border-0"
+                  className="border-b border-border py-2 last:border-0"
                 >
                   {c}
                 </li>

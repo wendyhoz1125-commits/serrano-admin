@@ -257,32 +257,30 @@ function FormularioSede({
   }
 
   return (
-    <form noValidate onSubmit={guardar} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo
-          id="sede-nombre"
-          label="Nombre"
-          placeholder="Ej. Piedecuesta"
-          autoComplete="off"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          error={errores.nombre}
-        />
-        <Field>
-          <Label htmlFor="sede-ciudad">Ciudad</Label>
-          <Select
-            id="sede-ciudad"
-            value={ciudad}
-            onChange={(e) => setCiudad(e.target.value)}
-          >
-            {ciudades.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+    <form noValidate onSubmit={guardar} className="rejilla-ventana">
+      <Campo
+        id="sede-nombre"
+        label="Nombre"
+        placeholder="Ej. Piedecuesta"
+        autoComplete="off"
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value)}
+        error={errores.nombre}
+      />
+      <Field>
+        <Label htmlFor="sede-ciudad">Ciudad</Label>
+        <Select
+          id="sede-ciudad"
+          value={ciudad}
+          onChange={(e) => setCiudad(e.target.value)}
+        >
+          {ciudades.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Campo
         id="sede-direccion"
         label="Dirección"
@@ -292,38 +290,34 @@ function FormularioSede({
         onChange={(e) => setDireccion(e.target.value)}
         error={errores.direccion}
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo
-          id="sede-telefono"
-          label="Teléfono"
-          type="tel"
-          placeholder="300 555 0100"
-          indicativo={telefono.codigo}
-          onIndicativo={(codigo) => setTelefono((x) => ({ ...x, codigo }))}
-          value={telefono.numero}
-          onChange={(e) =>
-            setTelefono((x) => ({ ...x, numero: e.target.value }))
-          }
-          error={errores.telefono}
-        />
-        <Field>
-          <Label htmlFor="sede-coordinacion">
-            <Etiqueta texto="Coordinación (opcional)" />
-          </Label>
-          <Select
-            id="sede-coordinacion"
-            value={coordinacion}
-            onChange={(e) => setCoordinacion(e.target.value)}
-          >
-            <option value="">Sin coordinación</option>
-            {candidatos.map((u) => (
-              <option key={u.id} value={u.id}>
-                {nombreCompleto(u)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+      <Campo
+        id="sede-telefono"
+        label="Teléfono"
+        type="tel"
+        placeholder="300 555 0100"
+        indicativo={telefono.codigo}
+        onIndicativo={(codigo) => setTelefono((x) => ({ ...x, codigo }))}
+        value={telefono.numero}
+        onChange={(e) => setTelefono((x) => ({ ...x, numero: e.target.value }))}
+        error={errores.telefono}
+      />
+      <Field>
+        <Label htmlFor="sede-coordinacion">
+          <Etiqueta texto="Coordinación (opcional)" />
+        </Label>
+        <Select
+          id="sede-coordinacion"
+          value={coordinacion}
+          onChange={(e) => setCoordinacion(e.target.value)}
+        >
+          <option value="">Sin coordinación</option>
+          {candidatos.map((u) => (
+            <option key={u.id} value={u.id}>
+              {nombreCompleto(u)}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Field>
         <Label htmlFor="sede-estado">Estado</Label>
         <Select
@@ -349,8 +343,8 @@ function FormularioSede({
             "Antes de desactivar una sede, pasa sus usuarios a otra."}
         </span>
       </Field>
-      <Field>
-        <span className="font-semibold">
+      <Field className="col-span-full">
+        <span className="text-sm font-medium">
           <Etiqueta texto="Ubicación en el mapa (opcional)" />
         </span>
         <MapaSede punto={punto} onChange={setPunto} />

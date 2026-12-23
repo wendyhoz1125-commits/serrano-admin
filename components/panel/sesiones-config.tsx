@@ -13,6 +13,7 @@ import {
   type Cambio,
 } from "@/components/panel/configuracion-partes"
 import { DiaTramos } from "@/components/panel/dia-tramos"
+import { Seccion } from "@/components/panel/formulario"
 import { PageHead } from "@/components/panel/page-head"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Volver } from "@/components/panel/volver"
@@ -203,8 +204,8 @@ function Formulario({
         fotógrafo encargado, igual que en las visitas. No ofrece festivos ni las
         horas que ya tienen sesión.
       </Nota>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card className="gap-4 p-5">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <Card className="gap-3 p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <Field className="w-full max-w-xs">
               <Label htmlFor="fotografo">Agenda de</Label>
@@ -244,99 +245,102 @@ function Formulario({
           </ul>
         </Card>
         <div className="flex flex-col gap-5">
-          <Card className="gap-4 p-5">
-            <h2 className="text-[22px]">Días que no atiende</h2>
-            <p className="text-muted-foreground">
-              Vacaciones, permisos o un día ya ocupado. Los festivos ya no se
-              ofrecen.
-            </p>
-            {agenda.cerradas.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
-                {agenda.cerradas.map((f) => (
-                  <li
-                    key={f}
-                    className="flex min-h-9 items-center gap-1 rounded-lg border border-border py-1 pr-1 pl-3 font-semibold"
+          <Card className="gap-5 p-5">
+            <Seccion
+              titulo="Días que no atiende"
+              nota="Vacaciones, permisos o un día ya ocupado. Los festivos ya no se ofrecen."
+            >
+              {agenda.cerradas.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {agenda.cerradas.map((f) => (
+                    <li
+                      key={f}
+                      className="flex items-center gap-1 rounded-lg border border-border py-0.5 pr-0.5 pl-3 text-sm font-medium"
+                    >
+                      <span className="first-letter:uppercase">
+                        {fechaLarga(f)}
+                      </span>
+                      {edita && (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={`Volver a atender el ${fechaLarga(f)}`}
+                          onClick={() =>
+                            ponerAgenda({
+                              cerradas: agenda.cerradas.filter((x) => x !== f),
+                            })
+                          }
+                        >
+                          <X aria-hidden />
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {edita && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <Field>
+                    <Label htmlFor="cerrar">Fecha</Label>
+                    <Input
+                      id="cerrar"
+                      type="date"
+                      className="w-44"
+                      min={hoy()}
+                      value={cerrar}
+                      onChange={(e) => setCerrar(e.target.value)}
+                    />
+                  </Field>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={
+                      cerrar < hoy() || agenda.cerradas.includes(cerrar)
+                    }
+                    onClick={() => {
+                      ponerAgenda({
+                        cerradas: [...agenda.cerradas, cerrar].sort(),
+                      })
+                      setCerrar("")
+                    }}
                   >
-                    <span className="first-letter:uppercase">
-                      {fechaLarga(f)}
-                    </span>
-                    {edita && (
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Volver a atender el ${fechaLarga(f)}`}
-                        onClick={() =>
-                          ponerAgenda({
-                            cerradas: agenda.cerradas.filter((x) => x !== f),
-                          })
-                        }
-                      >
-                        <X aria-hidden />
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {edita && (
-              <div className="flex flex-wrap items-end gap-2">
-                <Field>
-                  <Label htmlFor="cerrar">Fecha</Label>
-                  <Input
-                    id="cerrar"
-                    type="date"
-                    className="w-44"
-                    min={hoy()}
-                    value={cerrar}
-                    onChange={(e) => setCerrar(e.target.value)}
-                  />
-                </Field>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={cerrar < hoy() || agenda.cerradas.includes(cerrar)}
-                  onClick={() => {
-                    ponerAgenda({
-                      cerradas: [...agenda.cerradas, cerrar].sort(),
-                    })
-                    setCerrar("")
-                  }}
-                >
-                  Agregar
-                </Button>
+                    Agregar
+                  </Button>
+                </div>
+              )}
+            </Seccion>
+            <Seccion titulo="Cada sesión">
+              <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
+                <Campo
+                  id="duracion"
+                  label="Duración (minutos)"
+                  type="number"
+                  min={30}
+                  value={d.duracion || ""}
+                  onChange={(e) => poner({ duracion: Number(e.target.value) })}
+                />
+                <Campo
+                  id="antelacion"
+                  label="Antelación (horas)"
+                  type="number"
+                  min={1}
+                  value={d.antelacion || ""}
+                  onChange={(e) =>
+                    poner({ antelacion: Number(e.target.value) })
+                  }
+                />
               </div>
-            )}
-          </Card>
-          <Card className="gap-4 p-5">
-            <h2 className="text-[22px]">Cada sesión</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Campo
-                id="duracion"
-                label="Duración (minutos)"
-                type="number"
-                min={30}
-                value={d.duracion || ""}
-                onChange={(e) => poner({ duracion: Number(e.target.value) })}
-              />
-              <Campo
-                id="antelacion"
-                label="Antelación (horas)"
-                type="number"
-                min={1}
-                value={d.antelacion || ""}
-                onChange={(e) => poner({ antelacion: Number(e.target.value) })}
-              />
-            </div>
-            <p aria-live="polite" className="text-sm text-muted-foreground">
-              {muestra && ejemplo.length
-                ? `Un ${muestra[1].toLowerCase()} la web ofrece: ${ejemplo.join(", ")}`
-                : "Con esta agenda la web no ofrece ninguna hora."}
-            </p>
+              <p aria-live="polite" className="text-sm text-muted-foreground">
+                {muestra && ejemplo.length
+                  ? `Un ${muestra[1].toLowerCase()} la web ofrece: ${ejemplo.join(", ")}`
+                  : "Con esta agenda la web no ofrece ninguna hora."}
+              </p>
+            </Seccion>
           </Card>
           {fuera.length > 0 && (
             <Card role="status" className="gap-3 p-5">
-              <h2 className="text-[22px]">
+              <h2 className="text-xl">
                 {fuera.length === 1
                   ? "Queda 1 sesión por fuera"
                   : `Quedan ${fuera.length} sesiones por fuera`}

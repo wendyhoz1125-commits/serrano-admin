@@ -6,6 +6,7 @@ import { History } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
+import { Filas } from "@/components/panel/formulario"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { DocumentosOferta } from "@/components/panel/oferta-documentos"
 import { PasoOferta } from "@/components/panel/oferta-paso"
@@ -47,27 +48,11 @@ const ROLES = [
   ["serrano", "Serrano (tú)"],
 ] as const
 
-function Filas({ filas }: { filas: (readonly [string, string])[] }) {
-  return (
-    <dl className="flex flex-col">
-      {filas.map(([k, v]) => (
-        <div
-          key={k}
-          className="flex justify-between gap-4 border-t border-border py-2.5 first:border-t-0"
-        >
-          <dt className="text-muted-foreground">{k}</dt>
-          <dd className="text-right font-semibold">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 function Etapas({ o }: { o: Oferta }) {
   const actual = o.cierre === "Vendida" ? 5 : o.etapa
   return (
-    <Card className="gap-4 p-5">
-      <h2 className="text-[22px]">
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">
         {o.cierre
           ? "Etapas"
           : `Etapa ${o.etapa + 1} de 5 · ${etapasDe(o)[o.etapa]}`}
@@ -125,7 +110,7 @@ function PlanUnidad({ o }: { o: Oferta }) {
   return (
     <Card className="gap-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[22px]">Cuotas de la unidad</h2>
+        <h2 className="text-xl">Cuotas de la unidad</h2>
         {o.etapa > 3 && !o.cierre && (
           <Badge variant={mora === undefined ? "success" : "destructive"}>
             {mora === undefined ? "Al día" : "En mora"}
@@ -172,7 +157,7 @@ function LiquidacionCostos({ o }: { o: Oferta }) {
   return (
     <Card className="gap-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[22px]">Liquidación de costos</h2>
+        <h2 className="text-xl">Liquidación de costos</h2>
         <Badge variant={l.estado === "Aceptada" ? "success" : "info"}>
           {l.estado}
         </Badge>
@@ -304,7 +289,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
           {d && (
             <Card className="gap-3 border-l-[6px] border-primary p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-[22px]">Desistimiento</h2>
+                <h2 className="text-xl">Desistimiento</h2>
                 <Badge variant={o.cierre ? "secondary" : "info"}>
                   {o.cierre ? "Cerrado" : d.estado}
                 </Badge>
@@ -328,7 +313,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
           {o.proyecto && o.etapa >= 3 && <PlanUnidad o={o} />}
 
           <Card className="gap-3 p-5">
-            <h2 className="text-[22px]">
+            <h2 className="text-xl">
               {o.etapa >= 2 ? "Lo acordado" : "La oferta"}
             </h2>
             <Filas
@@ -358,7 +343,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
 
           {!!o.contras?.length && (
             <Card className="gap-3 p-5">
-              <h2 className="text-[22px]">Negociación</h2>
+              <h2 className="text-xl">Negociación</h2>
               <Filas
                 filas={[
                   [`${o.comprador} ofreció`, pesos(o.valor)],
@@ -384,7 +369,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
 
           {o.etapa >= 2 && (
             <Card className="gap-3 p-5">
-              <h2 className="text-[22px]">Pagos y firmas</h2>
+              <h2 className="text-xl">Pagos y firmas</h2>
               <Filas
                 filas={[
                   ...pagosDe(o).map(

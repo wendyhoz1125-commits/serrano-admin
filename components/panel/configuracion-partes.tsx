@@ -89,23 +89,21 @@ export function FormularioConfig({
         {children}
       </fieldset>
       {edita ? (
-        <Card className="gap-4 p-5">
-          {cambiado ? (
+        <Card className="gap-3 px-5 py-3">
+          {cambiado && (
             <CampoMotivo
               id="motivo-config"
               value={motivo}
               onChange={setMotivo}
             />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No hay cambios por guardar.
-            </p>
           )}
           <MensajeError id="config-error">{error}</MensajeError>
-          <div className="flex flex-wrap gap-2.5">
-            <Button type="submit" disabled={!cambiado}>
-              Guardar cambios
-            </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <p className="mr-auto text-sm text-muted-foreground">
+              {cambiado
+                ? "Tienes cambios sin guardar."
+                : "No hay cambios por guardar."}
+            </p>
             <Button
               type="button"
               variant="outline"
@@ -117,6 +115,9 @@ export function FormularioConfig({
               }}
             >
               Descartar cambios
+            </Button>
+            <Button type="submit" disabled={!cambiado}>
+              Guardar cambios
             </Button>
           </div>
         </Card>
@@ -159,10 +160,14 @@ export function VentanaConfig({
   const [error, setError] = useState<string>()
   return (
     <Dialog open onOpenChange={(abierto) => !abierto && onCerrar()}>
-      <DialogContent title={titulo} description={descripcion}>
+      <DialogContent
+        className="max-w-[560px]"
+        title={titulo}
+        description={descripcion}
+      >
         <form
           noValidate
-          className="flex flex-col gap-4"
+          className="rejilla-ventana"
           onChange={() => setError(undefined)}
           onSubmit={(e) => {
             e.preventDefault()

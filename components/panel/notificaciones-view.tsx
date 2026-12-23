@@ -142,7 +142,7 @@ export function Notificaciones() {
                     aria-label={grupo}
                     className="flex flex-col gap-3"
                   >
-                    <h2 className="text-[22px]">{grupo}</h2>
+                    <h2 className="text-xl">{grupo}</h2>
                     <Card className="gap-0 overflow-hidden p-0">
                       <ul className="divide-y">
                         {suyas.map((n) => (

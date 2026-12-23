@@ -237,8 +237,8 @@ export function TurnosView() {
 
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Guardias personas={conTurnos} cuadro={cuadro} />
-            <Card className="gap-3.5 p-6">
-              <h2 className="text-[22px]">Para qué sirven</h2>
+            <Card className="gap-3 p-5">
+              <h2 className="text-xl">Para qué sirven</h2>
               <p className="text-muted-foreground">
                 Quien está de guardia recibe los contactos que llegan fuera de
                 horario.
@@ -361,13 +361,13 @@ function Guardias({
   )
 
   return (
-    <Card className="gap-3.5 p-6">
-      <h2 className="text-[22px]">Guardias</h2>
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">Guardias</h2>
       <ul className="flex flex-col divide-y divide-border">
         {[...grupos.entries()].map(([clave, g]) => (
           <li
             key={clave}
-            className="flex items-center justify-between gap-3 py-3"
+            className="flex items-center justify-between gap-3 py-2"
           >
             <span>
               <span className="block font-semibold">{listaDias(g.dias)}</span>
@@ -379,7 +379,7 @@ function Guardias({
           </li>
         ))}
         {libres.length > 0 && (
-          <li className="flex items-center justify-between gap-3 py-3">
+          <li className="flex items-center justify-between gap-3 py-2">
             <span>
               <span className="block font-semibold">{listaDias(libres)}</span>
               <span className="text-muted-foreground">

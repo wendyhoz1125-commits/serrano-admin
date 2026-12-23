@@ -145,10 +145,6 @@ function Texto({
   )
 }
 
-const Par = ({ children }: { children: React.ReactNode }) => (
-  <div className="grid gap-4 sm:grid-cols-2">{children}</div>
-)
-
 /** Crear y modificar usan el mismo formulario. */
 export function ClienteFormulario({
   c,
@@ -257,20 +253,18 @@ export function ClienteFormulario({
       onGuardar={(m) => guardar(m) ?? undefined}
       onCerrar={onCerrar}
     >
-      <Par>
-        <Campo
-          id="c-nombre"
-          label="Nombre"
-          value={d.nombre}
-          onChange={escribir("nombre")}
-        />
-        <Campo
-          id="c-apellidos"
-          label="Apellidos (opcional)"
-          value={d.apellidos}
-          onChange={escribir("apellidos")}
-        />
-      </Par>
+      <Campo
+        id="c-nombre"
+        label="Nombre"
+        value={d.nombre}
+        onChange={escribir("nombre")}
+      />
+      <Campo
+        id="c-apellidos"
+        label="Apellidos (opcional)"
+        value={d.apellidos}
+        onChange={escribir("apellidos")}
+      />
       <Campo
         id="c-movil"
         label="Celular"
@@ -313,47 +307,43 @@ export function ClienteFormulario({
           onChange={escribir("ciudad")}
         />
       )}
-      <Par>
-        <Lista
-          id="c-interes"
-          label="Interés"
-          valor={d.interes}
-          opciones={INTERESES}
-          onChange={poner("interes")}
-        />
-        <Lista
-          id="c-origen"
-          label="Origen"
-          valor={d.origen}
-          opciones={ORIGENES}
-          onChange={poner("origen")}
-        />
-      </Par>
+      <Lista
+        id="c-interes"
+        label="Interés"
+        valor={d.interes}
+        opciones={INTERESES}
+        onChange={poner("interes")}
+      />
+      <Lista
+        id="c-origen"
+        label="Origen"
+        valor={d.origen}
+        opciones={ORIGENES}
+        onChange={poner("origen")}
+      />
       {!c && (
         <>
-          <Par>
+          <Lista
+            id="c-embudo"
+            label="Embudo"
+            valor={d.embudo}
+            opciones={propios.map((e) => [e.id, e.nombre] as const)}
+            onChange={poner("embudo")}
+          />
+          {permisos.elegirAsesor && (
             <Lista
-              id="c-embudo"
-              label="Embudo"
-              valor={d.embudo}
-              opciones={propios.map((e) => [e.id, e.nombre] as const)}
-              onChange={poner("embudo")}
+              id="c-asesor"
+              label="Asesor"
+              valor={d.asesor}
+              opciones={[
+                ["", "Sin asignar"],
+                ...asesoresDe(equipo).map(
+                  (u) => [u.id, nombreCompleto(u)] as const
+                ),
+              ]}
+              onChange={poner("asesor")}
             />
-            {permisos.elegirAsesor && (
-              <Lista
-                id="c-asesor"
-                label="Asesor"
-                valor={d.asesor}
-                opciones={[
-                  ["", "Sin asignar"],
-                  ...asesoresDe(equipo).map(
-                    (u) => [u.id, nombreCompleto(u)] as const
-                  ),
-                ]}
-                onChange={poner("asesor")}
-              />
-            )}
-          </Par>
+          )}
           <Texto
             id="c-busca"
             label="Qué busca (opcional)"
@@ -427,53 +417,49 @@ export function QueBusca({ c, onListo, onCerrar }: { c: Cliente } & Cierre) {
         onListo("Guardamos lo que busca.")
       }}
     >
-      <Par>
-        <Lista
-          id="b-tipo"
-          label="Tipo"
-          valor={d.tipo}
-          opciones={[CUALQUIERA, ...TIPOS_INMUEBLE]}
-          onChange={poner("tipo")}
-        />
-        <Lista
-          id="b-alcobas"
-          label="Alcobas"
-          valor={d.alcobas}
-          opciones={[CUALQUIERA, "1 o más", "2 o más", "3 o más", "4 o más"]}
-          onChange={poner("alcobas")}
-        />
-      </Par>
+      <Lista
+        id="b-tipo"
+        label="Tipo"
+        valor={d.tipo}
+        opciones={[CUALQUIERA, ...TIPOS_INMUEBLE]}
+        onChange={poner("tipo")}
+      />
+      <Lista
+        id="b-alcobas"
+        label="Alcobas"
+        valor={d.alcobas}
+        opciones={[CUALQUIERA, "1 o más", "2 o más", "3 o más", "4 o más"]}
+        onChange={poner("alcobas")}
+      />
       <Campo
         id="b-zona"
         label="Zona (opcional)"
         value={d.zona}
         onChange={(e) => poner("zona")(e.target.value)}
       />
-      <Par>
-        <Campo
-          id="b-presupuesto"
-          label="Presupuesto máximo (opcional)"
-          inputMode="numeric"
-          value={
-            d.presupuesto
-              ? Number(digitos(d.presupuesto)).toLocaleString("es-CO")
-              : ""
-          }
-          onChange={(e) => poner("presupuesto")(digitos(e.target.value))}
-        />
-        <Lista
-          id="b-pago"
-          label="Forma de pago"
-          valor={d.pago}
-          opciones={[
-            CUALQUIERA,
-            "De contado",
-            "Con crédito",
-            "Crédito y recursos propios",
-          ]}
-          onChange={poner("pago")}
-        />
-      </Par>
+      <Campo
+        id="b-presupuesto"
+        label="Presupuesto máximo (opcional)"
+        inputMode="numeric"
+        value={
+          d.presupuesto
+            ? Number(digitos(d.presupuesto)).toLocaleString("es-CO")
+            : ""
+        }
+        onChange={(e) => poner("presupuesto")(digitos(e.target.value))}
+      />
+      <Lista
+        id="b-pago"
+        label="Forma de pago"
+        valor={d.pago}
+        opciones={[
+          CUALQUIERA,
+          "De contado",
+          "Con crédito",
+          "Crédito y recursos propios",
+        ]}
+        onChange={poner("pago")}
+      />
       <Texto
         id="b-nota"
         label="Nota (opcional)"
@@ -550,24 +536,22 @@ export function RegistrarGestion({
         onListo("Guardamos la gestión.")
       }}
     >
-      <Par>
+      <Lista
+        id="g-tipo"
+        label="Tipo"
+        valor={tipo}
+        opciones={TIPOS_GESTION}
+        onChange={(v) => setTipo(v as TipoGestion)}
+      />
+      {!nota && (
         <Lista
-          id="g-tipo"
-          label="Tipo"
-          valor={tipo}
-          opciones={TIPOS_GESTION}
-          onChange={(v) => setTipo(v as TipoGestion)}
+          id="g-resultado"
+          label="Resultado"
+          valor={resultado}
+          opciones={RESULTADOS}
+          onChange={setResultado}
         />
-        {!nota && (
-          <Lista
-            id="g-resultado"
-            label="Resultado"
-            valor={resultado}
-            opciones={RESULTADOS}
-            onChange={setResultado}
-          />
-        )}
-      </Par>
+      )}
       <Texto id="g-texto" label="Qué pasó" valor={texto} onChange={setTexto} />
       <Casilla
         label="Programar el siguiente paso"
@@ -612,7 +596,7 @@ function FechaHora({
   onHora: (v: string) => void
 }) {
   return (
-    <Par>
+    <>
       <Campo
         id="g-fecha"
         label="Fecha"
@@ -628,7 +612,7 @@ function FechaHora({
         value={hora}
         onChange={(e) => onHora(e.target.value)}
       />
-    </Par>
+    </>
   )
 }
 

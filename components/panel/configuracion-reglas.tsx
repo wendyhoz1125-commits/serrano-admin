@@ -12,7 +12,7 @@ import {
   type Pestana,
 } from "@/components/panel/configuracion-partes"
 import { rutaDe } from "@/components/panel/configuracion-pestanas"
-import { Filas } from "@/components/panel/inmueble-cliente"
+import { Filas } from "@/components/panel/formulario"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -187,7 +187,7 @@ export function Comisiones({ config, edita, onListo }: Pestana) {
         }))}
       />
       <Card className="gap-3 p-5">
-        <h2 className="text-[22px]">Cómo se calcula</h2>
+        <h2 className="text-xl">Cómo se calcula</h2>
         <Filas
           filas={[
             ["Quién la define", "El sistema, según la zona urbana o rural"],
@@ -381,7 +381,7 @@ function VentanaPlazo({
         return onGuardar(nuevo, motivo)
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
         {p.campos.map((label, n) => (
           <Campo
             key={label}

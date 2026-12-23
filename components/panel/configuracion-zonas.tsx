@@ -139,9 +139,9 @@ export function Zonas({ config, edita, onListo }: Pestana) {
       </Table>
 
       {actual && (
-        <Card className="gap-4 p-5">
+        <Card className="gap-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[22px]">Zonas de {actual.nombre}</h2>
+            <h2 className="text-xl">Zonas de {actual.nombre}</h2>
             {edita && (
               <Button
                 variant="outline"

@@ -288,6 +288,7 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
 | 22 dic. 2026 | En los proyectos el cliente elige la tipología al agendar la visita y la Agenda la muestra |
 | 22 dic. 2026 | El estado Ajustes se mantiene solo para dos casos: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Lo ilegible o vencido se rechaza al subirlo |
+| 23 dic. 2026 | Todo el panel usa el diseño compacto de la plataforma del cliente: formularios en rejilla, secciones con línea fina y ventanas con los campos cortos de dos en dos. No cambia ninguna regla |
 
 ## Por confirmar
 
@@ -318,5 +319,6 @@ Las claves de `localStorage` empiezan por `serrano-admin:`. Borrarlas reinicia l
 
 - Diseño del administrador: https://claude.ai/artifact/X1FZK2Y7o5Fc4tJcRevGVS
 - [Guía de estilos](https://github.com/wendyhoz1125-commits/serrano/blob/master/docs/estilos.md), compartida con el sitio.
+- Formularios y fichas: `components/panel/formulario.tsx` (`Seccion`, `Filas`, `g2`, `g3`). En una ventana, la clase `rejilla-ventana` (`app/globals.css`) pone los campos cortos de dos en dos.
 
 Los repositorios y el diseño son privados: pida acceso al equipo de Serrano.

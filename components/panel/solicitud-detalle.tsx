@@ -6,6 +6,7 @@ import { History } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
+import { Filas } from "@/components/panel/formulario"
 import { MensajeError } from "@/components/panel/campo"
 import { Confirmar } from "@/components/panel/confirmar"
 import { PageHead } from "@/components/panel/page-head"
@@ -58,19 +59,6 @@ const TITULOS: Record<Ventana, string> = {
   entidad: "Respuesta de la entidad",
   enviar: "Enviar las opciones",
   ninguna: "Ninguna entidad aprobó",
-}
-
-function Filas({ filas }: { filas: (readonly [string, string])[] }) {
-  return (
-    <dl className="flex flex-col divide-y">
-      {filas.map(([k, v]) => (
-        <div key={k} className="flex flex-wrap justify-between gap-3 py-2">
-          <dt className="text-muted-foreground">{k}</dt>
-          <dd className="text-right font-semibold">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  )
 }
 
 function RespuestaEntidad({ x, plazo }: { x: Entidad; plazo?: string }) {
@@ -533,7 +521,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-5">
           <Card className="gap-3 p-5">
-            <h2 className="text-[22px]">Lo que envió</h2>
+            <h2 className="text-xl">Lo que envió</h2>
             <Filas
               filas={[
                 ["Cliente", s.cliente],
@@ -553,7 +541,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
 
           {(s.falta || s.cierre) && (
             <Card className="gap-2 p-5">
-              <h2 className="text-[22px]">
+              <h2 className="text-xl">
                 {s.cierre ? "Motivo del cierre" : "Pendiente del cliente"}
               </h2>
               <p>{s.cierre?.motivo ?? s.falta?.texto}</p>
@@ -567,7 +555,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
 
           {!!s.opciones?.length && (
             <Card className="gap-3 p-5">
-              <h2 className="text-[22px]">Opciones de las aseguradoras</h2>
+              <h2 className="text-xl">Opciones de las aseguradoras</h2>
               <Filas
                 filas={s.opciones.map((o, i) => [
                   o.aseguradora + (i === s.elegida ? " · elegida" : ""),
@@ -587,7 +575,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
 
           {s.rechazo && (
             <Card className="gap-3 border-l-[6px] border-primary p-5">
-              <h2 className="text-[22px]">Documento con 2 rechazos</h2>
+              <h2 className="text-xl">Documento con 2 rechazos</h2>
               <p>
                 La validación rechazó 2 veces el{" "}
                 {s.rechazo.documento.toLowerCase()}.
@@ -602,12 +590,12 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
 
           {!!s.entidades?.length && (
             <Card className="gap-3 p-5">
-              <h2 className="text-[22px]">Entidades consultadas</h2>
+              <h2 className="text-xl">Entidades consultadas</h2>
               <ul className="flex flex-col divide-y">
                 {s.entidades.map((x, i) => (
                   <li
                     key={x.nombre}
-                    className="flex flex-wrap items-center gap-3 py-3"
+                    className="flex flex-wrap items-center gap-3 py-2"
                   >
                     <div className="min-w-0 flex-1 basis-56">
                       <b className="block">
@@ -667,7 +655,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
           )}
 
           <Card className="gap-3 p-5">
-            <h2 className="text-[22px]">
+            <h2 className="text-xl">
               Etapa {s.etapa + 1} de {etapas.length} · {etapas[s.etapa]}
             </h2>
             <ol className="flex flex-col gap-3">
@@ -698,7 +686,7 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
 
         <aside className="flex flex-col gap-5 lg:sticky lg:top-20">
           <Card className="gap-3 p-5">
-            <h2 className="text-[22px]">
+            <h2 className="text-xl">
               {terminada ? "Terminada" : serrano ? "Te toca" : "En espera"}
             </h2>
             <p className="text-muted-foreground">{texto}.</p>
@@ -752,10 +740,11 @@ export function SolicitudDetalle({ s }: { s: Solicitud }) {
       >
         {ventana && (
           <DialogContent
+            className="max-w-[560px]"
             title={TITULOS[ventana]}
             description={`${s.id} · ${s.cliente}`}
           >
-            <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
+            <form onSubmit={enviar} className="rejilla-ventana" noValidate>
               {ventana === "falta" && (
                 <Field>
                   <Label htmlFor="pedido">Qué necesitas que envíe</Label>

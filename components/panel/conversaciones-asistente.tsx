@@ -20,7 +20,7 @@ import {
   Hilo,
 } from "@/components/panel/conversaciones-partes"
 import { EmptyState } from "@/components/panel/empty-state"
-import { Filas } from "@/components/panel/inmueble-cliente"
+import { Filas } from "@/components/panel/formulario"
 import { llano } from "@/components/panel/publicacion-trazabilidad"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Alert } from "@/components/ui/alert"

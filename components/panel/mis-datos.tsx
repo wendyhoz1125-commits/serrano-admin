@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 
+import { Filas, g2 } from "@/components/panel/formulario"
 import { Campo, Casilla, MensajeError } from "@/components/panel/campo"
 import { MiCuentaTabs } from "@/components/panel/mi-cuenta-tabs"
 import { PageHead } from "@/components/panel/page-head"
@@ -32,7 +33,7 @@ export function MisDatos() {
       <MiCuentaTabs actual="/mi-cuenta" />
       <div
         key={usuario.id}
-        className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+        className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]"
       >
         <Datos usuario={usuario} />
         <div className="flex flex-col gap-5">
@@ -159,17 +160,17 @@ function Datos({ usuario }: { usuario: Usuario }) {
   })
 
   return (
-    <Card className="p-6">
+    <Card className="p-5">
       <form
         ref={formulario}
         noValidate
         onSubmit={guardar}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3.5"
       >
-        <h2 className="text-[22px]">Mis datos</h2>
+        <h2 className="text-xl">Mis datos</h2>
 
         <div className="flex items-center gap-4">
-          <Avatar className="size-16" aria-hidden>
+          <Avatar className="size-14" aria-hidden>
             {valores.foto && <AvatarImage src={valores.foto} alt="" />}
             <AvatarFallback className="text-[22px] font-semibold text-foreground">
               {inicialesDe(usuario)}
@@ -208,7 +209,7 @@ function Datos({ usuario }: { usuario: Usuario }) {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={g2}>
           <Campo
             id="nombre"
             label="Nombre"
@@ -225,25 +226,22 @@ function Datos({ usuario }: { usuario: Usuario }) {
             onChange={(e) => cambiar({ apellidos: e.target.value })}
             error={errores.apellidos}
           />
-        </div>
-        <Campo
-          id="correo"
-          label="Correo"
-          ayuda="Con este correo inicias sesión."
-          type="email"
-          autoComplete="email"
-          value={valores.correo}
-          onChange={(e) => cambiar({ correo: e.target.value })}
-          error={errores.correo}
-        />
-        {/* En una sola columna cuando la tarjeta es angosta. */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <Campo
+            id="correo"
+            label="Correo"
+            ayuda="Con este correo inicias sesión."
+            type="email"
+            autoComplete="email"
+            value={valores.correo}
+            onChange={(e) => cambiar({ correo: e.target.value })}
+            error={errores.correo}
+          />
           <Campo {...telefono("celular", "Celular")} />
           <Campo {...telefono("whatsapp", "WhatsApp (opcional)")} />
         </div>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-semibold">Avisarme por</legend>
+          <legend className="mb-1 text-sm font-medium">Avisarme por</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-1">
             {(
               [
@@ -318,17 +316,17 @@ function Clave({ correo }: { correo: string }) {
   })
 
   return (
-    <Card className="p-6">
+    <Card className="p-5">
       {/* method="post": sin JavaScript la contraseña nunca queda en la dirección. */}
       <form
         ref={formulario}
         method="post"
         noValidate
         onSubmit={cambiar}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3.5"
       >
         <div>
-          <h2 className="text-[22px]">Cambiar contraseña</h2>
+          <h2 className="text-xl">Cambiar contraseña</h2>
           <p className="text-sm text-muted-foreground">
             Te enviamos un correo cuando cambia.
           </p>
@@ -373,23 +371,15 @@ function Clave({ correo }: { correo: string }) {
 
 function Acceso({ usuario }: { usuario: Usuario }) {
   return (
-    <Card className="gap-3 p-6">
-      <h2 className="text-[22px]">Mi acceso</h2>
-      <dl className="flex flex-col divide-y divide-border">
-        {[
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">Mi acceso</h2>
+      <Filas
+        filas={[
           ["Tipo de usuario", usuario.tipos.join(", ")],
           ["Sede", usuario.sede],
           ["Último ingreso", usuario.ultimoIngreso],
-        ].map(([dato, valor]) => (
-          <div
-            key={dato}
-            className="flex flex-wrap justify-between gap-x-4 py-3"
-          >
-            <dt className="text-muted-foreground">{dato}</dt>
-            <dd className="ml-auto text-right font-semibold">{valor}</dd>
-          </div>
-        ))}
-      </dl>
+        ]}
+      />
       <p className="text-sm text-muted-foreground">
         El tipo de usuario y la sede los cambia quien administra usuarios.
       </p>

@@ -101,10 +101,10 @@ function Reglas({ pedida }: { pedida: string }) {
     <>
       <ConversacionesCabecera actual="/conversaciones/reglas" />
       {aviso && <Alert variant="success">{aviso}</Alert>}
-      <Card className="gap-4 p-6">
+      <Card className="gap-3 p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <h2 className="text-[22px]">Instrucciones de la inmobiliaria</h2>
+            <h2 className="text-xl">Instrucciones de la inmobiliaria</h2>
             <p id="ia-ayuda" className="text-muted-foreground">
               Escríbelas con tus palabras. El asistente las lee antes de cada
               respuesta.
@@ -149,10 +149,10 @@ function Reglas({ pedida }: { pedida: string }) {
       </Card>
 
       {reglas.length ? (
-        <Card className="gap-4 p-6">
+        <Card className="gap-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="text-[22px]">Reglas · {reglas.length}</h2>
+              <h2 className="text-xl">Reglas · {reglas.length}</h2>
               <p className="text-muted-foreground">
                 Salen de las respuestas calificadas como malas, o las escribe el
                 equipo. Solo se aplican las activas.

@@ -756,7 +756,7 @@ export function PasoOferta({
 
   return (
     <Card className="gap-3 p-5">
-      <h2 className="text-[22px]">
+      <h2 className="text-xl">
         {o.cierre ? "Cerrada" : serrano ? "Te toca" : "En espera"}
       </h2>
       <p className="text-muted-foreground">

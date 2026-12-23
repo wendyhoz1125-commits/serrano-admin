@@ -20,7 +20,7 @@ import {
 } from "@/components/panel/cliente-ventanas"
 import { ClienteAvatar } from "@/components/panel/clientes-view"
 import { EmptyState } from "@/components/panel/empty-state"
-import { Filas } from "@/components/panel/inmueble-cliente"
+import { Filas } from "@/components/panel/formulario"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Volver } from "@/components/panel/volver"
 import { Alert } from "@/components/ui/alert"
@@ -73,8 +73,8 @@ function Seccion({
   children: React.ReactNode
 }) {
   return (
-    <Card className="gap-4 p-6">
-      <h2 className="text-[22px]">{titulo}</h2>
+    <Card className="gap-3 p-5">
+      <h2 className="text-xl">{titulo}</h2>
       {children}
     </Card>
   )
@@ -90,7 +90,7 @@ function Fila({
   children?: React.ReactNode
 }) {
   return (
-    <li className="flex items-center justify-between gap-4 border-b border-border py-3 text-sm first:pt-0 last:border-0 last:pb-0">
+    <li className="flex items-center justify-between gap-4 border-b border-border py-2 text-sm first:pt-0 last:border-0 last:pb-0">
       <span className="flex min-w-0 flex-col">
         <b>{titulo}</b>
         <span className="break-words text-muted-foreground">{detalle}</span>

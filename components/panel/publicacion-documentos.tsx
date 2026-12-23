@@ -20,7 +20,7 @@ export function DocumentosPublicacion({ p }: { p: Publicacion }) {
 
   return (
     <Card className="gap-3 p-5">
-      <h2 className="text-[22px]">Documentos</h2>
+      <h2 className="text-xl">Documentos</h2>
       <p className="text-muted-foreground">
         {revisando
           ? "La IA los está validando. Tarda unos minutos."
@@ -28,8 +28,8 @@ export function DocumentosPublicacion({ p }: { p: Publicacion }) {
       </p>
       <ul className="flex flex-col divide-y">
         {documentosDe(p).map((d) => (
-          <li key={d} className="flex flex-wrap items-center gap-2.5 py-3">
-            <b className="min-w-0 flex-1 basis-56">{d}</b>
+          <li key={d} className="flex flex-wrap items-center gap-2.5 py-2">
+            <b className="min-w-0 flex-1 basis-40">{d}</b>
             <Badge
               variant={
                 revisando ? "secondary" : falla(d) ? "destructive" : "success"

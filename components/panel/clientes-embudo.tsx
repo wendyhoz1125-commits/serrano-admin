@@ -394,7 +394,7 @@ function Embudos() {
         {lista.map((e) => (
           <li
             key={e.id}
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 text-sm last:border-0"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-0"
           >
             <span className="flex flex-col">
               <b>{e.nombre}</b>
@@ -436,7 +436,7 @@ function Embudos() {
         }}
       >
         <h3 className="text-xl">{d.id ? "Editar embudo" : "Nuevo embudo"}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
           <Campo
             id="e-nombre"
             label="Nombre"
@@ -464,7 +464,7 @@ function Embudos() {
           </Field>
         </div>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-semibold">
+          <legend className="mb-1 text-sm font-medium">
             Quién lo ve{" "}
             <span className="font-normal text-muted-foreground">
               (opcional)

@@ -476,3 +476,32 @@
     transform: none !important;
   }
 }
+
+/* Ventanas con formulario: los campos cortos seguidos van de a dos; los textos largos,
+   avisos, casillas y botones ocupan todo el ancho. */
+.rejilla-ventana {
+  display: grid;
+  gap: 14px 16px;
+  align-items: start;
+}
+.rejilla-ventana > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.rejilla-ventana > [data-slot="button"] {
+  justify-self: start;
+}
+@media (min-width: 640px) {
+  .rejilla-ventana {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rejilla-ventana
+    > [data-slot="field"]:not(:has(textarea), .col-span-full):has(
+      + [data-slot="field"]:not(.col-span-full) :is(input, button)
+    ),
+  .rejilla-ventana
+    > [data-slot="field"]:not(:has(textarea), .col-span-full)
+    + [data-slot="field"]:not(:has(textarea), .col-span-full) {
+    grid-column: auto;
+  }
+}

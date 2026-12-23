@@ -7,6 +7,7 @@ import { useRef, useState } from "react"
 
 import { Campo, Casilla, MensajeError } from "@/components/panel/campo"
 import { EmptyState } from "@/components/panel/empty-state"
+import { g3, Seccion } from "@/components/panel/formulario"
 import { PageHead } from "@/components/panel/page-head"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Alert } from "@/components/ui/alert"
@@ -192,18 +193,18 @@ function Formulario({ existente }: { existente?: Usuario }) {
         ref={formulario}
         noValidate
         onSubmit={guardar}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-5"
       >
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <Card className="gap-5 p-6">
-            <h2 className="text-[22px]">Perfil del usuario</h2>
-
+        <Card className="gap-5 p-5">
+          <Seccion titulo="Perfil del usuario">
             <fieldset
               className="flex flex-col gap-2"
               aria-describedby="tipos-ayuda"
             >
-              <legend className="mb-2 font-semibold">Tipo de usuario</legend>
-              <div className="grid gap-x-4 sm:grid-cols-2">
+              <legend className="mb-1 text-sm font-medium">
+                Tipo de usuario
+              </legend>
+              <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-6">
                 {listaTipos.map((t) => (
                   <Casilla
                     key={t.nombre}
@@ -227,41 +228,7 @@ function Formulario({ existente }: { existente?: Usuario }) {
               </span>
               <MensajeError id="tipos-error">{errores.tipos}</MensajeError>
             </fieldset>
-
-            <Field>
-              <Label htmlFor="estado">Estado</Label>
-              <Select
-                id="estado"
-                value={activo}
-                disabled={
-                  soyYo ||
-                  (!!existente && !puede("desactivar-o-borrar-usuarios"))
-                }
-                onChange={(e) => setActivo(e.target.value)}
-              >
-                <option value="Activo">Activo</option>
-                <option value="Inactivo">Inactivo</option>
-              </Select>
-              <span className="text-muted-foreground">
-                {soyYo
-                  ? "No puedes desactivar tu propia cuenta."
-                  : !existente || existente.ultimoIngreso === NUNCA
-                    ? "Al guardar queda como Invitado hasta que cree su contraseña."
-                    : "Un usuario Inactivo no puede entrar al panel."}
-              </span>
-            </Field>
-
-            <Campo
-              id="correo"
-              label="Correo del usuario"
-              type="email"
-              autoComplete="off"
-              placeholder="Ej. nombre.apellido@serrano-inmobiliaria.com"
-              value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
-              error={errores.correo}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className={g3}>
               <Campo
                 id="nombre"
                 label="Nombre"
@@ -278,134 +245,173 @@ function Formulario({ existente }: { existente?: Usuario }) {
                 onChange={(e) => setApellidos(e.target.value)}
                 error={errores.apellidos}
               />
-            </div>
-            <Field>
-              <Label htmlFor="sede">Sede</Label>
-              <Select
-                id="sede"
-                value={sede}
-                onChange={(e) => setSede(e.target.value)}
-              >
-                {disponibles.map((s) => (
-                  <option key={s.id} value={s.nombre}>
-                    {sedeConCiudad(s)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Campo
-              id="direccion"
-              label="Dirección (opcional)"
-              autoComplete="off"
-              value={direccion}
-              onChange={(e) => setDireccion(e.target.value)}
-            />
-          </Card>
-
-          <Card className="gap-5 p-6">
-            <h2 className="text-[22px]">Información personal</h2>
-
-            <div className="flex items-center gap-5">
-              <span
-                className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
-                aria-hidden
-              >
-                {foto ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={foto} alt="" className="size-full object-cover" />
-                ) : (
-                  <Plus className="size-[22px]" />
-                )}
-              </span>
-              <div className="flex flex-col items-start gap-2">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => archivo.current?.click()}
-                  >
-                    {foto ? (
-                      "Cambiar foto"
-                    ) : (
-                      <>
-                        Subir foto{" "}
-                        <span className="font-normal text-muted-foreground">
-                          (opcional)
-                        </span>
-                      </>
-                    )}
-                  </Button>
-                  {foto && (
-                    <Button variant="ghost" onClick={() => setFoto(undefined)}>
-                      Quitar
-                    </Button>
-                  )}
-                </div>
-                <input
-                  ref={archivo}
-                  type="file"
-                  accept="image/jpeg,image/png"
-                  hidden
-                  onChange={elegirFoto}
-                />
-                <span className="text-muted-foreground">
-                  JPG o PNG, hasta 5 MB.
+              <Campo
+                id="correo"
+                label="Correo del usuario"
+                type="email"
+                autoComplete="off"
+                placeholder="Ej. nombre.apellido@serrano-inmobiliaria.com"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                error={errores.correo}
+              />
+              <Field>
+                <Label htmlFor="sede">Sede</Label>
+                <Select
+                  id="sede"
+                  value={sede}
+                  onChange={(e) => setSede(e.target.value)}
+                >
+                  {disponibles.map((s) => (
+                    <option key={s.id} value={s.nombre}>
+                      {sedeConCiudad(s)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Campo
+                id="direccion"
+                label="Dirección (opcional)"
+                autoComplete="off"
+                value={direccion}
+                onChange={(e) => setDireccion(e.target.value)}
+              />
+              <Field>
+                <Label htmlFor="estado">Estado</Label>
+                <Select
+                  id="estado"
+                  value={activo}
+                  disabled={
+                    soyYo ||
+                    (!!existente && !puede("desactivar-o-borrar-usuarios"))
+                  }
+                  onChange={(e) => setActivo(e.target.value)}
+                >
+                  <option value="Activo">Activo</option>
+                  <option value="Inactivo">Inactivo</option>
+                </Select>
+                <span className="text-sm text-muted-foreground">
+                  {soyYo
+                    ? "No puedes desactivar tu propia cuenta."
+                    : !existente || existente.ultimoIngreso === NUNCA
+                      ? "Al guardar queda como Invitado hasta que cree su contraseña."
+                      : "Un usuario Inactivo no puede entrar al panel."}
                 </span>
-                <MensajeError id="foto-error">{errores.foto}</MensajeError>
+              </Field>
+            </div>
+          </Seccion>
+          <Seccion titulo="Información personal">
+            <div className="grid items-center gap-x-6 gap-y-3.5 lg:grid-cols-[auto_minmax(0,1fr)]">
+              <div className="flex items-center gap-4">
+                <span
+                  className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                  aria-hidden
+                >
+                  {foto ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={foto} alt="" className="size-full object-cover" />
+                  ) : (
+                    <Plus className="size-[22px]" />
+                  )}
+                </span>
+                <div className="flex flex-col items-start gap-1">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => archivo.current?.click()}
+                    >
+                      {foto ? (
+                        "Cambiar foto"
+                      ) : (
+                        <>
+                          Subir foto{" "}
+                          <span className="font-normal text-muted-foreground">
+                            (opcional)
+                          </span>
+                        </>
+                      )}
+                    </Button>
+                    {foto && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setFoto(undefined)}
+                      >
+                        Quitar
+                      </Button>
+                    )}
+                  </div>
+                  <input
+                    ref={archivo}
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    hidden
+                    onChange={elegirFoto}
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    JPG o PNG, hasta 5 MB.
+                  </span>
+                  <MensajeError id="foto-error">{errores.foto}</MensajeError>
+                </div>
+              </div>
+              <div className={g3}>
+                <Campo
+                  id="movil"
+                  label="Teléfono móvil"
+                  type="tel"
+                  placeholder="Ej. 300 555 0100"
+                  indicativo={movil.codigo}
+                  onIndicativo={(codigo) => setMovil((x) => ({ ...x, codigo }))}
+                  value={movil.numero}
+                  onChange={(e) =>
+                    setMovil((x) => ({ ...x, numero: e.target.value }))
+                  }
+                  error={errores.movil}
+                />
+                <div className="flex items-end sm:pt-6">
+                  <Casilla
+                    label="Este número tiene WhatsApp"
+                    checked={whatsapp}
+                    onChange={setWhatsapp}
+                  />
+                </div>
+                <Campo
+                  id="fijo"
+                  label="Teléfono fijo (opcional)"
+                  type="tel"
+                  placeholder="Ej. 607 555 0100"
+                  indicativo={fijo.codigo}
+                  onIndicativo={(codigo) => setFijo((x) => ({ ...x, codigo }))}
+                  value={fijo.numero}
+                  onChange={(e) =>
+                    setFijo((x) => ({ ...x, numero: e.target.value }))
+                  }
+                  error={errores.fijo}
+                />
               </div>
             </div>
-
-            <Campo
-              id="fijo"
-              label="Teléfono fijo (opcional)"
-              type="tel"
-              placeholder="Ej. 607 555 0100"
-              indicativo={fijo.codigo}
-              onIndicativo={(codigo) => setFijo((x) => ({ ...x, codigo }))}
-              value={fijo.numero}
-              onChange={(e) =>
-                setFijo((x) => ({ ...x, numero: e.target.value }))
-              }
-              error={errores.fijo}
-            />
-            <Campo
-              id="movil"
-              label="Teléfono móvil"
-              type="tel"
-              placeholder="Ej. 300 555 0100"
-              indicativo={movil.codigo}
-              onIndicativo={(codigo) => setMovil((x) => ({ ...x, codigo }))}
-              value={movil.numero}
-              onChange={(e) =>
-                setMovil((x) => ({ ...x, numero: e.target.value }))
-              }
-              error={errores.movil}
-            />
-            <Casilla
-              label="Este número tiene WhatsApp"
-              checked={whatsapp}
-              onChange={setWhatsapp}
-            />
-
             <fieldset className="flex flex-col gap-1">
-              <legend className="mb-2 font-semibold">Avisarle por</legend>
-              <Casilla
-                label="Correo electrónico"
-                ayuda="Nuevas publicaciones, ofertas y solicitudes asignadas."
-                checked={avisos.correo}
-                onChange={(correo) => setAvisos((x) => ({ ...x, correo }))}
-              />
-              <Casilla
-                label="WhatsApp"
-                checked={avisos.whatsapp}
-                onChange={(v) => setAvisos((x) => ({ ...x, whatsapp: v }))}
-              />
-              <Casilla
-                label="Mensaje de texto (SMS)"
-                checked={avisos.sms}
-                onChange={(sms) => setAvisos((x) => ({ ...x, sms }))}
-              />
+              <legend className="mb-1 text-sm font-medium">Avisarle por</legend>
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-1">
+                <Casilla
+                  label="Correo electrónico"
+                  ayuda="Nuevas publicaciones, ofertas y solicitudes asignadas."
+                  checked={avisos.correo}
+                  onChange={(correo) => setAvisos((x) => ({ ...x, correo }))}
+                />
+                <Casilla
+                  label="WhatsApp"
+                  checked={avisos.whatsapp}
+                  onChange={(v) => setAvisos((x) => ({ ...x, whatsapp: v }))}
+                />
+                <Casilla
+                  label="Mensaje de texto (SMS)"
+                  checked={avisos.sms}
+                  onChange={(sms) => setAvisos((x) => ({ ...x, sms }))}
+                />
+              </div>
             </fieldset>
-
             {invita && (
               <Alert variant="info">
                 <b>Invitación por correo.</b> Al guardar enviamos un correo de
@@ -413,9 +419,8 @@ function Formulario({ existente }: { existente?: Usuario }) {
                 vence en 48 horas.
               </Alert>
             )}
-          </Card>
-        </div>
-
+          </Seccion>
+        </Card>
         <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
           <Link
             href="/usuarios"
