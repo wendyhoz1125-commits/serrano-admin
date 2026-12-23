@@ -1,6 +1,7 @@
 "use client"
 
-/* La lista es por inmueble; al entrar se ven las ofertas que ha recibido. */
+/* Todo lo que tiene ofertas, con lo pendiente del equipo primero. Las de cada
+   uno se ven en el detalle de su publicación. */
 import {
   ClipboardCheck,
   EllipsisVertical,
@@ -9,8 +10,8 @@ import {
   Tag,
 } from "lucide-react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
-import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
 
 import { EmptyState } from "@/components/panel/empty-state"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
@@ -43,6 +44,8 @@ import {
   acordado,
   completa,
   diferencia,
+  enVenta,
+  esDe,
   estadoDe,
   etapasDe,
   ESTADOS_OFERTA,
@@ -51,8 +54,16 @@ import {
 } from "@/lib/ofertas"
 import { useSesion } from "@/lib/session"
 
-const enlace = (inmueble: string) =>
-  `/ofertas?inmueble=${encodeURIComponent(inmueble)}`
+/** Las ofertas de lo publicado se ven en su publicación; el resto, aquí. */
+function useEnlace() {
+  const { publicaciones } = useResumen()
+  return (o: Oferta) => {
+    const p = publicaciones?.find((x) => x.estado === "Publicado" && esDe(o, x))
+    return p
+      ? `/publicaciones/revisar?id=${p.id}&ver=ofertas`
+      : `/ofertas?inmueble=${encodeURIComponent(enVenta(o))}`
+  }
+}
 
 /** Las que puede ver esta persona; sin permiso, nada. */
 export function useOfertas() {
@@ -75,7 +86,7 @@ export function OfertasView() {
   if (elegida) return <OfertaDetalle key={elegida.id} o={elegida} />
 
   const inmueble = parametros.get("inmueble")
-  const suyas = lista.filter((o) => o.inmueble === inmueble)
+  const suyas = lista.filter((o) => enVenta(o) === inmueble)
   if (suyas.length) return <DelInmueble lista={suyas} />
 
   return <PorInmueble lista={lista} />
@@ -120,11 +131,12 @@ function FiltroEstado({
 }
 
 function PorInmueble({ lista }: { lista: Oferta[] }) {
+  const enlace = useEnlace()
   const [buscar, setBuscar] = useState("")
   const [estado, setEstado] = useState("")
 
-  const grupos = [...new Set(lista.map((o) => o.inmueble))].map((nombre) => {
-    const suyas = lista.filter((o) => o.inmueble === nombre)
+  const grupos = [...new Set(lista.map(enVenta))].map((nombre) => {
+    const suyas = lista.filter((o) => enVenta(o) === nombre)
     return {
       nombre,
       suyas,
@@ -156,8 +168,8 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
       <div className="flex flex-wrap items-center gap-3">
         <Input
           type="search"
-          aria-label="Buscar inmuebles con ofertas"
-          placeholder="Buscar por inmueble, ciudad, vendedor o comprador"
+          aria-label="Buscar usados y proyectos con ofertas"
+          placeholder="Buscar por nombre, ciudad, vendedor o comprador"
           className="h-9 w-full sm:w-[420px]"
           value={buscar}
           onChange={(e) => setBuscar(e.target.value)}
@@ -175,15 +187,15 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
           Cambia el estado o la búsqueda.
         </EmptyState>
       ) : (
-        <Table label="Inmuebles con ofertas">
+        <Table label="Usados y proyectos con ofertas">
           <TableHeader>
             <TableRow>
-              <TableHead>Inmueble o proyecto</TableHead>
+              <TableHead>Usado o proyecto</TableHead>
               <TableHead>Vendedor</TableHead>
               <TableHead>Ofertas</TableHead>
               <TableHead>Mejor oferta</TableHead>
               <TableHead>Pendiente</TableHead>
-              <TableHead>
+              <TableHead fija>
                 <span className="sr-only">Acciones</span>
               </TableHead>
             </TableRow>
@@ -196,7 +208,7 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
                 <TableRow key={nombre}>
                   <TableCell>
                     <Link
-                      href={enlace(nombre)}
+                      href={enlace(primera)}
                       className="flex items-center gap-3"
                     >
                       <Foto titulo={nombre} />
@@ -205,7 +217,8 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
                           {nombre}
                         </b>
                         <span className="text-muted-foreground">
-                          {primera.ciudad} · {pesos(primera.precio)}
+                          {primera.ciudad}
+                          {!primera.proyecto && ` · ${pesos(primera.precio)}`}
                         </span>
                       </span>
                     </Link>
@@ -228,9 +241,9 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell fija className="text-right">
                     <Link
-                      href={enlace(nombre)}
+                      href={enlace(primera)}
                       className={buttonVariants({
                         variant: porRevisar ? "default" : "outline",
                         size: "sm",
@@ -252,14 +265,23 @@ function PorInmueble({ lista }: { lista: Oferta[] }) {
 function DelInmueble({ lista }: { lista: Oferta[] }) {
   const [estado, setEstado] = useState("")
   const [primera] = lista
-  const ficha = inmuebles.useValor().find((i) => i.titulo === primera.inmueble)
+  const nombre = enVenta(primera)
+  /* Una dirección guardada también lleva a la publicación. */
+  const destino = useEnlace()(primera)
+  const router = useRouter()
+  const seMuda = !destino.startsWith("/ofertas")
+  useEffect(() => {
+    if (seMuda) router.replace(destino)
+  }, [seMuda, destino, router])
+  const ficha = inmuebles.useValor().find((i) => i.titulo === nombre)
   const visibles = lista.filter((o) => !estado || estadoDe(o).texto === estado)
+  if (seMuda) return null
 
   return (
     <>
       <Volver href="/ofertas" />
       <PageHead
-        title={primera.inmueble}
+        title={nombre}
         subtitle={`${primera.ciudad} · ${pesos(primera.precio)} · vende ${primera.vendedor} · ${lista.length} ${lista.length === 1 ? "oferta" : "ofertas"}`}
         actions={
           ficha && (
@@ -287,7 +309,7 @@ function DelInmueble({ lista }: { lista: Oferta[] }) {
           Elige otro estado.
         </EmptyState>
       ) : (
-        <TablaOfertas lista={visibles} />
+        <TablaOfertas lista={visibles} unidades={primera.proyecto} />
       )}
     </>
   )

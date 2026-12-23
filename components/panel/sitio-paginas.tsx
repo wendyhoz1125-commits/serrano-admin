@@ -72,7 +72,7 @@ export function SitioPaginas() {
       <Alert variant="info">
         <b>Los inmuebles y proyectos no se editan aquí.</b> Salen de{" "}
         <Link href="/publicaciones" className="underline underline-offset-4">
-          Publicaciones
+          Publicaciones y ofertas
         </Link>
         : lo que apruebes se muestra en el sitio.
       </Alert>

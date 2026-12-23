@@ -125,7 +125,7 @@ export function TrazabilidadPublicacion() {
     pedido === "sesiones" || pedido === "contrato" ? pedido : undefined
   const { publicaciones: lista } = useResumen()
   const ajustes = historialAjustes.useValor()
-  if (!lista) return <SinPermiso seccion="Publicaciones" />
+  if (!lista) return <SinPermiso seccion="Publicaciones y ofertas" />
 
   if (ajuste)
     return (

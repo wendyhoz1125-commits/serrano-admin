@@ -36,6 +36,7 @@ import { contratoGeneral, llenarContrato } from "@/lib/contrato"
 import { useResumen } from "@/lib/inicio"
 import { asesoresDe, inmuebles, pesos } from "@/lib/inmuebles"
 import { metricasDe } from "@/lib/metricas"
+import { esDe } from "@/lib/ofertas"
 import { firmarYPublicar, guardarEquipo } from "@/lib/publicar"
 import { insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
@@ -49,7 +50,7 @@ const LLENO = "No pudimos guardar: el navegador no tiene espacio."
 export function PublicacionRevision() {
   const id = useSearchParams().get("id")
   const { publicaciones: lista } = useResumen()
-  if (!lista) return <SinPermiso seccion="Publicaciones" />
+  if (!lista) return <SinPermiso seccion="Publicaciones y ofertas" />
   const p = lista.find((x) => x.id === id)
   if (!p)
     return (
@@ -147,10 +148,8 @@ function EnPestanas({
   const parametros = useSearchParams()
   const todas = useOfertas()
   const esProyecto = p.tipo === "Proyecto"
-  const ficha = inmuebles.useValor().find((i) => i.id === p.inmueble)
-  const nombre = ficha?.titulo ?? p.titulo
-  const suya = (o: Oferta) =>
-    esProyecto ? o.inmueble.startsWith(`${nombre} · `) : o.inmueble === nombre
+  inmuebles.useValor()
+  const suya = (o: Oferta) => esDe(o, p)
   const recibidas = todas?.filter(suya)
   /* La cuenta es de todas; quién ofertó y cuánto, solo con permiso. */
   const contadas = ofertas.useValor().filter(suya)

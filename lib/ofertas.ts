@@ -6,6 +6,7 @@ import {
   reemplazar,
   type Oferta,
   type Parte,
+  type Publicacion,
 } from "@/lib/casos"
 import {
   COMISIONES_INICIALES,
@@ -118,6 +119,16 @@ export function completa(o: Oferta) {
 }
 
 /** El proyecto de una unidad. */
+/** Lo que está en venta: el usado, o el proyecto sin la unidad. */
+export const enVenta = (o: Oferta) =>
+  o.proyecto ? o.inmueble.split(" · ")[0] : o.inmueble
+
+/** Si la oferta es por lo que se vende en esa publicación. */
+export const esDe = (o: Oferta, p: Publicacion) =>
+  !!o.proyecto === (p.tipo === "Proyecto") &&
+  enVenta(o) ===
+    (inmuebles.leer().find((i) => i.id === p.inmueble)?.titulo ?? p.titulo)
+
 export const proyectoDe = (o: Oferta) =>
   proyectos.leer().find((p) => o.inmueble.startsWith(`${p.nombre} · `))
 

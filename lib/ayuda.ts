@@ -113,7 +113,7 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
   },
   {
     id: "publicaciones",
-    nombre: "Publicaciones",
+    nombre: "Publicaciones y ofertas",
     ve: alguno("ver-cualquier-publicacion", "ver-solo-sus-publicaciones"),
     preguntas: [
       {

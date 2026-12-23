@@ -110,7 +110,7 @@ export function PublicacionesView() {
     window.history.replaceState(null, "", q.size ? `?${q}` : location.pathname)
   }
 
-  if (!lista) return <SinPermiso seccion="Publicaciones" />
+  if (!lista) return <SinPermiso seccion="Publicaciones y ofertas" />
 
   const asesorDe = (id: string) => {
     const u = equipo.find((x) => x.id === id)
@@ -169,7 +169,7 @@ export function PublicacionesView() {
   return (
     <>
       <PageHead
-        title="Publicaciones"
+        title="Publicaciones y ofertas"
         subtitle="Se validan y se publican solas. Atiendes solo las que tienen una excepción."
         actions={
           <DropdownMenu>

@@ -40,7 +40,7 @@ export function ContratoGeneral({ dentro }: { dentro?: boolean }) {
   /* Fuera del formulario, que se vuelve a montar al guardar. */
   const [aviso, setAviso] = useState("")
   const texto = contratoGeneral.useValor()
-  if (!publicaciones) return <SinPermiso seccion="Publicaciones" />
+  if (!publicaciones) return <SinPermiso seccion="Publicaciones y ofertas" />
   return (
     <Editor
       dentro={dentro}

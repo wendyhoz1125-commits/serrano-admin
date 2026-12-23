@@ -41,7 +41,7 @@ function Etiqueta() {
 }
 
 const enlaceMenu =
-  "flex min-h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#e4e7ea] transition-colors hover:bg-white/10 hover:text-white"
+  "flex min-h-9 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-[#e4e7ea] transition-colors hover:bg-white/10 hover:text-white"
 
 function Nav({ pathname }: { pathname: string }) {
   const resumen = useResumen()
@@ -201,11 +201,11 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-background lg:flex">
-      <div className="hidden w-[264px] shrink-0 lg:block">
+      <div className="hidden w-[280px] shrink-0 lg:block">
         <aside
           className={cn(
             degradado,
-            "fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col gap-4 px-4 pt-7 pb-6"
+            "fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col gap-4 px-4 pt-7 pb-6"
           )}
         >
           <div className="flex shrink-0 flex-col gap-4 pl-1">

@@ -40,7 +40,7 @@ export const principales: Item[] = [
     ],
   },
   {
-    label: "Publicaciones",
+    label: "Publicaciones y ofertas",
     href: "/publicaciones",
     icon: FileText,
     pendientes: "publicaciones",

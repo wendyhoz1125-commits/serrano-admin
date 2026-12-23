@@ -27,6 +27,7 @@ import {
   acordado,
   completa,
   diferencia,
+  enVenta,
   estadoDe,
   haceDias,
   etapasDe,
@@ -257,7 +258,7 @@ export function OfertaDetalle({ o: base }: { o: Oferta }) {
 
   return (
     <>
-      <Volver href={`/ofertas?inmueble=${encodeURIComponent(o.inmueble)}`} />
+      <Volver href={`/ofertas?inmueble=${encodeURIComponent(enVenta(o))}`} />
       <PageHead
         title={o.inmueble}
         subtitle={`${o.ciudad} · oferta de ${o.comprador}${o.cuando ? ` · ${o.cuando}` : ""}`}

@@ -88,7 +88,7 @@ function tramos(pathname: string): Tramo[] {
   if (a === "publicaciones" && b)
     return [
       inicio,
-      { label: "Publicaciones", href: "/publicaciones" },
+      { label: "Publicaciones y ofertas", href: "/publicaciones" },
       {
         label:
           {
@@ -100,7 +100,7 @@ function tramos(pathname: string): Tramo[] {
     ]
   const vista = {
     proyectos: "Proyectos",
-    publicaciones: "Publicaciones",
+    publicaciones: "Publicaciones y ofertas",
     ofertas: "Ofertas y cierres",
     "creditos-seguros": "Créditos y seguros",
     agenda: "Agenda",

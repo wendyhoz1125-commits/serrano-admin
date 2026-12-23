@@ -73,7 +73,7 @@ Iván Cruz (Fotógrafo) está como Invitado y Marcela Soto (Captador), como Inac
 | Mis tareas (se abre desde Inicio) | `/tareas` | `lib/tareas.ts` |
 | Inventario → Usados | `/inmuebles` | `lib/inmuebles.ts` |
 | Inventario → Proyectos | `/proyectos` | `lib/proyectos.ts` |
-| Publicaciones | `/publicaciones` | `lib/publicaciones.ts`, `lib/publicar.ts`, `lib/contrato.ts` |
+| Publicaciones y ofertas | `/publicaciones` | `lib/publicaciones.ts`, `lib/publicar.ts`, `lib/contrato.ts` |
 | Cambio de un propietario (se abre desde el inmueble) | `/inmuebles/cambio` | `lib/cambios.ts` |
 | Ofertas y cierres | `/ofertas` | `lib/ofertas.ts`, `lib/cierre.ts`, `lib/promesa.ts` |
 | Créditos y seguros | `/creditos-seguros` | `lib/solicitudes.ts` |
@@ -296,6 +296,8 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 23 dic. 2026 | La lista de Publicaciones muestra si es usado o proyecto, el asesor (o «Sin asignar») y si tiene excepción, en columnas de texto; solo el estado lleva etiqueta. El detalle de la excepción se ve al abrirla. La columna de acciones queda fija al desplazar (`fija`, en `components/ui/table.tsx`) |
 | 23 dic. 2026 | Los filtros de Publicaciones se abren con un ícono, en un panel lateral; en cada uno se pueden elegir varias opciones; el asesor va en lista desplegable (`SelectVarios`, en `components/ui/input.tsx`). Con filtros puestos aparece «Restablecer filtros» junto al ícono |
 | 23 dic. 2026 | El detalle de una publicación ya publicada tiene las pestañas Ofertas y Métricas (las mismas del propietario). Las ofertas son las guardadas; las vistas y visitas son de ejemplo (`lib/metricas.ts`) hasta conectar el servidor |
+| 23 dic. 2026 | «Ofertas y cierres» queda como lista general, con lo pendiente primero; «Ver ofertas» abre la pestaña Ofertas de la publicación. Un proyecto va en un solo renglón, con las ofertas de todas sus unidades. Lo que no tiene publicación se sigue viendo en `/ofertas?inmueble=` |
+| 23 dic. 2026 | El módulo Publicaciones se llama «Publicaciones y ofertas». Los permisos y las categorías de avisos conservan «Publicaciones» y «Ofertas» por separado |
 | 23 dic. 2026 | En las acciones de una publicación, «Detalle» la abre siempre, tenga o no excepción. «Asignar asesor» abre una ventana y pide motivo solo si ya tenía asesor. El usado publicado y su publicación tienen siempre el mismo asesor |
 
 ## Por confirmar

@@ -56,7 +56,7 @@ export function ConfiguracionSesiones() {
   const [aviso, setAviso] = useState("")
   const [viendo, setViendo] = useState("")
   const config = configSesiones.useValor()
-  if (!ve) return <SinPermiso seccion="Publicaciones" />
+  if (!ve) return <SinPermiso seccion="Publicaciones y ofertas" />
   return (
     <>
       <Volver href="/publicaciones" />
