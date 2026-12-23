@@ -87,6 +87,7 @@ Iván Cruz (Fotógrafo) está como Invitado y Marcela Soto (Captador), como Inac
 | Configuración | `/configuracion` | `lib/configuracion.ts` |
 | Notificaciones | `/notificaciones` | `lib/notificaciones.ts` |
 | Ayuda | `/ayuda` | `lib/ayuda.ts` |
+| Recorrido guiado (botón Ayuda, arriba) | todas | `lib/recorrido.ts` |
 
 Los casos de ejemplo (publicaciones, cambios, ofertas, solicitudes y visitas) están en `lib/casos.ts`.
 
@@ -253,6 +254,14 @@ Las unidades de un proyecto no llevan 1 %, 10 % ni promesa: siguen separación, 
 - Nadie puede desactivar su propia cuenta.
 - La organización sigue la de Wasi, el sistema que ya usa el equipo.
 
+### Recorrido guiado
+
+- La primera vez que alguien entra a Inicio ve una bienvenida y un recorrido general por el menú. Después, la primera vez que abre cada pantalla, se le explican sus acciones (27 pantallas, de 2 a 4 explicaciones).
+- Los dos se pueden saltar y salen una sola vez por persona en cada navegador. Se repiten desde Ayuda: «Ver el recorrido» y «Cómo usar esta pantalla».
+- Solo se explican las secciones que la persona puede abrir y las acciones que tiene a la vista.
+- Desde un formulario, el recorrido general no cambia de pantalla, para no perder lo escrito.
+- Los textos están en `lib/recorrido.ts`. Cada explicación ubica su botón o tarjeta por el nombre: **si se cambia el nombre en la pantalla, se cambia también ahí**; si no, esa explicación deja de salir.
+
 ## Registro de decisiones
 
 Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al final, con su fecha; si reemplaza otra, se dice cuál. Las que comparte con el cliente están en el [README del sitio](https://github.com/wendyhoz1125-commits/serrano#registro-de-decisiones).
@@ -299,6 +308,7 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 23 dic. 2026 | «Ofertas y cierres» queda como lista general, con lo pendiente primero; «Ver ofertas» abre la pestaña Ofertas de la publicación. Un proyecto va en un solo renglón, con las ofertas de todas sus unidades. Lo que no tiene publicación se sigue viendo en `/ofertas?inmueble=` |
 | 23 dic. 2026 | El módulo Publicaciones se llama «Publicaciones y ofertas». Los permisos y las categorías de avisos conservan «Publicaciones» y «Ofertas» por separado |
 | 23 dic. 2026 | En las acciones de una publicación, «Detalle» la abre siempre, tenga o no excepción. «Asignar asesor» abre una ventana y pide motivo solo si ya tenía asesor. El usado publicado y su publicación tienen siempre el mismo asesor |
+| 23 dic. 2026 | El panel tiene un recorrido guiado general y otro corto en cada pantalla con sus acciones internas. Se saltan y se repiten desde Ayuda |
 
 ## Por confirmar
 

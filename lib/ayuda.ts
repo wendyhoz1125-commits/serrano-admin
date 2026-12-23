@@ -44,6 +44,11 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
         enlace: { texto: "Ver mis tareas", href: "/tareas" },
       },
       {
+        pregunta: "¿Cómo vuelvo a ver el recorrido del panel?",
+        respuesta:
+          "Pulsa Ayuda, arriba a la derecha. «Ver el recorrido» te muestra cada sección y «Cómo usar esta pantalla» te explica las acciones de la que tienes abierta.",
+      },
+      {
         pregunta: "¿Por qué no puedo entrar a una sección?",
         respuesta:
           "Tu tipo de usuario no la incluye. Si la necesitas para tu trabajo, pídesela a quien administra el panel.",

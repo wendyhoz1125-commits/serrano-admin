@@ -78,7 +78,10 @@ export function PermisosView() {
       />
 
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-wrap items-end gap-3 max-sm:w-full">
+        <div
+          data-recorrido="tipo"
+          className="flex flex-wrap items-end gap-3 max-sm:w-full"
+        >
           <Field className="w-full sm:w-64">
             <Label htmlFor="tipo">Tipo de usuario</Label>
             <Select

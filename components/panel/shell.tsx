@@ -4,10 +4,15 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { ChevronDown, LogOut, Menu, X } from "lucide-react"
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 
 import { Breadcrumbs } from "@/components/panel/breadcrumbs"
 import { LanguageMenu } from "@/components/panel/language-menu"
+import {
+  AyudaMenu,
+  Recorrido,
+  type Abierto,
+} from "@/components/panel/recorrido"
 import { fijos, principales, type Item } from "@/components/panel/nav"
 import { useEnNavegador } from "@/lib/almacen"
 import { useResumen } from "@/lib/inicio"
@@ -57,6 +62,7 @@ function Nav({ pathname }: { pathname: string }) {
           className="group/g shrink-0"
         >
           <summary
+            data-recorrido={it.label}
             className={cn(
               enlaceMenu,
               "cursor-pointer list-none [&::-webkit-details-marker]:hidden"
@@ -95,6 +101,7 @@ function Nav({ pathname }: { pathname: string }) {
       <Link
         key={it.href}
         href={it.href}
+        data-recorrido={it.label}
         aria-current={actual ? "page" : undefined}
         className={cn(
           enlaceMenu,
@@ -179,6 +186,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
   const { usuario } = useSesion()
 
   /* Menú de pantallas chicas: se cierra al cambiar de ruta, con Escape o al tocar fuera. */
+  const [recorrido, setRecorrido] = useState<Abierto | null>(null)
   const [movilEn, setMovilEn] = useState<string | null>(null)
   const movilAbierto = movilEn === pathname
   useEffect(() => {
@@ -201,6 +209,13 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-background lg:flex">
+      <Suspense fallback={null}>
+        <Recorrido
+          usuario={usuario}
+          abierto={recorrido}
+          onCambio={setRecorrido}
+        />
+      </Suspense>
       <div className="hidden w-[280px] shrink-0 lg:block">
         <aside
           className={cn(
@@ -234,11 +249,13 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             />
           </Link>
           <div className="ml-auto flex items-center gap-1">
+            <AyudaMenu onAbrir={setRecorrido} />
             <LanguageMenu />
           </div>
           <button
             type="button"
             aria-label="Abrir el menú"
+            data-recorrido="menu"
             aria-expanded={movilAbierto}
             aria-controls="menu-movil"
             onClick={() => setMovilEn(pathname)}
@@ -306,7 +323,8 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           {/* En móvil ya queda fija la barra de arriba. */}
           <div className="flex items-center justify-between gap-4 lg:sticky lg:top-0 lg:z-30 lg:-mx-10 lg:border-b lg:border-border lg:bg-background lg:px-10 lg:py-3">
             <Breadcrumbs />
-            <div className="hidden items-center gap-4 lg:flex">
+            <div className="hidden items-center gap-1 lg:flex">
+              <AyudaMenu onAbrir={setRecorrido} />
               <LanguageMenu />
             </div>
           </div>

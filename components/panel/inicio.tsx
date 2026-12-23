@@ -140,6 +140,7 @@ export function Inicio() {
       {indicadores.length > 0 && (
         <section
           aria-label="Resumen"
+          data-recorrido="resumen"
           className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-5"
         >
           {indicadores.map((k) => (
@@ -157,7 +158,10 @@ export function Inicio() {
       )}
 
       {r.atencion.length > 0 && (
-        <Card className="gap-1 border-l-[6px] border-primary px-4 py-5 md:px-6">
+        <Card
+          data-recorrido="atencion"
+          className="gap-1 border-l-[6px] border-primary px-4 py-5 md:px-6"
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="text-lg">
               {r.delEquipo

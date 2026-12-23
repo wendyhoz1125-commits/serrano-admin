@@ -216,7 +216,10 @@ export function ClientesView() {
         <SinClientes />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
+          <div
+            data-recorrido="filtros"
+            className="flex flex-wrap items-center gap-3"
+          >
             <Input
               type="search"
               aria-label="Buscar clientes"

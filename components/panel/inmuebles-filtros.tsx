@@ -305,6 +305,7 @@ export function BarraFiltros({
         setAbierto(false)
         onAplicar(borrador)
       }}
+      data-recorrido="filtros"
       className="relative flex flex-wrap items-center gap-2"
     >
       <div

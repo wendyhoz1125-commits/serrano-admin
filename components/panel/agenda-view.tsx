@@ -86,7 +86,7 @@ export function AgendaView() {
         </Card>
       )}
       {dias.map((dia) => (
-        <Card key={dia} className="gap-2 p-5">
+        <Card key={dia} data-recorrido="dia" className="gap-2 p-5">
           <h2 className="text-xl">{nombreDia(dia)}</h2>
           <ul className="divide-y">
             {lista

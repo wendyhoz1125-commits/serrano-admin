@@ -28,7 +28,10 @@ export function DetalleExcepcion({ p }: { p: Publicacion }) {
   const e = p.excepcion!
   const { titulo, explica } = EXCEPCIONES[e.tipo]
   return (
-    <Card className="gap-4 border-l-[6px] border-primary p-5">
+    <Card
+      data-recorrido="excepcion"
+      className="gap-4 border-l-[6px] border-primary p-5"
+    >
       <h2 className="text-xl">{titulo}</h2>
       <p>{explica}</p>
       {e.detalle.length > 0 && (
