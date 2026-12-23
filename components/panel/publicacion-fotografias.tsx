@@ -13,7 +13,7 @@ import { Field, Input, Label, Select } from "@/components/ui/input"
 import { publicaciones, visitas, type Publicacion } from "@/lib/casos"
 import type { Foto } from "@/lib/inmuebles"
 import { usarFotos } from "@/lib/publicar"
-import { atiende, configSesiones, horaCorta, nombresDias } from "@/lib/sesiones"
+import { configSesiones, horaCorta, horasSesion, minutos } from "@/lib/sesiones"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 import { guardarPublicacion } from "@/lib/trazabilidad"
@@ -54,8 +54,8 @@ export function FotografiasPublicacion({
   const config = configSesiones.useValor()
   const elegido =
     fotografo ||
-    (lista.some((u) => u.id === config.fotografo)
-      ? config.fotografo
+    (lista.some((u) => u.id === config.encargado)
+      ? config.encargado
       : (lista[0]?.id ?? ""))
   /* Las horas que ese fotógrafo ya tiene ese día no se ofrecen. */
   const ocupadas = publicaciones
@@ -68,7 +68,10 @@ export function FotografiasPublicacion({
         x.sesion.fotografo === elegido
     )
     .map((x) => x.sesion!.hora)
-  const libres = config.horas.filter((h) => !ocupadas.includes(h))
+  const libres = horasSesion(config, elegido, fecha).filter(
+    (h) =>
+      !ocupadas.some((o) => Math.abs(minutos(o) - minutos(h)) < config.duracion)
+  )
   /* La cita que ya tiene se conserva aunque haya cambiado el horario. */
   if (
     sesion &&
@@ -116,9 +119,9 @@ export function FotografiasPublicacion({
   function agendar() {
     if (!fecha || fecha < hoy())
       return setError("Elige una fecha de hoy en adelante.")
-    if (!atiende(config, fecha) && fecha !== sesion?.fecha)
+    if (!libres.length)
       return setError(
-        `Las sesiones se hacen: ${nombresDias(config.dias)}. Elige otra fecha.`
+        `${nombreDe(elegido)} no tiene horas libres ese día. Elige otra fecha.`
       )
     if (!libres.includes(hora)) return setError("Elige la hora.")
     if (reagenda && !motivo.trim())
@@ -128,7 +131,13 @@ export function FotografiasPublicacion({
       guardarPublicacion(
         {
           ...p,
-          sesion: { ...sesion, fecha, hora, fotografo: elegido },
+          sesion: {
+            ...sesion,
+            fecha,
+            hora,
+            fotografo: elegido,
+            porCliente: sesion?.porCliente && !reagenda,
+          },
         },
         quien,
         { motivo }
@@ -229,6 +238,7 @@ export function FotografiasPublicacion({
           <p>
             Cita el <b>{fechaLarga(sesion.fecha)}</b> a las{" "}
             <b>{horaCorta(sesion.hora)}</b> con {nombreDe(sesion.fotografo)}.
+            {sesion.porCliente && ` La eligió ${p.cliente} desde la web.`}
           </p>
           {puede && (
             <>

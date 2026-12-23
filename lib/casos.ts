@@ -69,6 +69,8 @@ export type Publicacion = Caso & {
     fecha: string
     hora: string
     fotografo: string
+    /** La eligió el propietario en la agenda de la web. */
+    porCliente?: boolean
     fotos?: Foto[]
     /** Las fotos ya están en la publicación. */
     lista?: boolean
@@ -172,7 +174,7 @@ export const publicaciones = crearAlmacen<Publicacion[]>(
     pub("PB-12", "dr", "Apartamento Altos de Cañaveral", "Apartamento", "Floridablanca", 390, "Jorge Pardo", "hace 5 días", 5 * DIA, 2, "Publicado", {
       inmueble: "SR-0144",
       pideFotos: true,
-      sesion: { fecha: enDosDias(), hora: "10:00", fotografo: "ic" },
+      sesion: { fecha: enDosDias(), hora: "09:00", fotografo: "ic", porCliente: true },
     }),
     pub("PB-13", "dr", "Casa Altos del Jardín", "Casa", "Floridablanca", 620, "Camila Rodríguez", "hace 2 meses", 60 * DIA, 3, "Publicado", { inmueble: "SR-0145" }),
     pub("PB-14", "dr", "Apto Cabecera", "Apartamento", "Bucaramanga", 420, "Jorge Pardo", "hace 2 meses", 60 * DIA, 2, "Publicado", { inmueble: "SR-0138" }),
@@ -735,7 +737,7 @@ export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-3", [
     asesor: "dr",
     dia: 2,
     fecha: enDosDias(),
-    hora: "10:00 a. m.",
+    hora: "9:00 a. m.",
     inmueble: "Apartamento Altos de Cañaveral",
     cliente: "Jorge Pardo",
     estado: "Confirmada",

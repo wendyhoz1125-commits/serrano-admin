@@ -4,7 +4,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { Campo, Casilla } from "@/components/panel/campo"
+import { Campo } from "@/components/panel/campo"
 import {
   Alternar,
   FormularioConfig,
@@ -13,6 +13,7 @@ import {
   type Cambio,
   type Pestana,
 } from "@/components/panel/configuracion-partes"
+import { DiaTramos } from "@/components/panel/dia-tramos"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -21,53 +22,21 @@ import {
   DialogContent,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { Select } from "@/components/ui/input"
 import { visitas, type Visita } from "@/lib/casos"
 import type { Horarios as Datos, Tramo } from "@/lib/configuracion"
-import { DIAS, horaCorta } from "@/lib/sesiones"
+import {
+  DIAS,
+  errorDe,
+  horaCorta,
+  horasDe,
+  minutos,
+  textoTramos,
+} from "@/lib/sesiones"
 
-const HORAS = Array.from(
-  { length: 13 },
-  (_, n) => `${String(n + 7).padStart(2, "0")}:00`
-)
-const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))
-const aHora = (m: number) =>
-  `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
-
-const textoTramos = (t: Tramo[]) =>
-  t.length
-    ? t.map((x) => `${horaCorta(x.inicio)} a ${horaCorta(x.fin)}`).join(" y ")
-    : "Cerrado"
 const textoAntelacion = (h: Datos) =>
   h.segunEstado
     ? `Publicado ${h.antelacion.publicado} h, apartado ${h.antelacion.apartado} h`
     : `${h.antelacion.todos} h para todos`
-
-/** El error de un día, si lo hay. */
-function errorDe(tramos: Tramo[]) {
-  for (const [n, t] of tramos.entries()) {
-    if (t.inicio >= t.fin)
-      return "La hora final debe ser después de la inicial."
-    const cruce = tramos
-      .slice(0, n)
-      .find((x) => t.inicio < x.fin && x.inicio < t.fin)
-    if (cruce)
-      return `Se cruza con el tramo de ${horaCorta(cruce.inicio)} a ${horaCorta(cruce.fin)}.`
-  }
-}
-
-/** Las horas que ofrece la web en un día. */
-const horasDe = (tramos: Tramo[], duracion: number) =>
-  tramos.flatMap((t) => {
-    const horas: string[] = []
-    for (
-      let m = minutos(t.inicio);
-      m + duracion <= minutos(t.fin);
-      m += duracion
-    )
-      horas.push(horaCorta(aHora(m)))
-    return horas
-  })
 
 /* «3:00 p. m.» → minutos del día. */
 function minutosDe(hora: string) {
@@ -111,7 +80,9 @@ function Formulario({ config, edita, onListo }: Pestana) {
   )
   /* El primer día abierto sirve de ejemplo. */
   const muestra = DIAS.find(([n]) => d.dias[n].length)
-  const ejemplo = muestra ? horasDe(d.dias[muestra[0]], d.duracion) : []
+  const ejemplo = muestra
+    ? horasDe(d.dias[muestra[0]], d.duracion).map(horaCorta)
+    : []
 
   function escribir(motivo: string) {
     const error = guardarConfig(
@@ -200,7 +171,7 @@ function Formulario({ config, edita, onListo }: Pestana) {
             </p>
             <ul className="flex flex-col divide-y">
               {DIAS.map(([n, nombre]) => (
-                <Dia
+                <DiaTramos
                   key={n}
                   nombre={nombre}
                   tramos={d.dias[n]}
@@ -342,105 +313,5 @@ function Formulario({ config, edita, onListo }: Pestana) {
         )}
       </Dialog>
     </>
-  )
-}
-
-function Dia({
-  nombre,
-  tramos,
-  edita,
-  onChange,
-}: {
-  nombre: string
-  tramos: Tramo[]
-  edita: boolean
-  onChange: (t: Tramo[]) => void
-}) {
-  const error = errorDe(tramos)
-  const hora = (n: number, cual: keyof Tramo) => (
-    <Select
-      aria-label={`${nombre}, tramo ${n + 1}, ${cual === "inicio" ? "desde" : "hasta"}`}
-      className="w-32"
-      disabled={!edita}
-      value={tramos[n][cual]}
-      onChange={(e) =>
-        onChange(
-          tramos.map((t, k) => (k === n ? { ...t, [cual]: e.target.value } : t))
-        )
-      }
-    >
-      {HORAS.map((h) => (
-        <option key={h} value={h}>
-          {horaCorta(h)}
-        </option>
-      ))}
-    </Select>
-  )
-  /* El tramo nuevo empieza donde termina el último, si cabe. */
-  const ultimo = tramos.at(-1)?.fin
-  const siguiente = HORAS.indexOf(ultimo ?? "") + 1
-  return (
-    <li className="flex flex-wrap gap-x-6 gap-y-2 py-3">
-      <div className="w-32">
-        <Casilla
-          label={nombre}
-          checked={tramos.length > 0}
-          disabled={!edita}
-          onChange={(si) =>
-            onChange(si ? [{ inicio: "09:00", fin: "12:00" }] : [])
-          }
-        />
-      </div>
-      <div className="flex min-w-0 flex-1 basis-72 flex-col gap-2">
-        {!tramos.length && (
-          <span className="flex min-h-7 items-center text-muted-foreground">
-            Cerrado
-          </span>
-        )}
-        {tramos.map((_, n) => (
-          <div key={n} className="flex flex-wrap items-center gap-2">
-            {hora(n, "inicio")}
-            <span>a</span>
-            {hora(n, "fin")}
-            {edita && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Quitar el tramo ${n + 1} del ${nombre.toLowerCase()}`}
-                onClick={() => onChange(tramos.filter((_, k) => k !== n))}
-              >
-                Quitar
-              </Button>
-            )}
-          </div>
-        ))}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        {edita && tramos.length > 0 && siguiente < HORAS.length && (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="self-start px-0"
-            aria-label={`Añadir tramo al ${nombre.toLowerCase()}`}
-            onClick={() =>
-              onChange([
-                ...tramos,
-                {
-                  inicio: HORAS[Math.min(siguiente, HORAS.length - 2)],
-                  fin: HORAS[Math.min(siguiente + 2, HORAS.length - 1)],
-                },
-              ])
-            }
-          >
-            Añadir tramo
-          </Button>
-        )}
-      </div>
-    </li>
   )
 }

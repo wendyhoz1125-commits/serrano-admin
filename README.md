@@ -156,7 +156,7 @@ Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme 
 - Si falta un campo o está mal, se marca en rojo con su mensaje debajo y la pantalla va al primero.
 - Notaría, impuesto, registro y retención no se piden al crear: se suman al cierre como «Gastos agregados».
 - Un inmueble o proyecto creado por el equipo queda en Borrador hasta tener los documentos y la firma. Al firmar se publica solo.
-- Las fotos son opcionales: hasta 20, en JPG o PNG de máximo 10 MB. La sesión con fotógrafo es gratis y se ofrece en las ciudades marcadas en Configuración → Zonas.
+- Las fotos son opcionales: hasta 20, en JPG o PNG de máximo 10 MB. La sesión con fotógrafo es gratis y se ofrece en las ciudades marcadas en Configuración → Zonas. El propietario elige el día y la hora en la web, como en una visita. La agenda de cada fotógrafo se define en Publicaciones → Sesiones de fotos: tramos por día, días que no atiende, duración y antelación. La web ofrece la del fotógrafo encargado, sin festivos ni horas tomadas.
 - La dirección exacta solo la ve el equipo; en el sitio se muestra la zona.
 - Reasignar un inmueble exige permiso y un motivo.
 
@@ -263,6 +263,7 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | Sin asesor y tarea vencida se avisan al Director; pago fallido y liquidación, al asesor; desistimiento, a quienes resuelven excepciones |
 | 22 dic. 2026 | Sin turno ni guardia, el contacto se asigna a quien abre el siguiente turno en la zona |
 | 22 dic. 2026 | La sesión de fotos empieza en Bucaramanga, Floridablanca, Girón y Piedecuesta |
+| 22 dic. 2026 | La sesión de fotos se agenda como una visita y el administrador define la agenda de cada fotógrafo |
 | 22 dic. 2026 | Un cliente con casos en marcha no se borra |
 | 22 dic. 2026 | Al reasignar un cliente solo pasan los casos del asesor anterior |
 | 22 dic. 2026 | Los días hábiles descuentan festivos |
