@@ -286,6 +286,7 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
 | 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
 | 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
+| 22 dic. 2026 | En los proyectos el cliente elige la tipología al agendar la visita y la Agenda la muestra |
 | 22 dic. 2026 | El estado Ajustes se mantiene solo para dos casos: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Lo ilegible o vencido se rechaza al subirlo |
 
 ## Por confirmar

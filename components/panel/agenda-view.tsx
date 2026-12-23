@@ -99,6 +99,7 @@ export function AgendaView() {
                   <div className="min-w-[220px] flex-1">
                     <b className="block">
                       {v.hora} · {v.inmueble}
+                      {v.tipologia && ` · ${v.tipologia}`}
                     </b>
                     <span className="text-muted-foreground">
                       {v.tipo ? "Sesión de fotos" : "Visita"} con {v.cliente} ·{" "}

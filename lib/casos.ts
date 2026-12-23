@@ -694,6 +694,8 @@ export type Visita = Caso & {
   dia: number
   hora: string
   inmueble: string
+  /** En un proyecto, la tipología que el cliente quiere conocer. */
+  tipologia?: string
   cliente: string
   estado: "Por confirmar" | "Confirmada" | "Otra hora propuesta"
   /** Sin valor es una visita de un cliente. */
@@ -716,7 +718,8 @@ const visita = (
   inmueble: string,
   cliente: string,
   atiende?: string,
-  cuando?: string
+  cuando?: string,
+  tipologia?: string
 ): Visita => ({
   id: `VS-${n}`,
   asesor,
@@ -728,6 +731,7 @@ const visita = (
   estado: atiende ? "Por confirmar" : "Confirmada",
   cuando,
   atiende,
+  tipologia,
 })
 
 // prettier-ignore
@@ -745,7 +749,7 @@ export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-3", [
   },
   visita(1, "dr", 0, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Sofía Ardila"),
   visita(2, "dr", 0, "11:30 a. m.", "Apto Cabecera", "Luis Prada", "Jorge Pardo", "hace 1 día"),
-  visita(3, "pr", 0, "3:00 p. m.", "Reserva de Piedecuesta", "Ana Torres"),
+  visita(3, "pr", 0, "3:00 p. m.", "Reserva de Piedecuesta", "Ana Torres", undefined, undefined, "Tipo A"),
   visita(4, "pr", 0, "4:00 p. m.", "Casa Lagos del Cacique", "Luis Prada"),
   visita(5, "pr", 0, "5:15 p. m.", "Lote Piedecuesta", "Camila Rodríguez", "Marta Gómez", "hace 3 horas"),
   visita(6, "dr", 1, "10:00 a. m.", "Apto Cabecera", "Nora Díaz"),
@@ -756,7 +760,7 @@ export const visitas = crearAlmacen<Visita[]>("serrano-admin:visitas-3", [
   visita(11, "dr", 3, "9:00 a. m.", "Apto Cabecera", "Rosa León"),
   visita(12, "pr", 3, "11:00 a. m.", "Oficina Sotomayor", "Jorge Ruiz"),
   visita(13, "dr", 3, "4:00 p. m.", "Casa Terrazas de Ruitoque", "Lucía Mora"),
-  visita(14, "pr", 4, "9:00 a. m.", "Reserva de Piedecuesta", "Sofía Ardila"),
+  visita(14, "pr", 4, "9:00 a. m.", "Reserva de Piedecuesta", "Sofía Ardila", undefined, undefined, "Todas las tipologías"),
   visita(15, "pr", 5, "10:00 a. m.", "Lote Piedecuesta", "Andrés Vargas", "Marta Gómez", "hace 2 días"),
   visita(16, "dr", 5, "11:00 a. m.", "Apto Cabecera", "Marta Gómez"),
   visita(17, "dr", 6, "9:00 a. m.", "Casa Terrazas de Ruitoque", "Andrés Vargas"),
