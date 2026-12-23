@@ -1,6 +1,7 @@
 "use client"
 
-/* Los cambios que hacen los propietarios en lo que ya está publicado. */
+/* Un cambio del propietario en su inmueble publicado: si no pasó la
+   validación, aquí se decide. */
 import { FilePen } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -9,7 +10,6 @@ import { useState } from "react"
 import { MensajeError } from "@/components/panel/campo"
 import { EmptyState } from "@/components/panel/empty-state"
 import { PageHead } from "@/components/panel/page-head"
-import { PublicacionesTabs } from "@/components/panel/publicaciones-tabs"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Volver } from "@/components/panel/volver"
 import { Alert } from "@/components/ui/alert"
@@ -34,89 +34,26 @@ import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
 const LLENO = "No pudimos guardar: el navegador no tiene espacio."
-const RUTA = "/publicaciones/cambios"
 
-export function CambiosView() {
+export function CambioInmueble() {
   const { cambios } = useResumen()
   const id = useSearchParams().get("id")
-  if (!cambios) return <SinPermiso seccion="Publicaciones" />
-  const elegido = cambios.find((c) => c.id === id)
-  if (elegido) return <Detalle key={elegido.id} c={elegido} />
-
-  /* Primero los que esperan al equipo. */
-  const lista = [...cambios].sort(
-    (a, b) => Number(b.estado === "No pasó") - Number(a.estado === "No pasó")
-  )
-  return (
-    <>
-      <PageHead
-        title="Publicaciones"
-        subtitle="Los cambios se validan y se aplican al instante. Solo atiendes los que no pasan."
-      />
-      <PublicacionesTabs actual={RUTA} />
-      {lista.length === 0 ? (
-        <EmptyState icon={FilePen} title="No hay cambios de propietarios">
-          Cuando un propietario cambie algo publicado, lo ves aquí.
+  if (!cambios) return <SinPermiso seccion="Usados" />
+  const c = cambios.find((x) => x.id === id)
+  if (!c)
+    return (
+      <>
+        <Volver href="/inmuebles" />
+        <EmptyState
+          icon={FilePen}
+          titleAs="h1"
+          title="No encontramos ese cambio"
+        >
+          Los cambios de cada inmueble están en su trazabilidad.
         </EmptyState>
-      ) : (
-        <Table label="Cambios de propietarios">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Inmueble</TableHead>
-              <TableHead>Propietario</TableHead>
-              <TableHead>Qué cambió</TableHead>
-              <TableHead>Cuándo</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>
-                <span className="sr-only">Acciones</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {lista.map((c) => {
-              const [unico] = c.campos
-              const pendiente = c.estado === "No pasó"
-              return (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <b className="block">{c.titulo}</b>
-                    <span className="text-muted-foreground">{c.inmueble}</span>
-                  </TableCell>
-                  <TableCell>{c.cliente}</TableCell>
-                  <TableCell>
-                    <span className="block">{c.resumen}</span>
-                    {c.campos.length === 1 && (
-                      <span className="text-muted-foreground">
-                        De {unico.antes} a {unico.despues}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="first-letter:uppercase">
-                    {c.cuando}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={insigniaCambio[c.estado]}>{c.estado}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Link
-                      href={`${RUTA}?id=${c.id}`}
-                      aria-label={`${pendiente ? "Resolver" : "Ver"} el cambio de ${c.titulo}`}
-                      className={buttonVariants({
-                        variant: pendiente ? "default" : "outline",
-                        size: "sm",
-                      })}
-                    >
-                      {pendiente ? "Resolver" : "Ver"}
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      )}
-    </>
-  )
+      </>
+    )
+  return <Detalle key={c.id} c={c} />
 }
 
 function Detalle({ c }: { c: CambioPropietario }) {
@@ -141,7 +78,7 @@ function Detalle({ c }: { c: CambioPropietario }) {
 
   return (
     <>
-      <Volver href={RUTA} />
+      <Volver href={`/inmuebles/ficha?id=${c.inmueble}`} />
       <PageHead
         title={c.titulo}
         subtitle={`${c.inmueble} · cambio de ${c.cliente} · ${c.cuando}`}

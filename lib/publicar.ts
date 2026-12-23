@@ -1,5 +1,10 @@
 /* Al firmar, la publicación sale sola y el inmueble entra al inventario. */
-import { type Publicacion } from "@/lib/casos"
+import {
+  publicaciones,
+  reemplazar,
+  visitas,
+  type Publicacion,
+} from "@/lib/casos"
 import { contratoGeneral, llenarContrato } from "@/lib/contrato"
 import {
   guardarInmueble,
@@ -46,6 +51,36 @@ export function firmarYPublicar(p: Publicacion) {
     }
   )
   return guardada ? { inmueble } : null
+}
+
+/** Guarda el asesor o la nota. El inmueble ya publicado y la cita de fotos
+    quedan a cargo del mismo asesor. */
+export function guardarEquipo(
+  p: Publicacion,
+  cambio: Partial<Pick<Publicacion, "asesor" | "nota">>,
+  quien: string,
+  motivo: string
+) {
+  const nueva = { ...p, ...cambio }
+  if (!guardarPublicacion(nueva, quien, { motivo })) return false
+  if (nueva.asesor === p.asesor) return true
+  const cita = visitas.leer().find((v) => v.id === `FT-${p.id}`)
+  if (cita) reemplazar(visitas, { ...cita, asesor: nueva.asesor })
+  const ficha = inmuebles.leer().find((i) => i.id === p.inmueble)
+  if (ficha && ficha.asesor !== nueva.asesor)
+    guardarInmueble({ ...ficha, asesor: nueva.asesor }, motivo)
+  return true
+}
+
+/** Al reasignar el inmueble, su publicación cambia de asesor con él. */
+export function pasarPublicacion(
+  inmueble: string,
+  asesor: string,
+  quien: string,
+  motivo: string
+) {
+  const p = publicaciones.leer().find((x) => x.inmueble === inmueble)
+  if (p && p.asesor !== asesor) guardarEquipo(p, { asesor }, quien, motivo)
 }
 
 /** Pone en la publicación las fotos de la sesión. */

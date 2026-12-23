@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dialog"
 import { Field, Label, Select } from "@/components/ui/input"
 import { asesoresDe, guardarInmueble, type Inmueble } from "@/lib/inmuebles"
+import { pasarPublicacion } from "@/lib/publicar"
+import { nombreDeSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
 const SIN_ESPACIO =
@@ -42,6 +44,7 @@ export function Reasignar({
     if (!motivo.trim()) return setError("Escribe por qué haces el cambio.")
     if (!guardarInmueble({ ...inmueble, asesor: nueva.id }, motivo))
       return setError(SIN_ESPACIO)
+    pasarPublicacion(inmueble.id, nueva.id, nombreDeSesion(), motivo)
     onListo(
       `Ahora la asesoría la lleva ${nombreCompleto(nueva)}. (Modo de prueba: no se envían avisos.)`
     )

@@ -26,6 +26,7 @@ import { useAviso } from "@/lib/aviso"
 import { chats } from "@/lib/asistente-ia"
 import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
 import { conversaciones, permisosConversaciones } from "@/lib/conversaciones"
+import { useResumen } from "@/lib/inicio"
 import {
   estaPublicado,
   guardarInmueble,
@@ -139,6 +140,12 @@ function Ficha({ i }: { i: Inmueble }) {
         : []
     }),
   ]
+  /* Lo que cambió el propietario y todavía no se aplica. */
+  const porDecidir = useResumen().cambios?.filter(
+    (c) =>
+      c.inmueble === i.id &&
+      (c.estado === "No pasó" || c.estado === "Espera soporte")
+  )
   const [aviso, setAviso] = useAviso()
   const [dialogo, setDialogo] = useState<"reasignar" | null>(null)
 
@@ -211,6 +218,29 @@ function Ficha({ i }: { i: Inmueble }) {
       <Volver href="/inmuebles" texto="Volver a usados" />
 
       {aviso && <Alert variant="success">{aviso}</Alert>}
+
+      {porDecidir?.map((c) => (
+        <Card key={c.id} className="gap-3 border-l-[6px] border-primary p-5">
+          <h2 className="text-xl">
+            {c.estado === "No pasó"
+              ? "Un cambio del propietario no pasó la validación"
+              : "Un cambio del propietario espera un soporte"}
+          </h2>
+          <p>
+            {c.resumen}: {c.problema} El sitio sigue mostrando los datos de
+            antes.
+          </p>
+          <Link
+            href={`/inmuebles/cambio?id=${c.id}`}
+            className={buttonVariants({
+              variant: c.estado === "No pasó" ? "default" : "outline",
+              className: "self-start",
+            })}
+          >
+            {c.estado === "No pasó" ? "Resolver" : "Ver el cambio"}
+          </Link>
+        </Card>
+      ))}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">

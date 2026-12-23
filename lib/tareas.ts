@@ -120,7 +120,7 @@ export function tareasDe(casos: Casos): Tarea[] {
           titulo: `Cambio sin validar · ${c.titulo}`,
           detalle: `${c.cliente}: ${c.resumen.toLowerCase()}`,
           accion: "Resolver",
-          href: `/publicaciones/cambios?id=${c.id}`,
+          href: `/inmuebles/cambio?id=${c.id}`,
           asesor: c.asesor,
           pasar: (asesor) =>
             guardarCambio(c, { asesor }, PLATAFORMA, {

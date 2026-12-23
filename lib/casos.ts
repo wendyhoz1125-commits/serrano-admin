@@ -116,7 +116,7 @@ const enDosDias = () =>
 const DIA = 24
 // prettier-ignore
 export const publicaciones = crearAlmacen<Publicacion[]>(
-  "serrano-admin:publicaciones-2",
+  "serrano-admin:publicaciones-3",
   [
     pub("PB-01", "pr", "Casa Pan de Azúcar", "Casa", "Bucaramanga", 980, "Camila Rodríguez", "hace 2 días", 2 * DIA, 1, "Rechazado", {
       mensaje: "El certificado tiene un embargo vigente.",
@@ -162,7 +162,7 @@ export const publicaciones = crearAlmacen<Publicacion[]>(
         ],
       },
     }),
-    pub("PB-05", "pr", "Local Cañaveral", "Local comercial", "Floridablanca", 360, "Luis Prada", "hace 1 hora", 1, 2, "Validación"),
+    pub("PB-05", "", "Local Cañaveral", "Local comercial", "Floridablanca", 360, "Luis Prada", "hace 1 hora", 1, 2, "Validación"),
     pub("PB-06", "dr", "Casa San Juan de Girón", "Casa", "Girón", 735, "Camila Rodríguez", "hace 3 días", 3 * DIA, 4, "Ajustes", {
       mensaje: "Matrícula inmobiliaria: la que escribió no coincide con la del certificado. A la escritura le falta una página.",
     }),

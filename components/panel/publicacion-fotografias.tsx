@@ -227,7 +227,7 @@ export function FotografiasPublicacion({
   )
 
   return (
-    <Card className="gap-3 p-5">
+    <Card id="fotografias" className="scroll-mt-20 gap-3 p-5">
       <h2 className="text-xl">Fotografías</h2>
       {sesion?.lista ? (
         <p className="text-muted-foreground">

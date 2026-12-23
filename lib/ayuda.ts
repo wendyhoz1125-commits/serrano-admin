@@ -145,11 +145,8 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
       {
         pregunta: "¿Qué pasa cuando un propietario cambia su publicación?",
         respuesta:
-          "El cambio se valida y se aplica al instante. Si no pasa, el sitio sigue mostrando los datos de antes y te llega para que decidas: pedir un soporte, aplicarlo o dejarlo como estaba.",
-        enlace: {
-          texto: "Ver cambios de propietarios",
-          href: "/publicaciones/cambios",
-        },
+          "El cambio se valida y se aplica al instante. Si no pasa, el sitio sigue mostrando los datos de antes y te llega como tarea y como aviso en la ficha del inmueble para que decidas: pedir un soporte, aplicarlo o dejarlo como estaba. Todos los cambios quedan en la trazabilidad del inmueble.",
+        enlace: { texto: "Ver mis tareas", href: "/tareas" },
       },
       {
         pregunta: "¿Dónde veo quién cambió algo?",

@@ -57,7 +57,7 @@ export function DetalleExcepcion({ p }: { p: Publicacion }) {
           </TableHeader>
           <TableBody>
             {[
-              ["Inmueble", `${e.otra.titulo} · ${e.otra.codigo}`, p.titulo],
+              ["Usado", `${e.otra.titulo} · ${e.otra.codigo}`, p.titulo],
               ["Quién la envió", e.otra.cliente, p.cliente],
               ["Desde", e.otra.desde, p.cuando],
               ["Precio", pesos(e.otra.precio), pesos(p.precio)],

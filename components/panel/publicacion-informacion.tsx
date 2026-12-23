@@ -109,7 +109,7 @@ export function InformacionPublicacion({ p }: { p: Publicacion }) {
         </Grupo>
       ) : (
         <>
-          <Grupo titulo="Inmueble">
+          <Grupo titulo="Usado">
             <Filas
               filas={[
                 ["Tipo", i.tipo],

@@ -30,11 +30,12 @@ function historialEjemplo(p: Publicacion): Evento[] {
     despues: string
   ) => anotar(parte, quien, { campo: "Estado", antes, despues })
 
-  anotar(0.02, PLATAFORMA, {
-    texto: "Asignó el asesor",
-    campo: "Asesor",
-    despues: persona(p.asesor),
-  })
+  if (p.asesor)
+    anotar(0.02, PLATAFORMA, {
+      texto: "Asignó el asesor",
+      campo: "Asesor",
+      despues: persona(p.asesor),
+    })
   for (const [que, resultado] of p.excepcion?.detalle ?? [])
     anotar(0.1, PLATAFORMA, {
       texto: "Rechazó un intento",

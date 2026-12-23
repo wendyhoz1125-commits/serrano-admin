@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 
 import { PESTANAS } from "@/components/panel/configuracion-pestanas"
+import { cambios } from "@/lib/casos"
 import { clientes, nombreCliente, permisosClientes } from "@/lib/clientes"
 import { inmuebles } from "@/lib/inmuebles"
 import { proyectos } from "@/lib/proyectos"
@@ -93,7 +94,6 @@ function tramos(pathname: string): Tramo[] {
           {
             contrato: "Contrato general",
             sesiones: "Sesiones de fotos",
-            cambios: "Cambios de propietarios",
             trazabilidad: "Trazabilidad",
           }[b] ?? "Revisar",
       },
@@ -176,7 +176,9 @@ function MigasCliente({ vista }: { vista: string }) {
 
 /** El nombre del inmueble sale del código que va en la dirección. */
 function MigasInmueble({ vista }: { vista: string }) {
-  const id = useSearchParams().get("id") ?? ""
+  const pedido = useSearchParams().get("id") ?? ""
+  const cambio = cambios.useValor().find((c) => c.id === pedido)
+  const id = vista === "cambio" ? (cambio?.inmueble ?? "") : pedido
   const titulo = inmuebles.useValor().find((i) => i.id === id)?.titulo
   const base: Tramo[] = [
     { label: "Escritorio", href: "/" },
@@ -196,8 +198,11 @@ function MigasInmueble({ vista }: { vista: string }) {
               { label: nombre, href: `/inmuebles/ficha?id=${id}` },
               {
                 label:
-                  { fotos: "Fotos", trazabilidad: "Trazabilidad" }[vista] ??
-                  "Modificar",
+                  {
+                    fotos: "Fotos",
+                    trazabilidad: "Trazabilidad",
+                    cambio: "Cambio del propietario",
+                  }[vista] ?? "Modificar",
               },
             ]
       }

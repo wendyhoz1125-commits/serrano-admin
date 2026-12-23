@@ -6,7 +6,10 @@ import {
   type CambioPropietario,
   type Evento,
 } from "@/lib/casos"
+import { haceTexto } from "@/lib/clientes"
 import { guardarInmueble, inmuebles } from "@/lib/inmuebles"
+
+const APLICO = "Aplicó el cambio"
 
 export const insigniaCambio: Record<
   CambioPropietario["estado"],
@@ -51,7 +54,36 @@ export function aplicarCambio(
   )
     return false
   return guardarCambio(c, { estado: "Aplicado" }, quien, {
-    texto: "Aplicó el cambio",
+    texto: APLICO,
     motivo,
   })
 }
+
+/** Lo que cambió el propietario y lo que decidió el equipo, para la
+    trazabilidad del inmueble. */
+export const eventosDeCambios = (
+  lista: CambioPropietario[],
+  inmueble: string
+): Evento[] =>
+  lista
+    .filter((c) => c.inmueble === inmueble)
+    .flatMap((c) => {
+      const base = {
+        fecha: haceTexto(c.cuando) ?? new Date().toISOString(),
+        quien: c.cliente,
+        texto: c.problema
+          ? "Pidió un cambio que no pasó la validación"
+          : "Cambió su publicación",
+        motivo: c.mensaje,
+      }
+      return [
+        ...c.campos.map(({ campo, antes, despues }) => ({
+          ...base,
+          campo,
+          antes,
+          despues,
+        })),
+        /* Al aplicarlo, el inmueble ya anota los datos nuevos. */
+        ...(c.historial ?? []).filter((h) => !c.aplica || h.texto !== APLICO),
+      ]
+    })

@@ -46,11 +46,19 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+/* La columna de acciones queda a la vista aunque la tabla se desplace. */
+const columnaFija = "sticky right-0 z-10 border-l border-border bg-card"
+
+function TableHead({
+  className,
+  fija,
+  ...props
+}: React.ComponentProps<"th"> & { fija?: boolean }) {
   return (
     <th
       data-slot="table-head"
       className={cn(
+        fija && columnaFija,
         "h-9 px-2 text-left align-middle text-xs font-semibold tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase",
         className
       )}
@@ -59,11 +67,23 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({
+  className,
+  fija,
+  ...props
+}: React.ComponentProps<"td"> & { fija?: boolean }) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("p-2 align-middle whitespace-nowrap", className)}
+      className={cn(
+        "p-2 align-middle whitespace-nowrap",
+        fija &&
+          cn(
+            columnaFija,
+            "[tr:hover_&]:bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]"
+          ),
+        className
+      )}
       {...props}
     />
   )

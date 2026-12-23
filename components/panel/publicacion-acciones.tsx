@@ -7,6 +7,7 @@ import {
   EllipsisVertical,
   Eye,
   History,
+  UserRound,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -23,7 +24,13 @@ import { useSesion } from "@/lib/session"
 
 const opcion = "cursor-pointer gap-2 px-2 py-2"
 
-export function AccionesPublicacion({ p }: { p: Publicacion }) {
+export function AccionesPublicacion({
+  p,
+  onAsignar,
+}: {
+  p: Publicacion
+  onAsignar: () => void
+}) {
   const { usuario, puede } = useSesion()
   const revisa =
     !!p.excepcion &&
@@ -31,6 +38,10 @@ export function AccionesPublicacion({ p }: { p: Publicacion }) {
       "aprobar-o-devolver-cualquier-publicacion",
       "aprobar-o-devolver-solo-sus-publicaciones"
     )(p)
+  const asigna = alcanza(usuario?.id, puede)(
+    "asignar-cualquier-publicacion-a-otro-usuario",
+    "asignar-sus-publicaciones-a-otro-usuario"
+  )(p)
 
   return (
     <DropdownMenu>
@@ -52,22 +63,21 @@ export function AccionesPublicacion({ p }: { p: Publicacion }) {
           className={opcion}
           render={<Link href={`/publicaciones/revisar?id=${p.id}`} />}
         >
-          <Eye aria-hidden />
-          Ver
+          {revisa ? <ClipboardCheck aria-hidden /> : <Eye aria-hidden />}
+          {revisa ? "Resolver" : "Ver"}
         </DropdownMenuItem>
-        {revisa && (
-          <DropdownMenuItem
-            className={opcion}
-            render={<Link href={`/publicaciones/revisar?id=${p.id}`} />}
-          >
-            <ClipboardCheck aria-hidden />
-            Resolver
+        {asigna && (
+          <DropdownMenuItem className={opcion} onClick={onAsignar}>
+            <UserRound aria-hidden />
+            Asignar asesor
           </DropdownMenuItem>
         )}
         {(p.pideFotos || p.sesion) && (
           <DropdownMenuItem
             className={opcion}
-            render={<Link href={`/publicaciones/revisar?id=${p.id}`} />}
+            render={
+              <Link href={`/publicaciones/revisar?id=${p.id}#fotografias`} />
+            }
           >
             <Camera aria-hidden />
             Sesión de fotos

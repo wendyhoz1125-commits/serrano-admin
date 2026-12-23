@@ -74,7 +74,7 @@ Iván Cruz (Fotógrafo) está como Invitado y Marcela Soto (Captador), como Inac
 | Inventario → Usados | `/inmuebles` | `lib/inmuebles.ts` |
 | Inventario → Proyectos | `/proyectos` | `lib/proyectos.ts` |
 | Publicaciones | `/publicaciones` | `lib/publicaciones.ts`, `lib/publicar.ts`, `lib/contrato.ts` |
-| Cambios de propietarios | `/publicaciones/cambios` | `lib/cambios.ts` |
+| Cambio de un propietario (se abre desde el inmueble) | `/inmuebles/cambio` | `lib/cambios.ts` |
 | Ofertas y cierres | `/ofertas` | `lib/ofertas.ts`, `lib/cierre.ts`, `lib/promesa.ts` |
 | Créditos y seguros | `/creditos-seguros` | `lib/solicitudes.ts` |
 | Clientes | `/clientes` | `lib/clientes.ts` |
@@ -171,7 +171,7 @@ Hay cuatro excepciones (`EXCEPCIONES`, en `lib/publicaciones.ts`):
 
 Una publicación queda en Ajustes solo si, después de enviarla, los datos no coinciden con los documentos o el equipo pide otro documento. Al corregir, la validación se repite sola y pasa a firmar. Lo ilegible o vencido se rechaza al subirlo.
 
-Cuando un cambio del propietario no pasa la validación, el sitio sigue mostrando los datos de antes. El asesor pide un soporte, aplica el cambio o lo deja como estaba.
+Cuando un cambio del propietario no pasa la validación, el sitio sigue mostrando los datos de antes. El asesor pide un soporte, aplica el cambio o lo deja como estaba. Le llega como notificación, como tarea y como aviso en la ficha del inmueble. Todos los cambios, también los que se aplican solos, quedan en la trazabilidad del inmueble.
 
 ### Ofertas y cierres
 
@@ -292,6 +292,10 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 23 dic. 2026 | El menú tiene un módulo Inventario con dos submódulos: Usados y Proyectos. «Inmuebles» ya no se usa como nombre de sección |
 | 23 dic. 2026 | Usados y Proyectos se ven como el listado del cliente: tarjetas, filtros y mapa. Se conservan el buscador, la tabla, los filtros de disponibilidad y asesor, y las acciones según permisos |
 | 23 dic. 2026 | La validación de documentos es automática. El equipo solo los consulta y decide cuando el mismo documento se rechaza 2 veces; esa excepción se mantiene |
+| 23 dic. 2026 | Publicaciones ya no tiene la pestaña «Cambios de propietarios»: los cambios se ven en la trazabilidad de cada inmueble y los que no pasan se deciden desde su ficha |
+| 23 dic. 2026 | La lista de Publicaciones muestra si es usado o proyecto, el asesor (o «Sin asignar») y si tiene excepción, en columnas de texto; solo el estado lleva etiqueta. El detalle de la excepción se ve al abrirla. La columna de acciones queda fija al desplazar (`fija`, en `components/ui/table.tsx`) |
+| 23 dic. 2026 | Los filtros de Publicaciones se abren con un ícono, en un panel lateral |
+| 23 dic. 2026 | En las acciones de una publicación va Resolver si tiene excepción y Ver si no. «Asignar asesor» abre una ventana y pide motivo solo si ya tenía asesor. El usado publicado y su publicación tienen siempre el mismo asesor |
 
 ## Por confirmar
 

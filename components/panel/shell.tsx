@@ -85,8 +85,7 @@ function Nav({ pathname }: { pathname: string }) {
       )
     const n =
       it.pendientes === "publicaciones"
-        ? (resumen.publicaciones?.filter((p) => p.excepcion).length ?? 0) +
-          (resumen.cambios?.filter((c) => c.estado === "No pasó").length ?? 0)
+        ? resumen.publicaciones?.filter((p) => p.excepcion).length
         : it.pendientes === "notificaciones"
           ? sinLeer.length
           : it.pendientes && resumen[it.pendientes]?.length

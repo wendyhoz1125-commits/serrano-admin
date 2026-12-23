@@ -126,7 +126,7 @@ function avisosDeCasos(): Aviso[] {
         caso: c,
         titulo: "Un cambio no pasó la validación",
         detalle: `${c.titulo}: ${c.resumen.toLowerCase()}.`,
-        href: `/publicaciones/cambios?id=${c.id}`,
+        href: `/inmuebles/cambio?id=${c.id}`,
         hace: c.cuando,
       })
 

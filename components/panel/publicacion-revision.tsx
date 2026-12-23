@@ -27,12 +27,12 @@ import { Card } from "@/components/ui/card"
 import { Field, Label, Select } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Tip } from "@/components/ui/tooltip"
-import { alcanza, reemplazar, visitas, type Publicacion } from "@/lib/casos"
+import { alcanza, type Publicacion } from "@/lib/casos"
 import { configuracion, habiles } from "@/lib/configuracion"
 import { contratoGeneral, llenarContrato } from "@/lib/contrato"
 import { useResumen } from "@/lib/inicio"
 import { asesoresDe, pesos } from "@/lib/inmuebles"
-import { firmarYPublicar } from "@/lib/publicar"
+import { firmarYPublicar, guardarEquipo } from "@/lib/publicar"
 import { insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
 import { guardarPublicacion } from "@/lib/trazabilidad"
@@ -157,8 +157,9 @@ function Detalle({ p }: { p: Publicacion }) {
       "modificar-solo-sus-publicaciones"
     )(p)
   const cambiado = asesor !== p.asesor || nota.trim() !== (p.nota ?? "")
-  /* Poner la primera nota no es corregir nada. */
-  const pideMotivo = asesor !== p.asesor || (!!p.nota && nota.trim() !== p.nota)
+  /* Poner el primer asesor o la primera nota no es corregir nada. */
+  const pideMotivo =
+    (!!p.asesor && asesor !== p.asesor) || (!!p.nota && nota.trim() !== p.nota)
   /* Quien ya la lleva sigue en la lista aunque no sea asesor. */
   const elegibles = asesoresDe(equipo)
   const asesores = [
@@ -166,17 +167,15 @@ function Detalle({ p }: { p: Publicacion }) {
     ...equipo.filter((u) => u.id === p.asesor && !elegibles.includes(u)),
   ]
 
-  function guardarEquipo() {
+  function guardar() {
     if (pideMotivo && !motivo.trim())
       return setEstadoEquipo("Escribe por qué haces el cambio.")
-    const guardado = guardarPublicacion(
-      { ...p, asesor, nota: nota.trim() || undefined },
+    const guardado = guardarEquipo(
+      p,
+      { asesor, nota: nota.trim() || undefined },
       quien,
-      { motivo }
+      motivo
     )
-    /* La sesión de fotos queda a cargo del mismo asesor. */
-    const cita = visitas.leer().find((v) => v.id === `FT-${p.id}`)
-    if (cita) reemplazar(visitas, { ...cita, asesor })
     if (guardado) setMotivo("")
     setEstadoEquipo(guardado ? "Guardamos los cambios." : LLENO)
   }
@@ -334,6 +333,7 @@ function Detalle({ p }: { p: Publicacion }) {
                   setEstadoEquipo("")
                 }}
               >
+                {!p.asesor && <option value="">Sin asignar</option>}
                 {asesores.map((u) => (
                   <option key={u.id} value={u.id}>
                     {nombreCompleto(u)}
@@ -366,11 +366,7 @@ function Detalle({ p }: { p: Publicacion }) {
               />
             )}
             {(asigna || anota) && (
-              <Button
-                variant="outline"
-                disabled={!cambiado}
-                onClick={guardarEquipo}
-              >
+              <Button variant="outline" disabled={!cambiado} onClick={guardar}>
                 Guardar cambios
               </Button>
             )}
