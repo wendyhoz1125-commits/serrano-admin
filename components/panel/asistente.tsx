@@ -425,7 +425,7 @@ export function Segmentado<T extends string>({
   )
 }
 
-/** Con o sin exclusividad. El dueño puede cambiarla al firmar. */
+/** Con o sin exclusividad. Se elige al crear y así queda en el contrato. */
 export function Exclusividad({
   value,
   onChange,
@@ -445,7 +445,7 @@ export function Exclusividad({
         {value === "Sí"
           ? "Sale destacado y no se puede vender por fuera."
           : "También se puede vender por otros medios."}{" "}
-        La comisión y el plazo son iguales. Se puede cambiar al firmar.
+        La comisión y el plazo son iguales. Queda así en el contrato.
       </span>
     </div>
   )
