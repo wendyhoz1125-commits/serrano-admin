@@ -1,14 +1,7 @@
 "use client"
 
 /* Las acciones de cada publicación y su historial. */
-import {
-  Camera,
-  ClipboardCheck,
-  EllipsisVertical,
-  Eye,
-  History,
-  UserRound,
-} from "lucide-react"
+import { Camera, EllipsisVertical, Eye, History, UserRound } from "lucide-react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -32,12 +25,6 @@ export function AccionesPublicacion({
   onAsignar: () => void
 }) {
   const { usuario, puede } = useSesion()
-  const revisa =
-    !!p.excepcion &&
-    alcanza(usuario?.id, puede)(
-      "aprobar-o-devolver-cualquier-publicacion",
-      "aprobar-o-devolver-solo-sus-publicaciones"
-    )(p)
   const asigna = alcanza(usuario?.id, puede)(
     "asignar-cualquier-publicacion-a-otro-usuario",
     "asignar-sus-publicaciones-a-otro-usuario"
@@ -63,8 +50,8 @@ export function AccionesPublicacion({
           className={opcion}
           render={<Link href={`/publicaciones/revisar?id=${p.id}`} />}
         >
-          {revisa ? <ClipboardCheck aria-hidden /> : <Eye aria-hidden />}
-          {revisa ? "Resolver" : "Ver"}
+          <Eye aria-hidden />
+          Detalle
         </DropdownMenuItem>
         {asigna && (
           <DropdownMenuItem className={opcion} onClick={onAsignar}>

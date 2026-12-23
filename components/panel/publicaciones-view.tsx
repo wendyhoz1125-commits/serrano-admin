@@ -1,15 +1,23 @@
 "use client"
 
-import { Camera, FileSignature, FileText, Filter, Settings } from "lucide-react"
+import {
+  Camera,
+  FileSignature,
+  FileText,
+  Filter,
+  Settings,
+  X,
+} from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { EmptyState } from "@/components/panel/empty-state"
 import { FotoInmueble } from "@/components/panel/foto-inmueble"
 import { PageHead } from "@/components/panel/page-head"
 import { AccionesPublicacion } from "@/components/panel/publicacion-acciones"
 import { AsignarAsesor } from "@/components/panel/publicacion-asesor"
+import { Casilla } from "@/components/panel/campo"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Field, Input, Label, Select } from "@/components/ui/input"
+import { Field, Input, Label, SelectVarios } from "@/components/ui/input"
 import {
   Sheet,
   SheetBody,
@@ -50,21 +58,20 @@ import { conExcepcion, insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
 import { nombreCompleto, usuarios } from "@/lib/usuarios"
 
-/* Un valor vacío no lo admite el selector. */
-const TODOS = "todos"
 const SIN_ASIGNAR = "sin-asignar"
 const ESTADOS = Object.keys(insigniaPublicacion) as EstadoPublicacion[]
 const CLASES = ["Usado", "Proyecto"]
 const claseDe = (p: Publicacion) =>
   p.tipo === "Proyecto" ? "Proyecto" : "Usado"
-const INICIAL = {
-  clase: TODOS,
-  estado: TODOS,
-  excepcion: TODOS,
-  asesor: TODOS,
-  buscar: "",
+type Grupo = "clase" | "estado" | "excepcion" | "asesor"
+/** De cada grupo se pueden elegir varias; sin elegir, entran todas. */
+type Filtros = Record<Grupo, string[]> & { buscar: string }
+const SIN_ELEGIR: Record<Grupo, string[]> = {
+  clase: [],
+  estado: [],
+  excepcion: [],
+  asesor: [],
 }
-type Filtros = typeof INICIAL
 
 export function PublicacionesView() {
   publicaciones.useValor()
@@ -77,21 +84,28 @@ export function PublicacionesView() {
   /* Desde Inicio se llega con el filtro ya puesto. */
   const parametros = useSearchParams()
   const [f, setF] = useState<Filtros>(() => {
-    const de = (clave: keyof Filtros) => parametros.get(clave) || INICIAL[clave]
+    const de = (clave: Grupo, validas?: string[]) =>
+      parametros.getAll(clave).filter((v) => !validas || validas.includes(v))
     return {
-      clase: CLASES.find((c) => c === de("clase")) ?? TODOS,
-      estado: ESTADOS.find((e) => e === de("estado")) ?? TODOS,
-      excepcion: ["con", "sin"].find((e) => e === de("excepcion")) ?? TODOS,
+      clase: de("clase", CLASES),
+      estado: de("estado", ESTADOS),
+      excepcion: de("excepcion", ["con", "sin"]),
       asesor: de("asesor"),
-      buscar: de("buscar"),
+      buscar: parametros.get("buscar") ?? "",
     }
   })
+  const botonFiltros = useRef<HTMLButtonElement>(null)
 
   function filtrar(cambio: Partial<Filtros>) {
     const nuevo = { ...f, ...cambio }
     setF(nuevo)
     const q = new URLSearchParams(
-      Object.entries(nuevo).filter(([, v]) => v && v !== TODOS)
+      Object.entries(nuevo).flatMap(([clave, v]) =>
+        [v]
+          .flat()
+          .filter(Boolean)
+          .map((x) => [clave, x])
+      )
     )
     window.history.replaceState(null, "", q.size ? `?${q}` : location.pathname)
   }
@@ -103,42 +117,32 @@ export function PublicacionesView() {
     return u ? nombreCompleto(u) : undefined
   }
   const buscado = f.buscar.trim().toLowerCase()
+  const entra = (elegidas: string[], valor: string) =>
+    !elegidas.length || elegidas.includes(valor)
   const cumple = (p: Publicacion, x: Filtros) =>
-    (x.clase === TODOS || claseDe(p) === x.clase) &&
-    (x.estado === TODOS || p.estado === x.estado) &&
-    (x.excepcion === TODOS || conExcepcion(p) === (x.excepcion === "con")) &&
-    (x.asesor === TODOS ||
-      (x.asesor === SIN_ASIGNAR
-        ? !asesorDe(p.asesor)
-        : p.asesor === x.asesor)) &&
+    entra(x.clase, claseDe(p)) &&
+    entra(x.estado, p.estado) &&
+    entra(x.excepcion, conExcepcion(p) ? "con" : "sin") &&
+    entra(x.asesor, asesorDe(p.asesor) ? p.asesor : SIN_ASIGNAR) &&
     `${p.titulo} ${p.cliente} ${p.ciudad}`.toLowerCase().includes(buscado)
-  /* Cuántas quedarían al elegir esa opción. */
+  /* Cuántas hay de esa opción con los demás filtros puestos. */
   const cuantas = (cambio: Partial<Filtros>) =>
     lista.filter((p) => cumple(p, { ...f, ...cambio })).length
   const asesores = [...new Set(lista.map((p) => p.asesor))].filter(asesorDe)
-  const selectores: [keyof Filtros, string, [string, string][]][] = [
+  const grupos: [Grupo, string, [string, string][]][] = [
     [
       "clase",
       "Usado o proyecto",
       [
-        [TODOS, "Usados y proyectos"],
         ["Usado", "Usados"],
         ["Proyecto", "Proyectos"],
       ],
     ],
-    [
-      "estado",
-      "Estado",
-      [
-        [TODOS, "Todos los estados"],
-        ...ESTADOS.map((e): [string, string] => [e, e]),
-      ],
-    ],
+    ["estado", "Estado", [...ESTADOS.map((e): [string, string] => [e, e])]],
     [
       "excepcion",
       "Excepción",
       [
-        [TODOS, "Con y sin excepción"],
         ["con", "Con excepción"],
         ["sin", "Sin excepción"],
       ],
@@ -147,13 +151,16 @@ export function PublicacionesView() {
       "asesor",
       "Asesor",
       [
-        [TODOS, "Todos los asesores"],
         [SIN_ASIGNAR, "Sin asignar"],
         ...asesores.map((id): [string, string] => [id, asesorDe(id)!]),
       ],
     ],
   ]
-  const puestos = selectores.filter(([clave]) => f[clave] !== TODOS).length
+  const puestos = grupos.reduce((n, [clave]) => n + f[clave].length, 0)
+  function restablecer() {
+    filtrar(SIN_ELEGIR)
+    botonFiltros.current?.focus()
+  }
   /* Primero las que esperan al equipo. */
   const visibles = lista
     .filter((p) => cumple(p, f))
@@ -202,7 +209,7 @@ export function PublicacionesView() {
         }
       />
       {aviso && <Alert variant="success">{aviso}</Alert>}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Input
           type="search"
           aria-label="Buscar publicaciones"
@@ -213,6 +220,7 @@ export function PublicacionesView() {
         />
         <Tip label="Filtros">
           <Button
+            ref={botonFiltros}
             variant="outline"
             size="icon-lg"
             className="relative"
@@ -230,6 +238,18 @@ export function PublicacionesView() {
             )}
           </Button>
         </Tip>
+        {puestos > 0 && (
+          <div className="max-sm:w-full">
+            <button
+              type="button"
+              onClick={restablecer}
+              className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-4xl bg-accent px-3 text-xs font-semibold text-foreground hover:bg-muted"
+            >
+              Restablecer filtros
+              <X aria-hidden className="size-3.5" />
+            </button>
+          </div>
+        )}
       </div>
       {visibles.length === 0 ? (
         <EmptyState icon={FileText} title="No hay publicaciones aquí">
@@ -314,36 +334,60 @@ export function PublicacionesView() {
       <Sheet open={filtrando} onOpenChange={setFiltrando}>
         <SheetContent title="Filtros">
           <SheetBody>
-            {selectores
+            {grupos
               .filter(
                 ([clave]) =>
                   clave !== "asesor" || puede("ver-cualquier-publicacion")
               )
-              .map(([clave, nombre, opciones]) => (
-                <Field key={clave}>
-                  <Label htmlFor={`filtro-${clave}`}>{nombre}</Label>
-                  <Select
-                    id={`filtro-${clave}`}
-                    value={f[clave]}
-                    onChange={(e) => filtrar({ [clave]: e.target.value })}
-                  >
+              .map(([clave, nombre, opciones]) =>
+                clave === "asesor" ? (
+                  <Field key={clave}>
+                    <Label htmlFor="filtro-asesor" className="font-semibold">
+                      {nombre}
+                    </Label>
+                    <SelectVarios
+                      id="filtro-asesor"
+                      vacio="Todos los asesores"
+                      valores={f.asesor}
+                      opciones={opciones.map(([valor, texto]) => [
+                        valor,
+                        texto,
+                        cuantas({ asesor: [valor] }),
+                      ])}
+                      onChange={(asesor) => filtrar({ asesor })}
+                    />
+                  </Field>
+                ) : (
+                  <fieldset key={clave} className="flex flex-col gap-1">
+                    <legend className="mb-1 text-sm font-semibold">
+                      {nombre}
+                    </legend>
                     {opciones.map(([valor, texto]) => (
-                      <option key={valor} value={valor}>
-                        {texto} ({cuantas({ [clave]: valor })})
-                      </option>
+                      <Casilla
+                        key={valor}
+                        label={`${texto} (${cuantas({ [clave]: [valor] })})`}
+                        checked={f[clave].includes(valor)}
+                        onChange={(si) =>
+                          filtrar({
+                            [clave]: si
+                              ? [...f[clave], valor]
+                              : f[clave].filter((x) => x !== valor),
+                          })
+                        }
+                      />
                     ))}
-                  </Select>
-                </Field>
-              ))}
+                  </fieldset>
+                )
+              )}
           </SheetBody>
           <SheetFooter>
             <Button
               variant="outline"
               className="flex-1"
               disabled={!puestos}
-              onClick={() => filtrar({ ...INICIAL, buscar: f.buscar })}
+              onClick={() => filtrar(SIN_ELEGIR)}
             >
-              Limpiar
+              Restablecer
             </Button>
             <SheetClose render={<Button className="flex-1" />}>
               Ver {visibles.length}

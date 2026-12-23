@@ -95,7 +95,7 @@ function tramos(pathname: string): Tramo[] {
             contrato: "Contrato general",
             sesiones: "Sesiones de fotos",
             trazabilidad: "Trazabilidad",
-          }[b] ?? "Revisar",
+          }[b] ?? "Detalle",
       },
     ]
   const vista = {

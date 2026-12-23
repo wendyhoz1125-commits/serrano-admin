@@ -98,6 +98,45 @@ function Select({
   )
 }
 
+/** El mismo selector, para elegir varias opciones: la lista sigue abierta al marcar. */
+function SelectVarios({
+  id,
+  valores,
+  opciones,
+  vacio,
+  onChange,
+}: {
+  id: string
+  valores: string[]
+  /** [valor, nombre, cuántos hay] */
+  opciones: [valor: string, nombre: string, cuantos: number][]
+  /** Lo que dice cuando no hay nada elegido. */
+  vacio: string
+  onChange: (valores: string[]) => void
+}) {
+  return (
+    <ShadSelect multiple value={valores} onValueChange={onChange}>
+      <SelectTrigger id={id} data-slot="select" className="h-8 w-full text-base md:text-sm">
+        <SelectValue>
+          <span className="truncate">
+            {opciones
+              .filter(([valor]) => valores.includes(valor))
+              .map(([, nombre]) => nombre)
+              .join(", ") || vacio}
+          </span>
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false}>
+        {opciones.map(([valor, nombre, cuantos]) => (
+          <SelectItem key={valor} value={valor}>
+            {nombre} ({cuantos})
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </ShadSelect>
+  )
+}
+
 const indicativos = [
   ["+57", "Colombia", "co"],
   ["+1", "Estados Unidos y Canadá", "us"],
@@ -235,4 +274,4 @@ function Field({
   )
 }
 
-export { Input, PhoneInput, Select, Label, Field }
+export { Input, PhoneInput, Select, SelectVarios, Label, Field }

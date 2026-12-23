@@ -2,13 +2,14 @@
 
 /* Una publicación: todo lo que envió el propietario, en solo consulta. Si la
    validación no pudo decidir, aquí se resuelve la excepción. */
-import { FileText, History } from "lucide-react"
+import { ChartLine, FileText, History, Tag } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
 import { CampoMotivo } from "@/components/panel/campo-motivo"
 import { EmptyState } from "@/components/panel/empty-state"
+import { TablaOfertas, useOfertas } from "@/components/panel/ofertas-view"
 import { PageHead } from "@/components/panel/page-head"
 import { ContratoPublicacion } from "@/components/panel/publicacion-contrato"
 import { DocumentosPublicacion } from "@/components/panel/publicacion-documentos"
@@ -18,6 +19,7 @@ import {
 } from "@/components/panel/publicacion-excepcion"
 import { FotografiasPublicacion } from "@/components/panel/publicacion-fotografias"
 import { InformacionPublicacion } from "@/components/panel/publicacion-informacion"
+import { MetricasPublicacion } from "@/components/panel/publicacion-metricas"
 import { SinPermiso } from "@/components/panel/sin-permiso"
 import { Volver } from "@/components/panel/volver"
 import { Alert } from "@/components/ui/alert"
@@ -25,13 +27,15 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field, Label, Select } from "@/components/ui/input"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Tip } from "@/components/ui/tooltip"
-import { alcanza, type Publicacion } from "@/lib/casos"
+import { alcanza, ofertas, type Oferta, type Publicacion } from "@/lib/casos"
 import { configuracion, habiles } from "@/lib/configuracion"
 import { contratoGeneral, llenarContrato } from "@/lib/contrato"
 import { useResumen } from "@/lib/inicio"
-import { asesoresDe, pesos } from "@/lib/inmuebles"
+import { asesoresDe, inmuebles, pesos } from "@/lib/inmuebles"
+import { metricasDe } from "@/lib/metricas"
 import { firmarYPublicar, guardarEquipo } from "@/lib/publicar"
 import { insigniaPublicacion } from "@/lib/publicaciones"
 import { useSesion } from "@/lib/session"
@@ -129,6 +133,88 @@ function Siguiente({ p }: { p: Publicacion }) {
         ))}
       </ol>
     </Card>
+  )
+}
+
+/** Ya publicada, suma las ofertas que recibió y sus métricas. */
+function EnPestanas({
+  p,
+  children,
+}: {
+  p: Publicacion
+  children: React.ReactNode
+}) {
+  const parametros = useSearchParams()
+  const todas = useOfertas()
+  const esProyecto = p.tipo === "Proyecto"
+  const ficha = inmuebles.useValor().find((i) => i.id === p.inmueble)
+  const nombre = ficha?.titulo ?? p.titulo
+  const suya = (o: Oferta) =>
+    esProyecto ? o.inmueble.startsWith(`${nombre} · `) : o.inmueble === nombre
+  const recibidas = todas?.filter(suya)
+  /* La cuenta es de todas; quién ofertó y cuánto, solo con permiso. */
+  const contadas = ofertas.useValor().filter(suya)
+  const pestanas = [
+    "publicacion",
+    ...(recibidas ? ["ofertas"] : []),
+    "metricas",
+  ]
+  const pedida = parametros.get("ver") ?? ""
+  const [ver, setVer] = useState(
+    pestanas.includes(pedida) ? pedida : "publicacion"
+  )
+  if (p.estado !== "Publicado") return children
+
+  const metricas = metricasDe(p, recibidas ?? contadas)
+  return (
+    <Tabs
+      value={ver}
+      onValueChange={(v) => {
+        setVer(v)
+        window.history.replaceState(
+          null,
+          "",
+          `?id=${p.id}${v === "publicacion" ? "" : `&ver=${v}`}`
+        )
+      }}
+      className="flex flex-col gap-5"
+    >
+      <TabsList aria-label="Qué se ve de la publicación">
+        <TabsTrigger value="publicacion">Publicación</TabsTrigger>
+        {recibidas && (
+          <TabsTrigger value="ofertas">
+            Ofertas ({recibidas.length})
+          </TabsTrigger>
+        )}
+        <TabsTrigger value="metricas">Métricas</TabsTrigger>
+      </TabsList>
+      <TabsContent value="publicacion">{children}</TabsContent>
+      {recibidas && (
+        <TabsContent value="ofertas">
+          {recibidas.length ? (
+            <TablaOfertas lista={recibidas} unidades={esProyecto} />
+          ) : (
+            <EmptyState icon={Tag} title="Todavía no hay ofertas">
+              Aquí aparecen las que reciba.
+            </EmptyState>
+          )}
+        </TabsContent>
+      )}
+      <TabsContent value="metricas" className="flex flex-col gap-5">
+        {metricas.vistas ? (
+          <MetricasPublicacion
+            e={metricas}
+            precio={p.precio}
+            proyecto={esProyecto}
+            conOfertas={!!recibidas}
+          />
+        ) : (
+          <EmptyState icon={ChartLine} title="Todavía no hay métricas">
+            Aparecen cuando alguien vea la publicación en el sitio.
+          </EmptyState>
+        )}
+      </TabsContent>
+    </Tabs>
   )
 }
 
@@ -285,100 +371,106 @@ function Detalle({ p }: { p: Publicacion }) {
         }
       />
       {aviso && <Alert variant="success">{aviso}</Alert>}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          {p.excepcion && <DetalleExcepcion p={p} />}
-          {(p.pideFotos || p.sesion) && (
-            <FotografiasPublicacion p={p} puede={anota} />
-          )}
-          <InformacionPublicacion p={p} />
-          <DocumentosPublicacion p={p} />
-          <ContratoPublicacion p={p} />
-        </div>
+      <EnPestanas p={p}>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="flex min-w-0 flex-col gap-5">
+            {p.excepcion && <DetalleExcepcion p={p} />}
+            {(p.pideFotos || p.sesion) && (
+              <FotografiasPublicacion p={p} puede={anota} />
+            )}
+            <InformacionPublicacion p={p} />
+            <DocumentosPublicacion p={p} />
+            <ContratoPublicacion p={p} />
+          </div>
 
-        <aside className="flex min-w-0 flex-col gap-5">
-          {p.excepcion && (
-            <Card className="gap-3 p-5">
-              <h2 className="text-xl">Qué hacer</h2>
-              {permitido ? (
-                <ResolverExcepcion p={p} quien={quien} onListo={setAviso} />
-              ) : (
-                <p className="text-muted-foreground">
-                  Tu tipo de usuario no puede resolver esta excepción.
-                </p>
-              )}
-            </Card>
-          )}
-          <Siguiente p={p} />
-          {simular?.map(([etiqueta, al]) => (
-            <Button
-              key={etiqueta}
-              variant="ghost"
-              className="h-auto min-h-8 whitespace-normal"
-              onClick={al}
-            >
-              Modo de prueba: {etiqueta}
-            </Button>
-          ))}
-          <Card className="gap-3 p-5">
-            <h2 className="text-xl">Equipo</h2>
-            <Field>
-              <Label htmlFor="asesor">Asesor responsable</Label>
-              <Select
-                id="asesor"
-                value={asesor}
-                disabled={!asigna}
-                onChange={(e) => {
-                  setAsesor(e.target.value)
-                  setEstadoEquipo("")
-                }}
+          <aside className="flex min-w-0 flex-col gap-5">
+            {p.excepcion && (
+              <Card className="gap-3 p-5">
+                <h2 className="text-xl">Qué hacer</h2>
+                {permitido ? (
+                  <ResolverExcepcion p={p} quien={quien} onListo={setAviso} />
+                ) : (
+                  <p className="text-muted-foreground">
+                    Tu tipo de usuario no puede resolver esta excepción.
+                  </p>
+                )}
+              </Card>
+            )}
+            <Siguiente p={p} />
+            {simular?.map(([etiqueta, al]) => (
+              <Button
+                key={etiqueta}
+                variant="ghost"
+                className="h-auto min-h-8 whitespace-normal"
+                onClick={al}
               >
-                {!p.asesor && <option value="">Sin asignar</option>}
-                {asesores.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {nombreCompleto(u)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field>
-              <Label htmlFor="nota">Nota interna (opcional)</Label>
-              <Textarea
-                id="nota"
-                rows={3}
-                placeholder="Solo la ve el equipo de Serrano"
-                value={nota}
-                disabled={!anota}
-                onChange={(e) => {
-                  setNota(e.target.value)
-                  setEstadoEquipo("")
-                }}
-              />
-            </Field>
-            {pideMotivo && (
-              <CampoMotivo
-                id="motivo-cambio"
-                value={motivo}
-                onChange={(v) => {
-                  setMotivo(v)
-                  setEstadoEquipo("")
-                }}
-              />
-            )}
-            {(asigna || anota) && (
-              <Button variant="outline" disabled={!cambiado} onClick={guardar}>
-                Guardar cambios
+                Modo de prueba: {etiqueta}
               </Button>
-            )}
-            <p
-              role="status"
-              className="text-sm text-muted-foreground empty:hidden"
-            >
-              {estadoEquipo}
-            </p>
-          </Card>
-        </aside>
-      </div>
+            ))}
+            <Card className="gap-3 p-5">
+              <h2 className="text-xl">Equipo</h2>
+              <Field>
+                <Label htmlFor="asesor">Asesor responsable</Label>
+                <Select
+                  id="asesor"
+                  value={asesor}
+                  disabled={!asigna}
+                  onChange={(e) => {
+                    setAsesor(e.target.value)
+                    setEstadoEquipo("")
+                  }}
+                >
+                  {!p.asesor && <option value="">Sin asignar</option>}
+                  {asesores.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {nombreCompleto(u)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field>
+                <Label htmlFor="nota">Nota interna (opcional)</Label>
+                <Textarea
+                  id="nota"
+                  rows={3}
+                  placeholder="Solo la ve el equipo de Serrano"
+                  value={nota}
+                  disabled={!anota}
+                  onChange={(e) => {
+                    setNota(e.target.value)
+                    setEstadoEquipo("")
+                  }}
+                />
+              </Field>
+              {pideMotivo && (
+                <CampoMotivo
+                  id="motivo-cambio"
+                  value={motivo}
+                  onChange={(v) => {
+                    setMotivo(v)
+                    setEstadoEquipo("")
+                  }}
+                />
+              )}
+              {(asigna || anota) && (
+                <Button
+                  variant="outline"
+                  disabled={!cambiado}
+                  onClick={guardar}
+                >
+                  Guardar cambios
+                </Button>
+              )}
+              <p
+                role="status"
+                className="text-sm text-muted-foreground empty:hidden"
+              >
+                {estadoEquipo}
+              </p>
+            </Card>
+          </aside>
+        </div>
+      </EnPestanas>
     </>
   )
 }

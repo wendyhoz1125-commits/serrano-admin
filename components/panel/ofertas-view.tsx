@@ -54,19 +54,21 @@ import { useSesion } from "@/lib/session"
 const enlace = (inmueble: string) =>
   `/ofertas?inmueble=${encodeURIComponent(inmueble)}`
 
-export function OfertasView() {
+/** Las que puede ver esta persona; sin permiso, nada. */
+export function useOfertas() {
   const { ofertas: abiertas } = useResumen()
   const todas = ofertas.useValor()
-  const parametros = useSearchParams()
-
-  if (!abiertas) return <SinPermiso seccion="Ofertas y cierres" />
-
+  if (!abiertas) return null
   /* Las cerradas salen del resumen, pero siguen a la mano de quien las lleva. */
   const lleva = new Set(abiertas.map((o) => o.asesor))
-  const lista = [
-    ...abiertas,
-    ...todas.filter((o) => o.cierre && lleva.has(o.asesor)),
-  ]
+  return [...abiertas, ...todas.filter((o) => o.cierre && lleva.has(o.asesor))]
+}
+
+export function OfertasView() {
+  const lista = useOfertas()
+  const parametros = useSearchParams()
+
+  if (!lista) return <SinPermiso seccion="Ofertas y cierres" />
 
   const id = parametros.get("id")
   const elegida = lista.find((o) => o.id === id)
@@ -251,12 +253,7 @@ function DelInmueble({ lista }: { lista: Oferta[] }) {
   const [estado, setEstado] = useState("")
   const [primera] = lista
   const ficha = inmuebles.useValor().find((i) => i.titulo === primera.inmueble)
-  const visibles = lista
-    .filter((o) => !estado || estadoDe(o).texto === estado)
-    .sort(
-      (a, b) =>
-        Number(!!a.cierre) - Number(!!b.cierre) || acordado(b) - acordado(a)
-    )
+  const visibles = lista.filter((o) => !estado || estadoDe(o).texto === estado)
 
   return (
     <>
@@ -290,74 +287,91 @@ function DelInmueble({ lista }: { lista: Oferta[] }) {
           Elige otro estado.
         </EmptyState>
       ) : (
-        <Table label="Ofertas del inmueble">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Quién ofertó</TableHead>
-              <TableHead>Oferta</TableHead>
-              <TableHead>Forma de pago</TableHead>
-              <TableHead>Escrituras</TableHead>
-              <TableHead>Etapa</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>
-                <span className="sr-only">Acciones</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visibles.map((base) => {
-              const o = completa(base)
-              const est = estadoDe(o)
-              return (
-                <TableRow key={o.id}>
-                  <TableCell>
-                    <b className="block">{o.comprador}</b>
-                    {o.mensaje && (
-                      <span className="block max-w-[220px] text-sm whitespace-normal text-muted-foreground">
-                        “{o.mensaje}”
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <b className="block whitespace-nowrap">
-                      {pesos(acordado(o))}
-                    </b>
-                    <span className="text-muted-foreground">
-                      {diferencia(acordado(o), o.precio)}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="block">{FORMAS_PAGO[o.pago]}</span>
-                    {o.financia && (
-                      <span className="text-muted-foreground">
-                        financia {pesos(o.financia)}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>{o.escrituras}</TableCell>
-                  <TableCell>
-                    <b className="block">
-                      {o.cierre
-                        ? "—"
-                        : `${o.etapa + 1} · ${etapasDe(o)[o.etapa]}`}
-                    </b>
-                    <span className="text-muted-foreground">
-                      {turno(o).texto}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={est.variante}>{est.texto}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Acciones o={base} />
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
+        <TablaOfertas lista={visibles} />
       )}
     </>
+  )
+}
+
+/** Las abiertas van primero y, entre ellas, la más alta. */
+export function TablaOfertas({
+  lista,
+  unidades,
+}: {
+  lista: Oferta[]
+  /** En un proyecto, dice por qué unidad es cada una. */
+  unidades?: boolean
+}) {
+  const ordenadas = [...lista].sort(
+    (a, b) =>
+      Number(!!a.cierre) - Number(!!b.cierre) || acordado(b) - acordado(a)
+  )
+  return (
+    <Table label="Ofertas recibidas">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Quién ofertó</TableHead>
+          <TableHead>Oferta</TableHead>
+          <TableHead>Forma de pago</TableHead>
+          <TableHead>Escrituras</TableHead>
+          <TableHead>Etapa</TableHead>
+          <TableHead>Estado</TableHead>
+          <TableHead fija>
+            <span className="sr-only">Acciones</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {ordenadas.map((base) => {
+          const o = completa(base)
+          const est = estadoDe(o)
+          return (
+            <TableRow key={o.id}>
+              <TableCell>
+                <b className="block">{o.comprador}</b>
+                {unidades && (
+                  <span className="block text-muted-foreground">
+                    {o.inmueble.split(" · ").slice(1).join(" · ")}
+                  </span>
+                )}
+                {o.mensaje && (
+                  <span className="block max-w-[220px] text-sm whitespace-normal text-muted-foreground">
+                    “{o.mensaje}”
+                  </span>
+                )}
+              </TableCell>
+              <TableCell>
+                <b className="block whitespace-nowrap">{pesos(acordado(o))}</b>
+                <span className="text-muted-foreground">
+                  {diferencia(acordado(o), o.precio)}
+                </span>
+              </TableCell>
+              <TableCell>
+                <span className="block">{FORMAS_PAGO[o.pago]}</span>
+                {o.financia && (
+                  <span className="text-muted-foreground">
+                    financia {pesos(o.financia)}
+                  </span>
+                )}
+              </TableCell>
+              <TableCell>{o.escrituras}</TableCell>
+              <TableCell>
+                <b className="block">
+                  {o.cierre ? "—" : `${o.etapa + 1} · ${etapasDe(o)[o.etapa]}`}
+                </b>
+                <span className="text-muted-foreground">{turno(o).texto}</span>
+              </TableCell>
+              <TableCell>
+                <Badge variant={est.variante}>{est.texto}</Badge>
+              </TableCell>
+              <TableCell fija className="text-right">
+                <Acciones o={base} />
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
   )
 }
 
