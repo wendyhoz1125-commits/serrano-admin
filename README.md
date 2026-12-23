@@ -169,6 +169,8 @@ Hay cuatro excepciones (`EXCEPCIONES`, en `lib/publicaciones.ts`):
 | Embargo en el certificado | Pedir un certificado nuevo o mantener el rechazo. Nadie publica a mano con un embargo |
 | Identidad fallida 3 veces | Dar un intento más, confirmar en persona o mantenerla bloqueada |
 
+Una publicación queda en Ajustes solo si, después de enviarla, los datos no coinciden con los documentos o el equipo pide otro documento. Al corregir, la validación se repite sola y pasa a firmar. Lo ilegible o vencido se rechaza al subirlo.
+
 Cuando un cambio del propietario no pasa la validación, el sitio sigue mostrando los datos de antes. El asesor pide un soporte, aplica el cambio o lo deja como estaba.
 
 ### Ofertas y cierres
@@ -284,6 +286,7 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
 | 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
 | 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
+| 22 dic. 2026 | El estado Ajustes se mantiene solo para dos casos: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Lo ilegible o vencido se rechaza al subirlo |
 
 ## Por confirmar
 

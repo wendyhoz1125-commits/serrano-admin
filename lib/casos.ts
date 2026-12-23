@@ -164,7 +164,7 @@ export const publicaciones = crearAlmacen<Publicacion[]>(
     }),
     pub("PB-05", "pr", "Local Cañaveral", "Local comercial", "Floridablanca", 360, "Luis Prada", "hace 1 hora", 1, 2, "Validación"),
     pub("PB-06", "dr", "Casa San Juan de Girón", "Casa", "Girón", 735, "Camila Rodríguez", "hace 3 días", 3 * DIA, 4, "Ajustes", {
-      mensaje: "Recibo de impuesto predial: es del año pasado. Sube el de este año.",
+      mensaje: "Matrícula inmobiliaria: la que escribió no coincide con la del certificado. A la escritura le falta una página.",
     }),
     pub("PB-07", "dr", "Casa en Pie de Cuesta", "Casa", "Piedecuesta", 640, "Camila Rodríguez", "hace 4 días", 4 * DIA, 4, "Contrato"),
     pub("PB-08", "dr", "Reserva de Piedecuesta", "Proyecto", "Piedecuesta", 345, "Constructora Prisma", "hace 2 meses", 60 * DIA, 5, "Publicado"),
