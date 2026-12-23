@@ -291,6 +291,7 @@ Decisiones de Serrano sobre el administrador. Una decisión nueva se agrega al f
 | 23 dic. 2026 | Todo el panel usa el diseño compacto de la plataforma del cliente: formularios en rejilla, secciones con línea fina y ventanas con los campos cortos de dos en dos. No cambia ninguna regla |
 | 23 dic. 2026 | El menú tiene un módulo Inventario con dos submódulos: Usados y Proyectos. «Inmuebles» ya no se usa como nombre de sección |
 | 23 dic. 2026 | Usados y Proyectos se ven como el listado del cliente: tarjetas, filtros y mapa. Se conservan el buscador, la tabla, los filtros de disponibilidad y asesor, y las acciones según permisos |
+| 23 dic. 2026 | La validación de documentos es automática. El equipo solo los consulta y decide cuando el mismo documento se rechaza 2 veces; esa excepción se mantiene |
 
 ## Por confirmar
 
